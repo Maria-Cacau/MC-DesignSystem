@@ -26,6 +26,7 @@ class TypographyTokens:
     # ── Sans — Segoe UI Variable ─────────────────────────────────────────────
     title          = TypographyToken(FontFamily.SANS, 20, QFont.Weight.DemiBold)
     numeric        = TypographyToken(FontFamily.SANS, 22, QFont.Weight.Bold, tabular=True)
+    subtitle       = TypographyToken(FontFamily.SANS, 14, QFont.Weight.Medium)
     body           = TypographyToken(FontFamily.SANS, 13, QFont.Weight.Normal)
     body_strong    = TypographyToken(FontFamily.SANS, 13, QFont.Weight.DemiBold)
     body_muted     = TypographyToken(FontFamily.SANS, 13, QFont.Weight.Normal)
