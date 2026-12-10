@@ -10,7 +10,8 @@ class DSBadgeStyle:
     color:      QColor
     background: QColor
     text:       str | None = None
+    dot:        bool = True
 
     @classmethod
-    def from_status(cls, status: DSStatusType, text: str | None = None) -> "DSBadgeStyle":
-        return cls(color=status.color, background=status.background, text=text)
+    def from_status(cls, status: DSStatusType, text: str | None = None, dot: bool = True) -> "DSBadgeStyle":
+        return cls(color=status.color, background=status.background, text=text, dot=dot)
