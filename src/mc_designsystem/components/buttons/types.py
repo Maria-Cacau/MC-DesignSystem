@@ -25,3 +25,20 @@ class DSButtonType(Enum):
                 return self.height
             case _:
                 return 120   # mínimo recomendado pra botões de comando (Fluent/WinUI3)
+
+
+class DSButtonWidth(Enum):
+    DEFAULT = "default"
+    AUTO    = "auto"
+
+    @property
+    def min_width(self) -> int | None:
+        match self:
+            case DSButtonWidth.DEFAULT:
+                return None   # piso vem do DSButtonType
+            case DSButtonWidth.AUTO:
+                return 64
+
+    @property
+    def fits_text(self) -> bool:
+        return self is DSButtonWidth.AUTO
