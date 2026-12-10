@@ -1,8 +1,7 @@
 from collections.abc import Hashable, Iterable, Sequence
 
 from PyQt6.QtCore import QRectF, Qt
-from PyQt6.QtGui import QFocusEvent, QFontMetricsF, QKeyEvent, QPainter, QPainterPath
-from PyQt6.QtWidgets import QWidget
+from PyQt6.QtGui import QFontMetricsF, QPainter, QPainterPath
 
 from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY
 
@@ -34,7 +33,6 @@ class DSSegmented(DSSelectorBase):
         self._multiple = multiple
         self._allow_empty = allow_empty
         self._selected: set[int] = set()
-        self._focus_index = -1
         super().__init__(options, current, animated, animation_ms, parent)
 
     @property
@@ -102,6 +100,9 @@ class DSSegmented(DSSelectorBase):
             return index in self._selected
         return super()._is_selected(index)
 
+    def _arrows_select(self) -> bool:
+        return not self._multiple
+
     def _activate(self, index: int) -> None:
         if not self._options[index].enabled:
             return
@@ -142,7 +143,6 @@ class DSSegmented(DSSelectorBase):
     ) -> None:
         painter.setPen(Qt.PenStyle.NoPen)
         if self._multiple:
-            hovered = hovered or (self.hasFocus() and self._options.index(option) == self._focus_index)
             filled = selected
             if filled:
                 painter.setBrush(self._style.selected)
@@ -162,32 +162,6 @@ class DSSegmented(DSSelectorBase):
         painter.setPen(color)
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, option.text)
 
-    # ── Eventos ──────────────────────────────────────────────────────────────
-
-    def keyPressEvent(self, event: QKeyEvent) -> None:
-        if not self._multiple:
-            super().keyPressEvent(event)
-            return
-        key = event.key()
-        if key in (Qt.Key.Key_Left, Qt.Key.Key_Right):
-            self._move_focus(-1 if key == Qt.Key.Key_Left else 1)
-        elif key in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            if self._focus_index != -1:
-                self._activate(self._focus_index)
-        else:
-            QWidget.keyPressEvent(self, event)
-
-    def focusInEvent(self, event: QFocusEvent) -> None:
-        super().focusInEvent(event)
-        if self._multiple:
-            if self._focus_index == -1:
-                self._focus_index = self._first_focusable()
-            self.update()
-
-    def focusOutEvent(self, event: QFocusEvent) -> None:
-        super().focusOutEvent(event)
-        self.update()
-
     # ── Interno ──────────────────────────────────────────────────────────────
 
     def _initial_index(self, current: Hashable | Iterable[Hashable] | None) -> int:
@@ -199,20 +173,6 @@ class DSSegmented(DSSelectorBase):
         if current is None and self._allow_empty:
             return -1
         return super()._initial_index(current)
-
-    def _first_focusable(self) -> int:
-        enabled = [i for i, option in enumerate(self._options) if option.enabled]
-        selected = [i for i in enabled if i in self._selected]
-        return next(iter(selected or enabled), -1)
-
-    def _move_focus(self, step: int) -> None:
-        index = self._focus_index + step
-        while 0 <= index < len(self._options):
-            if self._options[index].enabled:
-                self._focus_index = index
-                self.update()
-                return
-            index += step
 
     @staticmethod
     def _bled(rect: QRectF) -> QRectF:
