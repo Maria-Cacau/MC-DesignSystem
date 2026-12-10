@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import QCalendarWidget, QDateEdit, QWidget
 from maria_cacau.design_system.v6.tokens import (COLORS, TYPOGRAPHY, qss_color,
                                                  with_alpha)
 
-from .base import DSFieldBase
+from .base import DSInputBase
 from .style import DSInputStyle
 
 _DISPLAY_FORMAT = "dd/MM/yyyy"
@@ -43,7 +43,7 @@ class _DateEdit(QDateEdit):
         ])
 
 
-class DSDateInput(DSFieldBase):
+class DSDateInput(DSInputBase):
 
     date_changed = pyqtSignal(object)
 

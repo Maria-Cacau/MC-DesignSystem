@@ -19,7 +19,7 @@ _RADIUS         = LAYOUT.radius4
 _SPACING        = 1
 
 
-class _DSFieldFrame(QWidget):
+class _DSInputFrame(QWidget):
 
     def __init__(self, editor: QWidget, style: DSInputStyle, extra_qss: str = "", parent=None) -> None:
         super().__init__(parent)
@@ -103,7 +103,7 @@ class _DSFieldFrame(QWidget):
         painter.drawRoundedRect(field.adjusted(half, half, -half, -half), _RADIUS - half, _RADIUS - half)
 
 
-class DSFieldBase(QWidget):
+class DSInputBase(QWidget):
 
     def __init__(
         self,
@@ -130,7 +130,7 @@ class DSFieldBase(QWidget):
         row.addStretch(1)
 
         self._editor = self._create_editor()
-        self._frame = _DSFieldFrame(self._editor, self._style, self._editor_qss(self._style))
+        self._frame = _DSInputFrame(self._editor, self._style, self._editor_qss(self._style))
 
         self._message = QLabel()
         self._message.setFont(TYPOGRAPHY.caption_muted.to_qfont())

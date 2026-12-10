@@ -4,14 +4,14 @@ from PyQt6.QtWidgets import QLineEdit, QWidget
 
 from maria_cacau.design_system.v6.tokens import TYPOGRAPHY
 
-from .base import DSFieldBase
+from .base import DSInputBase
 from .style import DSInputStyle
 from .types import DSInputType
 
 _MONO_SPACING = 0.5
 
 
-class DSInput(DSFieldBase):
+class DSTextInput(DSInputBase):
 
     text_changed = pyqtSignal(str)
     submitted    = pyqtSignal(str)

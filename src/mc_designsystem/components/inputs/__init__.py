@@ -1,5 +1,5 @@
-from .base import DSFieldBase
+from .base import DSInputBase
 from .date_input import DSDateInput
-from .input import DSInput
 from .style import DSInputStyle
+from .text_input import DSTextInput
 from .types import DSInputType
