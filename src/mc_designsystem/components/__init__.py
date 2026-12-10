@@ -5,7 +5,8 @@ from .containers import DSContainer, DSContainerStyle
 from .feedback import DSEmptyState, DSNotice
 from .headers import DSSectionHeader
 from .indicators import DSDot
-from .inputs import DSInput, DSInputStyle, DSInputType
+from .inputs import (DSDateInput, DSInputBase, DSInputStyle, DSInputType,
+                     DSTextInput)
 from .label import DSLabel
 from .navigation import DSNavGroup, DSNavItem, DSSidebar
 from .selectors import (DSSegmented, DSSegmentedStyle, DSSelectorBase,

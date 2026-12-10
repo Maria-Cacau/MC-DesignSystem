@@ -1,5 +1,5 @@
-from PyQt6.QtCore import QEvent, QRectF, Qt, pyqtSignal
-from PyQt6.QtGui import QFont, QPainter, QPaintEvent, QPalette, QPen
+from PyQt6.QtCore import QEvent, QRectF, Qt
+from PyQt6.QtGui import QPainter, QPaintEvent, QPalette, QPen
 from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QSizePolicy,
                              QVBoxLayout, QWidget)
 
@@ -8,7 +8,6 @@ from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
                                                  with_alpha)
 
 from .style import DSInputStyle
-from .types import DSInputType
 
 _FIELD_HEIGHT   = 30
 _FIELD_MIN_W    = 138
@@ -18,20 +17,21 @@ _RING           = 2
 _STATUS_RING_ALPHA = 0.15
 _RADIUS         = LAYOUT.radius4
 _SPACING        = 1
-_MONO_SPACING   = 0.5
 
 
 class _DSInputFrame(QWidget):
 
-    def __init__(self, style: DSInputStyle, parent=None) -> None:
+    def __init__(self, editor: QWidget, style: DSInputStyle, extra_qss: str = "", parent=None) -> None:
         super().__init__(parent)
         self._style = style
         self._status: DSStatusType | None = None
         self._focused = False
 
-        self.edit = QLineEdit(self)
-        self.edit.setFrame(False)
+        self.edit = editor
+        self.edit.setParent(self)
         self.edit.installEventFilter(self)
+        for line_edit in self.edit.findChildren(QLineEdit):
+            line_edit.installEventFilter(self)
 
         margin = _RING + _BORDER + _PADDING_H
         layout = QHBoxLayout(self)
@@ -40,18 +40,20 @@ class _DSInputFrame(QWidget):
 
         self.setFixedHeight(_FIELD_HEIGHT + 2 * _RING)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.apply_style(style)
+        self.apply_style(style, extra_qss)
 
-    def apply_style(self, style: DSInputStyle) -> None:
+    def apply_style(self, style: DSInputStyle, extra_qss: str = "") -> None:
         self._style = style
         self.edit.setStyleSheet(
-            "QLineEdit { background: transparent; border: none; padding: 0; "
+            "QLineEdit, QDateEdit { background: transparent; border: none; padding: 0; "
             f"color: {qss_color(style.text)}; }}"
-            f"QLineEdit:disabled {{ color: {qss_color(style.text_disabled)}; }}"
+            f"QLineEdit:disabled, QDateEdit:disabled {{ color: {qss_color(style.text_disabled)}; }}"
+            f"{extra_qss}"
         )
-        palette = self.edit.palette()
-        palette.setColor(QPalette.ColorRole.PlaceholderText, style.placeholder)
-        self.edit.setPalette(palette)
+        if isinstance(self.edit, QLineEdit):
+            palette = self.edit.palette()
+            palette.setColor(QPalette.ColorRole.PlaceholderText, style.placeholder)
+            self.edit.setPalette(palette)
         self.update()
 
     def set_status(self, status: DSStatusType | None) -> None:
@@ -59,7 +61,7 @@ class _DSInputFrame(QWidget):
         self.update()
 
     def eventFilter(self, watched, event) -> bool:
-        if watched is self.edit and event.type() in (QEvent.Type.FocusIn, QEvent.Type.FocusOut):
+        if event.type() in (QEvent.Type.FocusIn, QEvent.Type.FocusOut):
             self._focused = event.type() == QEvent.Type.FocusIn
             self.update()
         return super().eventFilter(watched, event)
@@ -101,20 +103,12 @@ class _DSInputFrame(QWidget):
         painter.drawRoundedRect(field.adjusted(half, half, -half, -half), _RADIUS - half, _RADIUS - half)
 
 
-class DSInput(QWidget):
-
-    text_changed = pyqtSignal(str)
-    submitted    = pyqtSignal(str)
+class DSInputBase(QWidget):
 
     def __init__(
         self,
         label: str | None = None,
-        placeholder: str = "",
-        text: str = "",
         required: bool = False,
-        input_type: DSInputType = DSInputType.TEXT,
-        mono: bool = False,
-        alignment: Qt.AlignmentFlag = Qt.AlignmentFlag.AlignLeft,
         style: DSInputStyle | None = None,
         parent=None,
     ) -> None:
@@ -135,13 +129,8 @@ class DSInput(QWidget):
         row.addWidget(self._mark)
         row.addStretch(1)
 
-        self._frame = _DSInputFrame(self._style)
-        self._edit = self._frame.edit
-        self._edit.setFont(self._field_font(mono))
-        self._edit.setAlignment(alignment)
-        self._edit.setPlaceholderText(placeholder)
-        self._edit.setText(text)
-        self._apply_input_type(input_type)
+        self._editor = self._create_editor()
+        self._frame = _DSInputFrame(self._editor, self._style, self._editor_qss(self._style))
 
         self._message = QLabel()
         self._message.setFont(TYPOGRAPHY.caption_muted.to_qfont())
@@ -155,22 +144,21 @@ class DSInput(QWidget):
         layout.addWidget(self._frame)
         layout.addWidget(self._message)
 
-        self._edit.textChanged.connect(self.text_changed)
-        self._edit.returnPressed.connect(lambda: self.submitted.emit(self._edit.text()))
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setMinimumWidth(_FIELD_MIN_W + 2 * _RING)
 
         self.set_label(label)
         self._apply_label_colors()
 
+    # ── Ganchos ──────────────────────────────────────────────────────────────
+
+    def _create_editor(self) -> QWidget:
+        raise NotImplementedError
+
+    def _editor_qss(self, style: DSInputStyle) -> str:
+        return ""
+
     # ── API pública ──────────────────────────────────────────────────────────
-
-    @property
-    def text(self) -> str:
-        return self._edit.text()
-
-    def set_text(self, text: str) -> None:
-        self._edit.setText(text)
 
     @property
     def style(self) -> DSInputStyle:
@@ -178,7 +166,7 @@ class DSInput(QWidget):
 
     def set_style(self, style: DSInputStyle) -> None:
         self._style = style
-        self._frame.apply_style(style)
+        self._frame.apply_style(style, self._editor_qss(style))
         self._apply_label_colors()
         self._apply_message_color()
 
@@ -186,9 +174,6 @@ class DSInput(QWidget):
         self._label.setText(label or "")
         self._label_row.setVisible(bool(label))
         self._mark.setVisible(self._required)
-
-    def set_placeholder(self, placeholder: str) -> None:
-        self._edit.setPlaceholderText(placeholder)
 
     def set_required(self, required: bool) -> None:
         self._required = required
@@ -205,18 +190,6 @@ class DSInput(QWidget):
         self.setEnabled(enabled)
 
     # ── Internos ─────────────────────────────────────────────────────────────
-
-    @staticmethod
-    def _field_font(mono: bool) -> QFont:
-        if not mono:
-            return TYPOGRAPHY.body.to_qfont()
-        font = TYPOGRAPHY.mono.to_qfont()
-        font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, _MONO_SPACING)
-        return font
-
-    def _apply_input_type(self, input_type: DSInputType) -> None:
-        validator = input_type.validator
-        self._edit.setValidator(validator.create(self._edit) if validator else None)
 
     def _apply_label_colors(self) -> None:
         for label, color in ((self._label, self._style.label), (self._mark, self._style.required_mark)):

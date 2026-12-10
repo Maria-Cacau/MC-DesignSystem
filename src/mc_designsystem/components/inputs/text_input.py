@@ -1,0 +1,71 @@
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtGui import QFont
+from PyQt6.QtWidgets import QLineEdit, QWidget
+
+from maria_cacau.design_system.v6.tokens import TYPOGRAPHY
+
+from .base import DSInputBase
+from .style import DSInputStyle
+from .types import DSInputType
+
+_MONO_SPACING = 0.5
+
+
+class DSTextInput(DSInputBase):
+
+    text_changed = pyqtSignal(str)
+    submitted    = pyqtSignal(str)
+
+    def __init__(
+        self,
+        label: str | None = None,
+        placeholder: str = "",
+        text: str = "",
+        required: bool = False,
+        input_type: DSInputType = DSInputType.TEXT,
+        mono: bool = False,
+        alignment: Qt.AlignmentFlag = Qt.AlignmentFlag.AlignLeft,
+        style: DSInputStyle | None = None,
+        parent=None,
+    ) -> None:
+        super().__init__(label, required, style, parent)
+        self._edit = self._editor
+        self._edit.setFont(self._field_font(mono))
+        self._edit.setAlignment(alignment)
+        self._edit.setPlaceholderText(placeholder)
+        self._edit.setText(text)
+        self._apply_input_type(input_type)
+
+        self._edit.textChanged.connect(self.text_changed)
+        self._edit.returnPressed.connect(lambda: self.submitted.emit(self._edit.text()))
+
+    def _create_editor(self) -> QWidget:
+        editor = QLineEdit()
+        editor.setFrame(False)
+        return editor
+
+    # ── API pública ──────────────────────────────────────────────────────────
+
+    @property
+    def text(self) -> str:
+        return self._edit.text()
+
+    def set_text(self, text: str) -> None:
+        self._edit.setText(text)
+
+    def set_placeholder(self, placeholder: str) -> None:
+        self._edit.setPlaceholderText(placeholder)
+
+    # ── Internos ─────────────────────────────────────────────────────────────
+
+    @staticmethod
+    def _field_font(mono: bool) -> QFont:
+        if not mono:
+            return TYPOGRAPHY.body.to_qfont()
+        font = TYPOGRAPHY.mono.to_qfont()
+        font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, _MONO_SPACING)
+        return font
+
+    def _apply_input_type(self, input_type: DSInputType) -> None:
+        validator = input_type.validator
+        self._edit.setValidator(validator.create(self._edit) if validator else None)
