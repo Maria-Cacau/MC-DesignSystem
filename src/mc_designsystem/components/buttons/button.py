@@ -2,7 +2,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from PyQt6.QtGui import QColor, QFont
-from PyQt6.QtWidgets import QGraphicsOpacityEffect, QPushButton, QSizePolicy
+from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QGraphicsOpacityEffect, QPushButton,
+                             QSizePolicy)
 
 from maria_cacau.design_system.handlers import DSLoadingHandler
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, FontFamily,
@@ -98,7 +99,7 @@ class DSButton(QPushButton, DSLoadingHandler):
         # Zera tudo antes de aplicar: alternar de modo não pode herdar o
         # mínimo/máximo fixo do modo anterior.
         self.setMinimumWidth(0)
-        self.setMaximumWidth(16777215)   # QWIDGETSIZE_MAX
+        self.setMaximumWidth(QWIDGETSIZE_MAX)
         self.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
 
         if self._type.is_square:
