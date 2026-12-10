@@ -59,6 +59,10 @@
     "subtle": {
       "$type": "color",
       "$value": "{warm.150}"
+    },
+    "focus": {
+      "$type": "color",
+      "$value": "{orange.500}"
     }
   },
   "status": {

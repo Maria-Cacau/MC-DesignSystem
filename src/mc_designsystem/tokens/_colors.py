@@ -49,6 +49,7 @@ class ColorTokens:
     fg_on_brand_muted: QColor
     border_default: QColor
     border_subtle: QColor
+    border_focus: QColor
     status_success_fg: QColor
     status_success_bg: QColor
     status_warning_fg: QColor
@@ -74,6 +75,7 @@ COLORS = ColorTokens(
     fg_on_brand_muted=QColor(_Palette.WARM_600),
     border_default=QColor(_Palette.WARM_300),
     border_subtle=QColor(_Palette.WARM_150),
+    border_focus=QColor(_Palette.ORANGE_500),
     status_success_fg=QColor(_Palette.GREEN_600),
     status_success_bg=QColor(_Palette.GREEN_50),
     status_warning_fg=QColor(_Palette.AMBER_500),
