@@ -7,12 +7,11 @@ from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QHeaderView, QSizePolicy,
                              QStyledItemDelegate, QTableView, QVBoxLayout,
                              QWidget)
 
-from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, FontFamily,
-                                                 LabelStyle, TypographyToken)
+from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, LabelStyle
 
 from ..badges import DSBadge, DSBadgeStyle
 from ..containers import DSContainer, DSContainerStyle
-from .types import DSCellKind, DSTableColumn, DSTableHeight
+from .types import DSCellKind, DSTableCell, DSTableColumn, DSTableHeight
 
 _VIEW_NAME   = "DSTableView"
 _HEADER_NAME = "DSTableHeader"
@@ -25,12 +24,17 @@ _HEADER_BORDER      = 1
 _FOOTER_BORDER      = 2
 _DEFAULT_FIXED_HEIGHT = 240
 
-_FOOTER_LABEL = TypographyToken(FontFamily.SANS, 11, QFont.Weight.DemiBold)
-
 _HEADER_STYLE = LabelStyle.overline_sm.text_style
+
+
+def _header_font() -> QFont:
+    # Cabeçalho da tabela em Bold (700), sem alterar o token overline_sm compartilhado.
+    font = _HEADER_STYLE.token.to_qfont()
+    font.setWeight(QFont.Weight.Bold)
+    return font
+
 _BODY_STYLE   = LabelStyle.body.text_style
-_FOOTER_STYLE = LabelStyle.body_strong.text_style
-_NUMBER_STYLE = LabelStyle.mono_strong.text_style
+_BAND_HEIGHT_STYLE = LabelStyle.body_strong.text_style
 
 _ALIGN_V = Qt.AlignmentFlag.AlignVCenter
 _WRAP    = Qt.TextFlag.TextWordWrap
@@ -50,21 +54,19 @@ def _row_height() -> int:
 
 
 def _header_height() -> int:
-    return _line_height(_HEADER_STYLE.token.to_qfont()) + 2 * _CELL_PADDING_V + _HEADER_BORDER
+    return _line_height(_header_font()) + 2 * _CELL_PADDING_V + _HEADER_BORDER
 
 
 def _cell_text(value) -> str:
-    if isinstance(value, DSBadgeStyle):
+    if isinstance(value, (DSBadgeStyle, DSTableCell)):
         return value.text or ""
     return "" if value is None else str(value)
 
 
-def _band_font(column: DSTableColumn, column_index: int, small_first: bool):
-    if column_index == 0 and small_first:
-        return _FOOTER_LABEL.to_qfont(), COLORS.fg_muted
-    if column.kind in (DSCellKind.MONO, DSCellKind.NUMBER):
-        return _NUMBER_STYLE.token.to_qfont(), _NUMBER_STYLE.color
-    return _FOOTER_STYLE.token.to_qfont(), _FOOTER_STYLE.color
+def _band_style(column: DSTableColumn, value):
+    # Estilo do consumidor (DSTableCell) ou, por padrão, o da própria coluna, como no corpo.
+    style = value.style if isinstance(value, DSTableCell) and value.style else column.kind.label_style
+    return style.text_style
 
 
 def _wrapped_height(font: QFont, text: str, width: int) -> int:
@@ -180,7 +182,7 @@ class _Header(QHeaderView):
         title = model.headerData(logical_index, Qt.Orientation.Horizontal, Qt.ItemDataRole.DisplayRole)
         align = model.headerData(logical_index, Qt.Orientation.Horizontal, Qt.ItemDataRole.TextAlignmentRole)
         text_rect = rect.adjusted(_pad_left(logical_index), 0, -_CELL_PADDING_H, -_HEADER_BORDER)
-        font = _HEADER_STYLE.token.to_qfont()
+        font = _header_font()
         painter.setFont(font)
         painter.setPen(_HEADER_STYLE.color)
         painter.drawText(text_rect, align, QFontMetrics(font).elidedText(title, Qt.TextElideMode.ElideRight, text_rect.width()))
@@ -203,7 +205,7 @@ class _TableView(QTableView):
 class _Band(QWidget):
     """Faixa alinhada às colunas (cabeçalho agrupador ou rodapé), pintada à mão a partir das larguras da tabela."""
 
-    def __init__(self, columns: list[DSTableColumn], border_top: int, border_bottom: int, border_color, small_first: bool) -> None:
+    def __init__(self, columns: list[DSTableColumn], border_top: int, border_bottom: int, border_color) -> None:
         super().__init__()
         self._columns       = columns
         self._widths: list[int] = []
@@ -211,8 +213,7 @@ class _Band(QWidget):
         self._border_top    = border_top
         self._border_bottom = border_bottom
         self._border_color  = border_color
-        self._small_first   = small_first
-        self.setFixedHeight(_line_height(_FOOTER_STYLE.token.to_qfont()) + 2 * _CELL_PADDING_V + border_top + border_bottom)
+        self.setFixedHeight(_line_height(_BAND_HEIGHT_STYLE.token.to_qfont()) + 2 * _CELL_PADDING_V + border_top + border_bottom)
         self.setVisible(False)
 
     @property
@@ -227,9 +228,6 @@ class _Band(QWidget):
     def set_widths(self, widths: list[int]) -> None:
         self._widths = widths
         self.update()
-
-    def _style_for(self, column: int):
-        return _band_font(self._columns[column], column, self._small_first)
 
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
@@ -254,7 +252,10 @@ class _Band(QWidget):
                     while j < len(self._widths) and j < len(self._cells) and not _cell_text(self._cells[j]):
                         span += self._widths[j]
                         j += 1
-                font, color = self._style_for(i)
+                style = _band_style(self._columns[i], self._cells[i])
+                font, color = style.token.to_qfont(), style.color
+                if style.uppercase:
+                    text = text.upper()
                 rect = QRect(left + _pad_left(i), self._border_top, span - _pad_left(i) - _CELL_PADDING_H, body_height)
                 painter.setFont(font)
                 painter.setPen(color)
@@ -324,8 +325,8 @@ class DSTable(DSContainer):
         self._view     = self._build_view()
 
         self._header_slot = _Slot("DSTableHeaderSlot", "border-bottom")
-        self._header_band = _Band(self._columns, 0, _HEADER_BORDER, COLORS.border_subtle, small_first=False)
-        self._footer_band = _Band(self._columns, _FOOTER_BORDER, 0, COLORS.border_default, small_first=True)
+        self._header_band = _Band(self._columns, 0, _HEADER_BORDER, COLORS.border_subtle)
+        self._footer_band = _Band(self._columns, _FOOTER_BORDER, 0, COLORS.border_default)
         self._footer_slot = _Slot("DSTableFooterSlot", "border-top")
 
         layout = QVBoxLayout(self)
@@ -549,8 +550,8 @@ class DSTable(DSContainer):
                 nxt = band.cells[i + 1] if i + 1 < len(band.cells) else "x"
                 # Texto seguido de célula vazia se espalha por ela (colspan): não define a largura desta coluna.
                 if text and _cell_text(nxt):
-                    font, _ = _band_font(self._columns[i], i, band is self._footer_band)
-                    widths[i] = max(widths[i], _text_width(font, text))
+                    style = _band_style(self._columns[i], band.cells[i])
+                    widths[i] = max(widths[i], _text_width(style.token.to_qfont(), text.upper() if style.uppercase else text))
         self._content_widths = widths
 
     def _share_auto(self, auto, floor, header_floor, text_widths, free, widths, spread: bool) -> int:
@@ -577,7 +578,7 @@ class DSTable(DSContainer):
         return sum(widths[i] for i in auto)
 
     def _compute_widths(self, available: int) -> list[int]:
-        text_widths = [_text_width(_HEADER_STYLE.token.to_qfont(), c.title.upper()) for c in self._columns]
+        text_widths = [_text_width(_header_font(), c.title.upper()) for c in self._columns]
         padding = [_pad_left(i) + _CELL_PADDING_H for i in range(len(self._columns))]
         # Piso: título inteiro (e, nas automáticas, o maior conteúdo) mais o padding, para nada ser cortado à toa.
         header_floor = [text + pad for text, pad in zip(text_widths, padding)]

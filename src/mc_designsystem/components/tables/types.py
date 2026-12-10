@@ -28,6 +28,14 @@ class DSTableHeight(Enum):
     FIXED = "fixed"
 
 
+@dataclass(frozen=True)
+class DSTableCell:
+    """Célula de faixa (header_row/footer_row) com estilo próprio; sem `style`, vale o da coluna."""
+
+    text:  str
+    style: LabelStyle | None = None
+
+
 @dataclass
 class DSTableColumn:
     """Descrição de uma coluna. Sem `width` e sem `stretch` a largura é automática.
