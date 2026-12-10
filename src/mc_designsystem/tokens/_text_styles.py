@@ -12,6 +12,7 @@ class TextStyle:
     token:          TypographyToken
     color:          QColor
     letter_spacing: float = 0.0   # em (ex: 0.06 = 6%)
+    uppercase:      bool  = False
 
 
 # Um Enum cujo valor é o próprio TextStyle colide (alias) sempre que dois
@@ -29,12 +30,12 @@ _TEXT_STYLES: dict[str, TextStyle] = {
     "caption_strong": TextStyle(TYPOGRAPHY.caption_strong, COLORS.fg_default),
     "caption_muted":  TextStyle(TYPOGRAPHY.caption_muted,  COLORS.fg_subtle),
     "label":          TextStyle(TYPOGRAPHY.label,          COLORS.fg_muted,  0.01),
-    "overline":       TextStyle(TYPOGRAPHY.overline,       COLORS.fg_muted,  0.06),
-    "overline_sm":    TextStyle(TYPOGRAPHY.overline_sm,    COLORS.fg_muted,  0.06),
+    "overline":       TextStyle(TYPOGRAPHY.overline,       COLORS.fg_muted,  0.06, uppercase=True),
+    "overline_sm":    TextStyle(TYPOGRAPHY.overline_sm,    COLORS.fg_muted,  0.06, uppercase=True),
     "nav_title":      TextStyle(TYPOGRAPHY.nav_title,      COLORS.fg_on_brand),
     "nav_name":       TextStyle(TYPOGRAPHY.nav_name,       COLORS.fg_on_brand),
     "nav_item":       TextStyle(TYPOGRAPHY.nav_item,       COLORS.fg_on_brand),
-    "nav_group":      TextStyle(TYPOGRAPHY.nav_group,      COLORS.fg_on_brand_muted, 0.07),
+    "nav_group":      TextStyle(TYPOGRAPHY.nav_group,      COLORS.fg_on_brand_muted, 0.07, uppercase=True),
 
     # ── Mono ──────────────────────────────────────────────────────────────
     "mono_lg":     TextStyle(TYPOGRAPHY.mono_lg,     COLORS.fg_default),
