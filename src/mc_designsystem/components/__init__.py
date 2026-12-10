@@ -1,4 +1,4 @@
-from .badges import DSBadge, DSBadgeStyle
+from .badges import DSBadge, DSBadgeSize, DSBadgeStyle
 from .buttons import DSButton, DSButtonState, DSButtonType, DSButtonWidth
 from .cards import DSStatCard
 from .containers import DSContainer, DSContainerStyle
