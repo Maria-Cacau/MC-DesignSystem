@@ -48,12 +48,11 @@ class DSStatusBar(QFrame):
         layout.addWidget(self._trailing_label)
 
         self._status = status
-        self._dot_visible = dot
-        self._blinking = blinking
         self._apply_style()
         self.set_status(status)
         self.set_trailing(trailing)
         self.set_dot_visible(dot)
+        self.set_blinking(blinking)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -71,11 +70,11 @@ class DSStatusBar(QFrame):
 
     @property
     def dot_visible(self) -> bool:
-        return self._dot_visible
+        return not self._dot.isHidden()
 
     @property
     def blinking(self) -> bool:
-        return self._blinking
+        return self._dot.blink.enabled
 
     def set_text(self, text: str) -> None:
         self._text_label.setText(text)
@@ -89,12 +88,9 @@ class DSStatusBar(QFrame):
         self._trailing_label.setVisible(text is not None)
 
     def set_dot_visible(self, visible: bool) -> None:
-        self._dot_visible = visible
         self._dot.setVisible(visible)
-        self._dot.blink.set_enabled(self._blinking)
 
     def set_blinking(self, blinking: bool) -> None:
-        self._blinking = blinking
         self._dot.blink.set_enabled(blinking)
 
     # ── Interno ──────────────────────────────────────────────────────────────
