@@ -31,21 +31,39 @@ class DSBadge(QFrame):
         self._label = QLabel()
         self._label.setFont(_BADGE_FONT.to_qfont())
 
-        layout.addWidget(self._dot)
-        layout.addWidget(self._label)
+        layout.addWidget(self._dot, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addWidget(self._label, 0, Qt.AlignmentFlag.AlignVCenter)
 
+        self._style = style
+        self._radius = -1
         self.apply(style)
 
     def apply(self, style: DSBadgeStyle) -> None:
+        self._style = style
         self._label.setText(style.text or "")
+        self._apply_container_style()
+        self._dot.setStyleSheet(
+            f"background-color: {style.color.name()}; border-radius: {_DOT_SIZE // 2}px;"
+        )
+        self._label.setStyleSheet(f"color: {style.color.name()};")
+
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        if self._pill_radius() != self._radius:
+            self._apply_container_style()
+
+    # Antes do primeiro layout a altura ainda é a padrão do QWidget (480).
+    def _pill_radius(self) -> int:
+        return min(self.height(), self.sizeHint().height()) // 2
+
+    # O Qt ignora border-radius maior que metade do widget, então o pill
+    # exige o raio exato (metade da altura) em vez de um valor "infinito".
+    def _apply_container_style(self) -> None:
+        self._radius = self._pill_radius()
         self.setStyleSheet(
             "DSBadge {"
-            f"  background-color: {style.background.name()};"
-            f"  border-radius: {LAYOUT.radiusPill}px;"
+            f"  background-color: {self._style.background.name()};"
+            f"  border-radius: {self._radius}px;"
             "  border: none;"
             "}"
         )
-        self._dot.setStyleSheet(
-            f"background-color: {style.color.name()}; border-radius: {LAYOUT.radiusPill}px;"
-        )
-        self._label.setStyleSheet(f"color: {style.color.name()};")
