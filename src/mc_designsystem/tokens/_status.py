@@ -15,22 +15,22 @@ class DSStatusType(Enum):
     def color(self) -> QColor:
         match self:
             case DSStatusType.SUCCESS:
-                return COLORS.success
+                return COLORS.status_success_fg
             case DSStatusType.WARNING:
-                return COLORS.warning
+                return COLORS.status_warning_fg
             case DSStatusType.ERROR:
-                return COLORS.error
+                return COLORS.status_error_fg
             case DSStatusType.INFO:
-                return COLORS.info
+                return COLORS.status_info_fg
 
     @property
     def background(self) -> QColor:
         match self:
             case DSStatusType.SUCCESS:
-                return COLORS.success_bg
+                return COLORS.status_success_bg
             case DSStatusType.WARNING:
-                return COLORS.warning_bg
+                return COLORS.status_warning_bg
             case DSStatusType.ERROR:
-                return COLORS.error_bg
+                return COLORS.status_error_bg
             case DSStatusType.INFO:
-                return COLORS.info_bg
+                return COLORS.status_info_bg

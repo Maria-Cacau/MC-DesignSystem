@@ -15,8 +15,6 @@ _DISABLED_OPACITY = 0.35
 
 _BUTTON_FONT = TypographyToken(FontFamily.SANS, 13, QFont.Weight.Medium)
 
-_WHITE = QColor("#FFFFFF")
-
 
 @dataclass(frozen=True)
 class _ButtonPalette:
@@ -102,15 +100,15 @@ class DSButton(QPushButton, DSLoadingHandler):
     def _resolve_palette(self) -> _ButtonPalette:
         match self._type:
             case DSButtonType.PRIMARY:
-                palette = _ButtonPalette(bg=COLORS.brand, bg_hover=COLORS.brand_mid, text=_WHITE)
+                palette = _ButtonPalette(bg=COLORS.bg_brand, bg_hover=COLORS.bg_brand_hovered, text=COLORS.fg_inverse)
             case DSButtonType.SECONDARY:
                 palette = _ButtonPalette(
-                    bg=COLORS.surface_alt, bg_hover=COLORS.border_light,
-                    text=COLORS.text, border=COLORS.border,
+                    bg=COLORS.bg_surface_subtle, bg_hover=COLORS.border_subtle,
+                    text=COLORS.fg_default, border=COLORS.border_default,
                 )
             case DSButtonType.ICON:
                 # TODO: paleta default ainda não definida
-                palette = _ButtonPalette(bg=COLORS.surface, bg_hover=COLORS.surface_alt, text=COLORS.text_muted)
+                palette = _ButtonPalette(bg=COLORS.bg_surface, bg_hover=COLORS.bg_surface_subtle, text=COLORS.fg_muted)
 
         if self.color is not None:
             palette = replace(palette, bg=self.color)

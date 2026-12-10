@@ -1,4 +1,4 @@
-from ._colors import COLORS, ColorTokens
+from ._colors import COLORS, ColorTokens, with_alpha
 from ._fonts import FontFamily, FontFamilyToken, load_fonts
 from ._icons import Icon, IconSize, IconStyle
 from ._layout import LAYOUT, LayoutTokens
@@ -10,6 +10,7 @@ from ._typography import TYPOGRAPHY, TypographyToken, TypographyTokens
 __all__ = [
     "COLORS",
     "ColorTokens",
+    "with_alpha",
     "FontFamily",
     "FontFamilyToken",
     "load_fonts",

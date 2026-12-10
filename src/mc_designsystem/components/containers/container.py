@@ -34,7 +34,7 @@ class DSContainer(QFrame):
         self.setStyleSheet(
             "QFrame {"
             f"  background-color: {self._style.background.name()};"
-            f"  border: 1px solid {COLORS.border_light.name()};"
+            f"  border: 1px solid {COLORS.border_subtle.name()};"
             f"  border-radius: {LAYOUT.radius8}px;"
             "}"
         )
