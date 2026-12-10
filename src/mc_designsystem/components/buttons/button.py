@@ -124,7 +124,7 @@ class DSButton(QPushButton, DSLoadingHandler):
             f"  color: {palette.text.name()};"
             f"  border-radius: {LAYOUT.radius4}px;"
             f"  border: {border_css};"
-            f"  padding: 0 14px;"
+            f"  padding: 0 {LAYOUT.space14}px;"
             "}",
             f"QPushButton:hover {{ background-color: {palette.bg_hover.name()}; }}",
         ]

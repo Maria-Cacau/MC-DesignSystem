@@ -10,7 +10,7 @@ from .style import DSBadgeStyle
 _DOT_SIZE  = 6
 _PADDING_V = 2
 _PADDING_H = LAYOUT.space8
-_GAP       = 4
+_GAP       = LAYOUT.space4
 
 _BADGE_FONT = TypographyToken(FontFamily.SANS, 11, QFont.Weight.Medium)
 

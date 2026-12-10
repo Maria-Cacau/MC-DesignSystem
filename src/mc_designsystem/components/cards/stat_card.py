@@ -9,8 +9,8 @@ from ..label import DSLabel
 _DEFAULT_WIDTH     = 180
 _ACCENT_BAR_HEIGHT = 3
 _PADDING_H         = LAYOUT.space16
-_PADDING_V         = 14   # fora da escala de 4pt — medida exata do moodboard
-_TITLE_GAP         = 7
+_PADDING_V         = LAYOUT.space14
+_TITLE_GAP         = LAYOUT.space8
 _VALUE_GAP         = LAYOUT.space4
 
 
