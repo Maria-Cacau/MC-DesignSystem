@@ -1,11 +1,11 @@
-from PyQt6.QtCore import QEvent, QRectF, QRegularExpression, Qt, pyqtSignal
-from PyQt6.QtGui import (QFont, QPainter, QPaintEvent, QPalette, QPen,
-                         QRegularExpressionValidator)
+from PyQt6.QtCore import QEvent, QRectF, Qt, pyqtSignal
+from PyQt6.QtGui import QFont, QPainter, QPaintEvent, QPalette, QPen
 from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QSizePolicy,
                              QVBoxLayout, QWidget)
 
 from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
-                                                 DSStatusType, with_alpha)
+                                                 DSStatusType, qss_color,
+                                                 with_alpha)
 
 from .style import DSInputStyle
 from .types import DSInputType
@@ -19,15 +19,6 @@ _STATUS_RING_ALPHA = 0.15
 _RADIUS         = LAYOUT.radius4
 _SPACING        = 1
 _MONO_SPACING   = 0.5
-
-_VALIDATORS = {
-    DSInputType.INTEGER: r"^\d*$",
-    DSInputType.DECIMAL: r"^\d*(,\d{0,2})?$",
-}
-
-
-def _css(color) -> str:
-    return color.name(color.NameFormat.HexArgb)
 
 
 class _DSInputFrame(QWidget):
@@ -55,8 +46,8 @@ class _DSInputFrame(QWidget):
         self._style = style
         self.edit.setStyleSheet(
             "QLineEdit { background: transparent; border: none; padding: 0; "
-            f"color: {_css(style.text)}; }}"
-            f"QLineEdit:disabled {{ color: {_css(style.text_disabled)}; }}"
+            f"color: {qss_color(style.text)}; }}"
+            f"QLineEdit:disabled {{ color: {qss_color(style.text_disabled)}; }}"
         )
         palette = self.edit.palette()
         palette.setColor(QPalette.ColorRole.PlaceholderText, style.placeholder)
@@ -224,9 +215,8 @@ class DSInput(QWidget):
         return font
 
     def _apply_input_type(self, input_type: DSInputType) -> None:
-        pattern = _VALIDATORS.get(input_type)
-        validator = QRegularExpressionValidator(QRegularExpression(pattern), self._edit) if pattern else None
-        self._edit.setValidator(validator)
+        validator = input_type.validator
+        self._edit.setValidator(validator.create(self._edit) if validator else None)
 
     def _apply_label_colors(self) -> None:
         for label, color in ((self._label, self._style.label), (self._mark, self._style.required_mark)):
