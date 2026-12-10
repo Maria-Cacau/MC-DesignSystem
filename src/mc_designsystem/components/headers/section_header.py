@@ -6,7 +6,7 @@ from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, LabelStyle
 from ..label import DSLabel
 
 _OBJECT_NAME    = "DSSectionHeader"
-_PADDING_BOTTOM = 8
+_PADDING_BOTTOM = LAYOUT.space8
 _ACTIONS_GAP    = LAYOUT.space8
 
 
