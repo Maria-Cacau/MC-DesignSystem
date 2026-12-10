@@ -1,6 +1,6 @@
-from PyQt6.QtCore import QPointF, Qt
+from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFontMetricsF, QPainter, QPalette
-from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
+from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QSizePolicy, QWidget
 
 from maria_cacau.design_system.v6.tokens import LAYOUT
 
@@ -24,6 +24,34 @@ class _CapCenteredLabel(QLabel):
         painter.drawText(QPointF(0, baseline), self.text())
 
 
+# O layout posiciona widgets em pixels lógicos inteiros, então um QFrame de bolinha
+# fica até 1px fora do centro. Aqui o widget ocupa a altura toda do conteúdo e a
+# elipse é desenhada em coordenada fracionária, no centro exato (o mesmo do pill).
+class _DotWidget(QWidget):
+
+    def __init__(self, diameter: int, parent=None) -> None:
+        super().__init__(parent)
+        self._diameter = diameter
+        self._color = QColor()
+        self.setFixedWidth(diameter)
+        self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Ignored)
+
+    def setColor(self, color: QColor) -> None:
+        self._color = color
+        self.update()
+
+    def sizeHint(self):
+        return QSize(self._diameter, self._diameter)
+
+    def paintEvent(self, event) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(self._color)
+        top = (self.height() - self._diameter) / 2
+        painter.drawEllipse(QRectF(0, top, self._diameter, self._diameter))
+
+
 class DSBadge(QFrame):
 
     def __init__(self, style: DSBadgeStyle, size: DSBadgeSize = DSBadgeSize.MD, parent=None) -> None:
@@ -38,10 +66,9 @@ class DSBadge(QFrame):
         layout.setContentsMargins(size.padding_h, size.padding_v, size.padding_h, size.padding_v)
         layout.setSpacing(_GAP)
 
-        self._dot = QFrame()
-        self._dot.setFixedSize(size.dot_size, size.dot_size)
+        self._dot = _DotWidget(size.dot_size)
 
-        layout.addWidget(self._dot, 0, Qt.AlignmentFlag.AlignVCenter)
+        layout.addWidget(self._dot)
         layout.addWidget(self._label, 0, Qt.AlignmentFlag.AlignVCenter)
 
         self._style = style
@@ -57,9 +84,7 @@ class DSBadge(QFrame):
         self._dot.setVisible(style.dot)
         self._label.setText(style.text or "")
         self._apply_container_style()
-        self._dot.setStyleSheet(
-            f"background-color: {_rgba(style.color)}; border-radius: {self._size.dot_size // 2}px;"
-        )
+        self._dot.setColor(style.color)
         self._label.setStyleSheet(f"color: {_rgba(style.color)};")
 
     def resizeEvent(self, event) -> None:
