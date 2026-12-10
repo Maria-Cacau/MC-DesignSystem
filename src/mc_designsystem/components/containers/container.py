@@ -7,6 +7,7 @@ from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, Shadows
 from .style import DSContainerStyle
 
 _DEFAULT_PADDING = LAYOUT.space16
+_OBJECT_NAME     = "DSContainer"
 
 
 class DSContainer(QFrame):
@@ -22,6 +23,7 @@ class DSContainer(QFrame):
         self._style = style
         self.padding = padding
 
+        self.setObjectName(_OBJECT_NAME)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._apply_style()
 
@@ -31,8 +33,10 @@ class DSContainer(QFrame):
     # ── Estilo ───────────────────────────────────────────────────────────────
 
     def _apply_style(self) -> None:
+        # Seletor por objectName: QLabel herda de QFrame, então "QFrame { }"
+        # cascateia borda e fundo para os filhos.
         self.setStyleSheet(
-            "QFrame {"
+            f"#{_OBJECT_NAME} {{"
             f"  background-color: {self._style.background.name()};"
             f"  border: 1px solid {COLORS.border_subtle.name()};"
             f"  border-radius: {LAYOUT.radius8}px;"

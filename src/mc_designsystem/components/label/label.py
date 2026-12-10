@@ -49,11 +49,12 @@ class DSLabel(QLabel):
         self.setStyleSheet(f"color: {color.name()};")
 
     def _update_text(self) -> None:
+        text = self._full_text.upper() if self._style.text_style.uppercase else self._full_text
         if self._number_of_lines != 1:
-            super().setText(self._full_text)   # multi-linha: elide ainda não implementado
+            super().setText(text)   # multi-linha: elide ainda não implementado
             return
         metrics = self.fontMetrics()
-        elided  = metrics.elidedText(self._full_text, Qt.TextElideMode.ElideRight, self.width())
+        elided  = metrics.elidedText(text, Qt.TextElideMode.ElideRight, self.width())
         super().setText(elided)
 
     def resizeEvent(self, event: QResizeEvent) -> None:
