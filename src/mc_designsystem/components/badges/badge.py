@@ -10,10 +10,6 @@ from .types import DSBadgeSize
 _GAP = LAYOUT.space4
 
 
-# O QLabel centraliza a caixa da linha (ascent + descent), não os glifos, e o
-# descent faz o texto subir em relação ao centro. Aqui o texto é desenhado com a
-# linha de base em centro + capHeight/2, então o meio das maiúsculas fica no
-# centro do label (e do pill, que é simétrico).
 class _CapCenteredLabel(QLabel):
 
     def paintEvent(self, event) -> None:
@@ -24,9 +20,6 @@ class _CapCenteredLabel(QLabel):
         painter.drawText(QPointF(0, baseline), self.text())
 
 
-# O layout posiciona widgets em pixels lógicos inteiros, então um QFrame de bolinha
-# fica até 1px fora do centro. Aqui o widget ocupa a altura toda do conteúdo e a
-# elipse é desenhada em coordenada fracionária, no centro exato (o mesmo do pill).
 class _DotWidget(QWidget):
 
     def __init__(self, diameter: int, parent=None) -> None:
@@ -109,6 +102,5 @@ class DSBadge(QFrame):
         )
 
 
-# QColor.name() descarta o alpha; o QSS precisa de rgba() para cores translúcidas.
 def _rgba(color: QColor) -> str:
     return f"rgba({color.red()}, {color.green()}, {color.blue()}, {color.alpha()})"
