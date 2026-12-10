@@ -13,6 +13,6 @@ class DSContainerStyle(Enum):
     def background(self) -> QColor:
         match self:
             case DSContainerStyle.PLAIN:
-                return COLORS.surface
+                return COLORS.bg_surface
             case DSContainerStyle.SOFT:
-                return COLORS.surface_alt
+                return COLORS.bg_surface_subtle
