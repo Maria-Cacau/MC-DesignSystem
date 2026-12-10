@@ -1,5 +1,6 @@
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import QWIDGETSIZE_MAX, QFrame, QSizePolicy, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QFrame, QSizePolicy, QVBoxLayout,
+                             QWidget)
 
 from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, LabelStyle
 

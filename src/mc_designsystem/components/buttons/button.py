@@ -2,8 +2,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from PyQt6.QtGui import QColor, QFont
-from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QGraphicsOpacityEffect, QPushButton,
-                             QSizePolicy)
+from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QGraphicsOpacityEffect,
+                             QPushButton, QSizePolicy)
 
 from maria_cacau.design_system.handlers import DSLoadingHandler
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, FontFamily,

@@ -1,17 +1,21 @@
 import math
 from dataclasses import replace
 
-from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QRect, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QFont, QFontMetrics, QFontMetricsF, QPainter, QResizeEvent
+from PyQt6.QtCore import (QAbstractTableModel, QModelIndex, QRect, QSize, Qt,
+                          pyqtSignal)
+from PyQt6.QtGui import (QFont, QFontMetrics, QFontMetricsF, QPainter,
+                         QResizeEvent)
 from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QHeaderView, QSizePolicy,
                              QStyledItemDelegate, QTableView, QVBoxLayout,
                              QWidget)
 
-from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, DSStatusType, LabelStyle
+from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSStatusType,
+                                                 LabelStyle)
 
 from ..badges import DSBadge, DSBadgeStyle
 from ..containers import DSContainer, DSContainerStyle
-from .types import DSCellKind, DSTableCell, DSTableColumn, DSTableHeight, DSTableRow
+from .types import (DSCellKind, DSTableCell, DSTableColumn, DSTableHeight,
+                    DSTableRow)
 
 _VIEW_NAME   = "DSTableView"
 _HEADER_NAME = "DSTableHeader"

@@ -4,4 +4,5 @@ from .cards import DSStatCard
 from .containers import DSContainer, DSContainerStyle
 from .headers import DSSectionHeader
 from .label import DSLabel
-from .tables import DSCellKind, DSTable, DSTableCell, DSTableColumn, DSTableHeight, DSTableRow
+from .tables import (DSCellKind, DSTable, DSTableCell, DSTableColumn,
+                     DSTableHeight, DSTableRow)
