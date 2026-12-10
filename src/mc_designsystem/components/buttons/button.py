@@ -2,14 +2,14 @@ from collections.abc import Callable
 from dataclasses import dataclass, replace
 
 from PyQt6.QtGui import QColor, QFont
-from PyQt6.QtWidgets import QGraphicsOpacityEffect, QPushButton
+from PyQt6.QtWidgets import QGraphicsOpacityEffect, QPushButton, QSizePolicy
 
 from maria_cacau.design_system.handlers import DSLoadingHandler
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, FontFamily,
                                                  TypographyToken)
 
 from .states import DSButtonState
-from .types import DSButtonType
+from .types import DSButtonType, DSButtonWidth
 
 _DISABLED_OPACITY = 0.35
 
@@ -26,27 +26,40 @@ class _ButtonPalette:
 
 class DSButton(QPushButton, DSLoadingHandler):
 
-    def __init__(self, text: str, type: DSButtonType = DSButtonType.PRIMARY, parent=None) -> None:
+    def __init__(
+        self,
+        text: str,
+        type: DSButtonType = DSButtonType.PRIMARY,
+        width_mode: DSButtonWidth = DSButtonWidth.DEFAULT,
+        parent=None,
+    ) -> None:
         super().__init__(text, parent)
         self.setFont(_BUTTON_FONT.to_qfont())
 
         self._label = text
         self._type  = type
         self._state = DSButtonState.DEFAULT
+        self._width_mode = width_mode
 
         self.color:      QColor | None = None
         self.text_color: QColor | None = None
 
         self.setFixedHeight(type.height)
-        if type.is_square:
-            self.setFixedWidth(type.height)
-        elif type.min_width is not None:
-            self.setMinimumWidth(type.min_width)
+        self._apply_width()
 
         self._setup_loading()
         self._apply_style()
 
     # ── API pública ──────────────────────────────────────────────────────────
+
+    @property
+    def width_mode(self) -> DSButtonWidth:
+        return self._width_mode
+
+    @width_mode.setter
+    def width_mode(self, width_mode: DSButtonWidth) -> None:
+        self._width_mode = width_mode
+        self._apply_width()
 
     def update_state(self, state: DSButtonState) -> None:
         self._state = state
@@ -78,6 +91,25 @@ class DSButton(QPushButton, DSLoadingHandler):
     def refresh_style(self) -> None:
         """Reaplica o QSS — chamar após mudar `color`/`text_color` manualmente."""
         self._apply_style()
+
+    # ── Largura ──────────────────────────────────────────────────────────────
+
+    def _apply_width(self) -> None:
+        # Zera tudo antes de aplicar: alternar de modo não pode herdar o
+        # mínimo/máximo fixo do modo anterior.
+        self.setMinimumWidth(0)
+        self.setMaximumWidth(16777215)   # QWIDGETSIZE_MAX
+        self.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
+
+        if self._type.is_square:
+            self.setFixedWidth(self._type.height)
+            return
+
+        if self._width_mode.fits_text:
+            self.setMinimumWidth(self._width_mode.min_width)
+            self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        elif self._type.min_width is not None:
+            self.setMinimumWidth(self._type.min_width)
 
     # ── Estilo ───────────────────────────────────────────────────────────────
 
