@@ -5,5 +5,6 @@ from .containers import DSContainer, DSContainerStyle
 from .feedback import DSEmptyState, DSNotice
 from .headers import DSSectionHeader
 from .label import DSLabel
+from .navigation import DSNavGroup, DSNavItem, DSSidebar
 from .tables import (DSCellKind, DSTable, DSTableCell, DSTableColumn,
                      DSTableHeight, DSTableRow)

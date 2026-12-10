@@ -15,7 +15,8 @@ class LayoutTokens:
 
     # ── Border radius (px) ───────────────────────────────────────────────────
     radius4:    int = 4     # inputs, buttons, tags de modal
-    radius8:    int = 8     # cards, tables, filter bar, tabs, nav items, notice, empty state
+    radius6:    int = 6     # nav items
+    radius8:    int = 8     # cards, tables, filter bar, tabs, notice, empty state
     radius12:   int = 12    # window chrome
     radiusPill: int = 9999  # badges — pill visual independente do tamanho
 
