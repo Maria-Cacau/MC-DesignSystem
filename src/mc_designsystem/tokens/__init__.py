@@ -1,4 +1,4 @@
-from ._colors import COLORS, ColorTokens, with_alpha
+from ._colors import COLORS, ColorTokens, qss_color, with_alpha
 from ._fonts import FontFamily, FontFamilyToken, load_fonts
 from ._icons import Icon, IconSize, IconStyle
 from ._layout import LAYOUT, LayoutTokens
@@ -11,6 +11,7 @@ __all__ = [
     "COLORS",
     "ColorTokens",
     "with_alpha",
+    "qss_color",
     "FontFamily",
     "FontFamilyToken",
     "load_fonts",
