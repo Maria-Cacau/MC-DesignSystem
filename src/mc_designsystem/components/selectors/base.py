@@ -52,7 +52,9 @@ class DSSelectorBase(QWidget):
     # ── API pública ──────────────────────────────────────────────────────────
 
     @property
-    def current_key(self) -> Hashable:
+    def current_key(self) -> Hashable | None:
+        if self._current_index == -1:
+            return None
         return self._options[self._current_index].key
 
     @property
@@ -104,6 +106,16 @@ class DSSelectorBase(QWidget):
     def _gap(self) -> float:
         raise NotImplementedError
 
+    def _is_selected(self, index: int) -> bool:
+        return index == self._current_index
+
+    def _has_indicator(self) -> bool:
+        return self._current_index != -1
+
+    def _activate(self, index: int) -> None:
+        if index != self._current_index and self._options[index].enabled:
+            self._select(index)
+
     def _paint_track(self, painter: QPainter, rect: QRectF) -> None:
         raise NotImplementedError
 
@@ -136,6 +148,8 @@ class DSSelectorBase(QWidget):
         return QRectF(content.left() + index * (width + gap), content.top(), width, content.height())
 
     def _target_indicator_rect(self) -> QRectF:
+        if self._current_index == -1:
+            return QRectF()
         return self._option_rect(self._current_index)
 
     def _index_at(self, pos: QPointF) -> int:
@@ -151,13 +165,14 @@ class DSSelectorBase(QWidget):
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         self._paint_track(painter, QRectF(self.rect()))
-        self._paint_indicator(painter, self._indicator_rect)
+        if self._has_indicator():
+            self._paint_indicator(painter, self._indicator_rect)
         for index, option in enumerate(self._options):
             self._paint_option(
                 painter,
                 self._option_rect(index),
                 option,
-                selected=index == self._current_index,
+                selected=self._is_selected(index),
                 hovered=index == self._hover_index,
             )
 
@@ -184,8 +199,8 @@ class DSSelectorBase(QWidget):
         if event.button() != Qt.MouseButton.LeftButton:
             return
         index = self._index_at(event.position())
-        if index != -1 and index != self._current_index and self._options[index].enabled:
-            self._select(index)
+        if index != -1:
+            self._activate(index)
 
     def keyPressEvent(self, event: QKeyEvent) -> None:
         step = {Qt.Key.Key_Left: -1, Qt.Key.Key_Right: 1}.get(event.key())
@@ -214,10 +229,11 @@ class DSSelectorBase(QWidget):
 
     def _select(self, index: int) -> None:
         start = self._indicator_rect
+        slides = self._current_index != -1 and index != -1
         self._current_index = index
         target = self._target_indicator_rect()
         self._animation.stop()
-        if self._animated and self._animation.duration() > 0 and self.isVisible():
+        if slides and self._animated and self._animation.duration() > 0 and self.isVisible():
             self._animation.setStartValue(start)
             self._animation.setEndValue(target)
             self._animation.start()
