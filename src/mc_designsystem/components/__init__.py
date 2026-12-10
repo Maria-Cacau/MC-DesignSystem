@@ -6,6 +6,7 @@ from .feedback import DSEmptyState, DSNotice
 from .headers import DSSectionHeader
 from .indicators import DSDot
 from .label import DSLabel
+from .navigation import DSNavGroup, DSNavItem, DSSidebar
 from .status_bar import DSStatusBar
 from .tables import (DSCellKind, DSTable, DSTableCell, DSTableColumn,
                      DSTableHeight, DSTableRow)
