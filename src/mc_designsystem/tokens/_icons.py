@@ -6,18 +6,22 @@ from PyQt6.QtGui import QColor
 
 class Icon(StrEnum):
     """
-    Catálogo de glifos da fonte mc-icons. Valores unicode são placeholders
-    sequenciais — serão substituídos pelos codepoints reais quando a
-    mc-icons.ttf for gerada.
+    Catálogo de glifos da fonte mc-icons. Os valores são codepoints reservados
+    (área privada) para a mc-icons.ttf futura; até a fonte existir, o IconLabel
+    exibe um glifo provisório no lugar.
     """
 
-    PRODUCTS = ""   # grid 4 quadrados — nav Produtos
-    DELIVERY = ""   # caminhão        — nav Entregas
-    SEARCH   = ""   # lupa            — botão Consultar
-    SAVE     = ""   # disquete        — botão Salvar
-    MONITOR  = ""   # tela            — empty state
-    CHECK    = ""   # checkmark       — notice / sucesso
-    CALENDAR = ""   # calendário      — date picker (filter bar)
+    PRODUCTS     = "\ue000"   # grid 4 quadrados — nav Produtos
+    DELIVERY     = "\ue001"   # caminhão        — nav Entregas
+    SEARCH       = "\ue002"   # lupa            — botão Consultar
+    SAVE         = "\ue003"   # disquete        — botão Salvar
+    MONITOR      = "\ue004"   # tela            — empty state
+    CHECK        = "\ue005"   # checkmark       — notice / sucesso
+    CHECK_CIRCLE = "\ue006"   # check em círculo — banner de sucesso do formulário
+    ALERT_CIRCLE = "\ue007"   # exclamação em círculo — banner de erro
+    WARNING      = "\ue008"   # triângulo de alerta
+    INFO         = "\ue009"   # informação
+    CALENDAR     = "\ue00a"   # calendário      — date picker (filter bar)
 
 
 class IconSize(IntEnum):
