@@ -1,7 +1,7 @@
 from PyQt6.QtCore import QEvent, QRectF, Qt
 from PyQt6.QtGui import QPainter, QPaintEvent, QPalette, QPen
-from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QSizePolicy,
-                             QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
+                             QSizePolicy, QVBoxLayout, QWidget)
 
 from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
                                                  DSStatusType, qss_color,
@@ -38,19 +38,22 @@ class _DSInputFrame(QWidget):
         layout.setContentsMargins(margin, _RING + _BORDER, margin, _RING + _BORDER)
         layout.addWidget(self.edit)
 
-        self.setFixedHeight(_FIELD_HEIGHT + 2 * _RING)
+        self.set_field_height(_FIELD_HEIGHT)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.apply_style(style, extra_qss)
+
+    def set_field_height(self, height: int) -> None:
+        self.setFixedHeight(height + 2 * _RING)
 
     def apply_style(self, style: DSInputStyle, extra_qss: str = "") -> None:
         self._style = style
         self.edit.setStyleSheet(
-            "QLineEdit, QDateEdit { background: transparent; border: none; padding: 0; "
+            "QLineEdit, QDateEdit, QPlainTextEdit { background: transparent; border: none; padding: 0; "
             f"color: {qss_color(style.text)}; }}"
-            f"QLineEdit:disabled, QDateEdit:disabled {{ color: {qss_color(style.text_disabled)}; }}"
+            f"QLineEdit:disabled, QDateEdit:disabled, QPlainTextEdit:disabled {{ color: {qss_color(style.text_disabled)}; }}"
             f"{extra_qss}"
         )
-        if isinstance(self.edit, QLineEdit):
+        if isinstance(self.edit, (QLineEdit, QPlainTextEdit)):
             palette = self.edit.palette()
             palette.setColor(QPalette.ColorRole.PlaceholderText, style.placeholder)
             self.edit.setPalette(palette)
