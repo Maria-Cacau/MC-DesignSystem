@@ -3,7 +3,8 @@ from dataclasses import replace
 
 from PyQt6.QtCore import (QEasingCurve, QEvent, QPointF, QRectF, QSize, Qt,
                           QVariantAnimation, pyqtSignal)
-from PyQt6.QtGui import QFocusEvent, QKeyEvent, QMouseEvent, QPainter, QPaintEvent
+from PyQt6.QtGui import (QFocusEvent, QKeyEvent, QMouseEvent, QPainter,
+                         QPaintEvent)
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from .types import DSSelectorOption
