@@ -7,11 +7,11 @@ from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QHeaderView, QSizePolicy,
                              QStyledItemDelegate, QTableView, QVBoxLayout,
                              QWidget)
 
-from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, LabelStyle
+from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, DSStatusType, LabelStyle
 
 from ..badges import DSBadge, DSBadgeStyle
 from ..containers import DSContainer, DSContainerStyle
-from .types import DSCellKind, DSTableCell, DSTableColumn, DSTableHeight
+from .types import DSCellKind, DSTableCell, DSTableColumn, DSTableHeight, DSTableRow
 
 _VIEW_NAME   = "DSTableView"
 _HEADER_NAME = "DSTableHeader"
@@ -84,6 +84,7 @@ class _TableModel(QAbstractTableModel):
         super().__init__()
         self._columns = columns
         self._rows: list[list] = []
+        self._highlights: list[DSStatusType | None] = []
 
     @property
     def rows(self) -> list[list]:
@@ -91,8 +92,17 @@ class _TableModel(QAbstractTableModel):
 
     def set_rows(self, rows: list) -> None:
         self.beginResetModel()
-        self._rows = [list(row) for row in rows]
+        self._rows = [list(row.values if isinstance(row, DSTableRow) else row) for row in rows]
+        self._highlights = [row.highlight if isinstance(row, DSTableRow) else None for row in rows]
         self.endResetModel()
+
+    def set_row_highlight(self, row: int, status: DSStatusType | None) -> None:
+        self._highlights[row] = status
+        self.dataChanged.emit(self.index(row, 0), self.index(row, self.columnCount() - 1), [Qt.ItemDataRole.BackgroundRole])
+
+    def highlight_at(self, row: int, column: int) -> DSStatusType | None:
+        # Linha vence a coluna na interseção.
+        return self._highlights[row] or self._columns[column].highlight
 
     def rowCount(self, parent=QModelIndex()) -> int:
         return 0 if parent.isValid() else len(self._rows)
@@ -121,11 +131,14 @@ class _TableModel(QAbstractTableModel):
                 return column.kind.label_style.text_style.token.to_qfont()
             case Qt.ItemDataRole.ForegroundRole:
                 return column.kind.label_style.text_style.color
+            case Qt.ItemDataRole.BackgroundRole:
+                status = self.highlight_at(index.row(), index.column())
+                return None if status is None else status.background
         return None
 
 
 class _RowDelegate(QStyledItemDelegate):
-    """Pinta fundo de hover por linha, separador inferior e texto com o padding do moodboard."""
+    """Pinta fundo de destaque ou de hover por linha, separador inferior e texto com o padding do moodboard."""
 
     def __init__(self, columns: list[DSTableColumn], parent=None) -> None:
         super().__init__(parent)
@@ -139,7 +152,10 @@ class _RowDelegate(QStyledItemDelegate):
         rect  = option.rect
         model = index.model()
         painter.save()
-        if index.row() == self.hover_row:
+        highlight = index.data(Qt.ItemDataRole.BackgroundRole)
+        if highlight is not None:
+            painter.fillRect(rect, highlight)
+        elif index.row() == self.hover_row:
             painter.fillRect(rect, COLORS.bg_surface_subtle)
         if index.row() < model.rowCount() - 1:
             painter.fillRect(QRect(rect.left(), rect.bottom(), rect.width(), _ROW_BORDER), COLORS.border_subtle)
@@ -296,7 +312,10 @@ class _Slot(QFrame):
 class DSTable(DSContainer):
     """Tabela genérica: cabeçalho de colunas, linhas, rodapé opcional e faixas livres acima e abaixo.
 
-    `set_rows` recebe um valor por coluna (`str`, ou `DSBadgeStyle` em colunas BADGE).
+    `set_rows` recebe um valor por coluna (`str`, ou `DSBadgeStyle` em colunas BADGE);
+    cada linha é uma tupla ou um `DSTableRow` (com `highlight`), misturáveis.
+    Destaque: `set_row_highlight`/`set_column_highlight` pintam o fundo com o status; na
+    interseção a linha vence, e o hover só vale para linhas sem destaque.
     Larguras: `width` fixa; sem `width`, o espaço livre é dividido entre as colunas
     proporcionalmente ao texto do título; `stretch=True` leva o espaço restante.
     Nenhuma coluna fica menor que o próprio título; as automáticas também acompanham o
@@ -375,6 +394,15 @@ class DSTable(DSContainer):
                     self._view.setIndexWidget(self._model.index(r, c), self._badge_cell(row[c], c, column))
         self._refresh_content_widths()
         self._apply_height()
+
+    def set_row_highlight(self, index: int, status: DSStatusType | None) -> None:
+        """Destaca (ou, com None, limpa) o fundo de uma linha."""
+        self._model.set_row_highlight(index, status)
+
+    def set_column_highlight(self, index: int, status: DSStatusType | None) -> None:
+        """Destaca (ou, com None, limpa) o fundo do corpo de uma coluna."""
+        self._columns[index].highlight = status
+        self._view.viewport().update()
 
     def set_column_width(self, index: int, width: int) -> None:
         """Fixa a largura da coluna e redistribui as demais."""

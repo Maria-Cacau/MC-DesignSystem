@@ -3,7 +3,7 @@ from enum import Enum
 
 from PyQt6.QtCore import Qt
 
-from maria_cacau.design_system.v6.tokens import LabelStyle
+from maria_cacau.design_system.v6.tokens import DSStatusType, LabelStyle
 
 
 class DSCellKind(Enum):
@@ -36,11 +36,20 @@ class DSTableCell:
     style: LabelStyle | None = None
 
 
+@dataclass(frozen=True)
+class DSTableRow:
+    """Linha com destaque opcional: o fundo da linha inteira vira o `background` do status."""
+
+    values:    tuple | list
+    highlight: DSStatusType | None = None
+
+
 @dataclass
 class DSTableColumn:
     """Descrição de uma coluna. Sem `width` e sem `stretch` a largura é automática.
 
     `wrap=True` quebra o texto em várias linhas e a linha da tabela cresce; o padrão elide com "…".
+    `highlight` pinta o fundo das células do corpo da coluna (cabeçalho e faixas não mudam).
     """
 
     title:     str
@@ -51,3 +60,4 @@ class DSTableColumn:
     max_width: int | None = None
     stretch:   bool = False
     wrap:      bool = False
+    highlight: DSStatusType | None = None
