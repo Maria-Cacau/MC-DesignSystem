@@ -4,6 +4,7 @@ from .cards import DSStatCard
 from .containers import DSContainer, DSContainerStyle
 from .feedback import DSEmptyState, DSNotice
 from .headers import DSSectionHeader
+from .indicators import DSDot
 from .label import DSLabel
 from .status_bar import DSStatusBar
 from .tables import (DSCellKind, DSTable, DSTableCell, DSTableColumn,
