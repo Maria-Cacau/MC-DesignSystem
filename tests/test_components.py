@@ -14,13 +14,13 @@ from mc_designsystem.components import (
 
 def test_simple_components(qtbot):
     for widget in (
-        DSButton('ok'),
-        DSLabel('text'),
+        DSButton("ok"),
+        DSLabel("text"),
         DSComboBox(),
         DSTextInput(),
         DSDateInput(),
         DSTextView(),
-        DSGroupBox('title'),
+        DSGroupBox("title"),
         DSDialog(),
     ):
         qtbot.addWidget(widget)

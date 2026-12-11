@@ -7,10 +7,9 @@ from .states import DSButtonState
 
 
 class DSButton(QPushButton, DSLoadingHandler):
-
     def __init__(self, text: str, parent=None) -> None:
         super().__init__(text, parent)
-        self.setFont(QFont('Arial', 10))
+        self.setFont(QFont("Arial", 10))
 
         self._label = text
         self._state = DSButtonState.DEFAULT

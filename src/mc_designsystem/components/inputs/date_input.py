@@ -3,7 +3,6 @@ from PyQt6.QtWidgets import QDateEdit, QSizePolicy
 
 
 class DSDateInput(QDateEdit):
-
     def __init__(self, date: QDate | None = None, parent=None) -> None:
         super().__init__(date or QDate.currentDate(), parent)
         self.setDisplayFormat("dd/MM/yy")

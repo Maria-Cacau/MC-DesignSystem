@@ -10,33 +10,32 @@ from mc_designsystem.constants import DIALOG_MIN_WIDTH
 
 class DSDialogIcon(Enum):
     CRITICAL = QMessageBox.Icon.Critical
-    WARNING  = QMessageBox.Icon.Warning
-    INFO     = QMessageBox.Icon.Information
+    WARNING = QMessageBox.Icon.Warning
+    INFO = QMessageBox.Icon.Information
 
 
 @dataclass
 class DSDialogModel:
-    title:   str
+    title: str
     message: str
-    icon:    DSDialogIcon = DSDialogIcon.CRITICAL
-    detail:  str | None = None
+    icon: DSDialogIcon = DSDialogIcon.CRITICAL
+    detail: str | None = None
 
 
 class DSDialog(QMessageBox):
-
     def __init__(self) -> None:
         super().__init__()
         self._setup_ui()
 
     def _setup_ui(self) -> None:
-        self.setWindowIcon(QIcon(asset('images/logo-icone.png')))
+        self.setWindowIcon(QIcon(asset("images/logo-icone.png")))
         self.setStyleSheet("QLabel{max-width: 400px;};")
         self.setIcon(QMessageBox.Icon.Critical)
         self.setStandardButtons(QMessageBox.StandardButton.Save)
         self.setDefaultButton(QMessageBox.StandardButton.Save)
 
         self.btOk = self.button(QMessageBox.StandardButton.Save)
-        self.btOk.setFont(QFont('Arial', 10))
+        self.btOk.setFont(QFont("Arial", 10))
         self.btOk.setText("OK")
 
     def show(self, model: DSDialogModel) -> int:
@@ -49,7 +48,12 @@ class DSDialog(QMessageBox):
 
     def _apply_min_width(self) -> None:
         grid = self.layout()
-        spacer = QSpacerItem(DIALOG_MIN_WIDTH, 0, QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Expanding)
+        spacer = QSpacerItem(
+            DIALOG_MIN_WIDTH,
+            0,
+            QSizePolicy.Policy.Minimum,
+            QSizePolicy.Policy.Expanding,
+        )
         grid.addItem(spacer, grid.rowCount(), 0, 1, grid.columnCount())
         # Sem peso na coluna do texto, a largura que sobra vai para a coluna vazia entre ícone e
         # texto — no Windows, onde o texto pede pouca largura por quebrar linha, isso abre um vão.
