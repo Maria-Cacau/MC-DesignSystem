@@ -12,6 +12,10 @@ Design system of the Maria Cacau app: PyQt components published as the Python pa
 pip install mc-designsystem==1.0.0
 ```
 
+```python
+from mc_designsystem.components import DSButton, DSLabel
+```
+
 The app pins the exact version and updates it by hand.
 
 ## Development
