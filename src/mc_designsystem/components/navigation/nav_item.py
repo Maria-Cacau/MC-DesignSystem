@@ -3,8 +3,8 @@ from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QSizePolicy
 
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, TYPOGRAPHY,
-                                                 DSIcon, DSIconSize, DSLabelStyle,
-                                                 with_alpha)
+                                                 DSIcon, DSIconSize,
+                                                 DSLabelStyle, with_alpha)
 
 from ..badges import DSBadge, DSBadgeSize, DSBadgeStyle
 from ..icons._icon_label import DSIconLabel

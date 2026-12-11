@@ -3,7 +3,7 @@ from enum import Enum
 
 from PyQt6.QtCore import Qt
 
-from maria_cacau.design_system.v6.tokens import DSStatusType, DSLabelStyle
+from maria_cacau.design_system.v6.tokens import DSLabelStyle, DSStatusType
 
 
 class DSCellKind(Enum):
