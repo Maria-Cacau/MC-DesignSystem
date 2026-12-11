@@ -6,6 +6,7 @@ class DSLayoutTokens:
     # ── Espaçamento (px) — escala 4pt ────────────────────────────────────────
     space4:  int = 4
     space8:  int = 8
+    space10: int = 10
     space12: int = 12
     space14: int = 14
     space16: int = 16

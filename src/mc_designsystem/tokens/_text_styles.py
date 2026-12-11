@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 from enum import Enum
 
+from PyQt6.QtGui import QFont
+
 from ._typography import TYPOGRAPHY, DSTypographyToken
 
 
@@ -10,8 +12,15 @@ class DSTextStyle:
 
     token:          DSTypographyToken
     role:           str
-    letter_spacing: float = 0.0   # em (ex: 0.06 = 6%)
+    letter_spacing: float | None = None   # em (ex: 0.06 = 6%); None = sem espaçamento
     uppercase:      bool  = False
+
+    def to_qfont(self) -> QFont:
+        """Fonte do token, com o espaçamento entre letras aplicado quando o estilo o define."""
+        font = self.token.to_qfont()
+        if self.letter_spacing is not None:
+            font.setLetterSpacing(QFont.SpacingType.AbsoluteSpacing, self.letter_spacing * font.pointSizeF())
+        return font
 
 
 # Um Enum cujo valor é o próprio DSTextStyle colide (alias) sempre que dois
@@ -19,8 +28,8 @@ class DSTextStyle:
 # Resolver o DSTextStyle à parte, por uma chave string única, evita isso.
 _TEXT_STYLES: dict[str, DSTextStyle] = {
     # ── Sans ──────────────────────────────────────────────────────────────
-    "title":          DSTextStyle(TYPOGRAPHY.title,          "text",          -0.01),
-    "numeric":        DSTextStyle(TYPOGRAPHY.numeric,        "text",          -0.02),
+    "title":          DSTextStyle(TYPOGRAPHY.title,          "text"),
+    "numeric":        DSTextStyle(TYPOGRAPHY.numeric,        "text"),
     "body":           DSTextStyle(TYPOGRAPHY.body,           "text"),
     "body_strong":    DSTextStyle(TYPOGRAPHY.body_strong,    "text"),
     "body_muted":     DSTextStyle(TYPOGRAPHY.body_muted,     "text_subtle"),
@@ -28,13 +37,16 @@ _TEXT_STYLES: dict[str, DSTextStyle] = {
     "caption_medium": DSTextStyle(TYPOGRAPHY.caption_medium, "text_muted"),
     "caption_strong": DSTextStyle(TYPOGRAPHY.caption_strong, "text"),
     "caption_muted":  DSTextStyle(TYPOGRAPHY.caption_muted,  "text_subtle"),
-    "label":          DSTextStyle(TYPOGRAPHY.label,          "text_muted",  0.01),
-    "overline":       DSTextStyle(TYPOGRAPHY.overline,       "text_muted",  0.06, uppercase=True),
-    "overline_sm":    DSTextStyle(TYPOGRAPHY.overline_sm,    "text_muted",  0.06, uppercase=True),
+    "label":          DSTextStyle(TYPOGRAPHY.label,          "text_muted"),
+    "overline":       DSTextStyle(TYPOGRAPHY.overline,       "text_muted", uppercase=True),
+    "overline_sm":    DSTextStyle(TYPOGRAPHY.overline_sm,    "text_muted", uppercase=True),
     "nav_title":      DSTextStyle(TYPOGRAPHY.nav_title,      "text"),
     "nav_name":       DSTextStyle(TYPOGRAPHY.nav_name,       "text"),
     "nav_item":       DSTextStyle(TYPOGRAPHY.nav_item,       "text"),
-    "nav_group":      DSTextStyle(TYPOGRAPHY.nav_group,      "text_subtle", 0.07, uppercase=True),
+    "nav_group":      DSTextStyle(TYPOGRAPHY.nav_group,      "text_subtle", uppercase=True),
+    "avatar_initials":  DSTextStyle(TYPOGRAPHY.avatar_initials,  "on_accent",   -0.02),
+    "profile_title":    DSTextStyle(TYPOGRAPHY.profile_title,    "text"),
+    "profile_subtitle": DSTextStyle(TYPOGRAPHY.profile_subtitle, "text_subtle", 0.05, uppercase=True),
 
     # ── Mono ──────────────────────────────────────────────────────────────
     "mono_lg":     DSTextStyle(TYPOGRAPHY.mono_lg,     "text"),
@@ -64,6 +76,9 @@ class DSLabelStyle(Enum):
     nav_name       = "nav_name"
     nav_item       = "nav_item"
     nav_group      = "nav_group"
+    avatar_initials  = "avatar_initials"
+    profile_title    = "profile_title"
+    profile_subtitle = "profile_subtitle"
 
     mono_lg     = "mono_lg"
     mono_bold   = "mono_bold"

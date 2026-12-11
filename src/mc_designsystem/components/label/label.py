@@ -28,7 +28,7 @@ class DSLabel(DSPaletteable, QLabel):
 
         self.color: QColor | None = None
 
-        self.setFont(style.text_style.token.to_qfont())
+        self.setFont(style.text_style.to_qfont())
         self.setAlignment(_DEFAULT_ALIGNMENT)
         self._apply_color()
         self._update_text()

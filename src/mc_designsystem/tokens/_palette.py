@@ -8,6 +8,7 @@ _FOCUS_RING_ALPHA = 0.2
 _SHADOW_ALPHA     = 0.08
 _DISABLED_ALPHA   = 0.6
 _ACCENT_TINT_ALPHA = 0.04
+_ON_ACCENT_LIGHTNESS = 0.5
 
 
 @dataclass(frozen=True)
@@ -15,7 +16,7 @@ class DSPalette:
     """Paleta única consumida por todos os componentes, em papéis e não em peças.
 
     `DSPalette()` é a paleta do app; trocar um papel recolore todo componente que o usa.
-    `focus_ring` e `shadow` são derivados dos papéis `accent` e `text`.
+    `on_accent` é o texto/ícone sobre `accent`. `focus_ring` e `shadow` são derivados dos papéis `accent` e `text`.
     """
 
     surface:        QColor = field(default_factory=lambda: QColor(COLORS.bg_surface))
@@ -24,6 +25,7 @@ class DSPalette:
     fill_hover:     QColor = field(default_factory=lambda: QColor(COLORS.bg_brand_hovered))
     on_fill:        QColor = field(default_factory=lambda: QColor(COLORS.fg_inverse))
     accent:         QColor = field(default_factory=lambda: QColor(COLORS.bg_accent))
+    on_accent:      QColor = field(default_factory=lambda: QColor(COLORS.bg_brand))
     tint:           QColor = field(default_factory=lambda: QColor(COLORS.bg_surface_subtle))
     on_tint:        QColor = field(default_factory=lambda: QColor(COLORS.fg_muted))
     text:           QColor = field(default_factory=lambda: QColor(COLORS.fg_default))
@@ -45,9 +47,10 @@ class DSPalette:
 
     @classmethod
     def from_accent(cls, color: QColor) -> "DSPalette":
-        """Cor livre: o fundo suave e o texto saem de uma cor só."""
+        """Cor livre: o fundo suave e o texto saem de uma cor só; `on_accent` é o marrom da marca sobre cor clara e o branco sobre cor escura."""
         return cls(
             accent=QColor(color),
+            on_accent=QColor(COLORS.bg_brand if color.lightnessF() > _ON_ACCENT_LIGHTNESS else COLORS.fg_inverse),
             tint=with_alpha(color, _ACCENT_TINT_ALPHA),
             on_tint=QColor(color),
         )
@@ -63,6 +66,8 @@ class DSPalette:
             text_muted=QColor(COLORS.fg_on_brand),
             text_subtle=QColor(COLORS.fg_on_brand_muted),
             text_disabled=QColor(COLORS.fg_on_brand_muted),
+            accent=QColor(COLORS.bg_accent),
+            on_accent=QColor(COLORS.bg_brand),
             tint=QColor(COLORS.bg_accent),
             on_tint=QColor(COLORS.bg_brand),
         )

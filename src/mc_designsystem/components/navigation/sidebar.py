@@ -17,6 +17,7 @@ _OBJECT_NAME = "DSSidebar"
 
 _WIDTH         = 220
 _DIVIDER_ALPHA = 0.08
+_HEADER_PADDING = LAYOUT.space14
 
 
 class DSSidebar(DSPaletteable, QFrame):
@@ -48,14 +49,21 @@ class DSSidebar(DSPaletteable, QFrame):
         self._group_labels: list[DSLabel] = []
         self._group_spacing = group_spacing
         self._header: QWidget | None = None
+        self._header_area: QWidget | None = None
         self._divider: QFrame | None = None
         self._group = QButtonGroup(self)
         self._group.setExclusive(True)
 
-        self._layout = QVBoxLayout(self)
+        self._root = QVBoxLayout(self)
+        self._root.setContentsMargins(0, 0, 0, 0)
+        self._root.setSpacing(0)
+
+        self._body = QWidget()
+        self._layout = QVBoxLayout(self._body)
         self._layout.setContentsMargins(LAYOUT.space8, LAYOUT.space8, LAYOUT.space8, LAYOUT.space8)
         self._layout.setSpacing(LAYOUT.space4)
         self._layout.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self._root.addWidget(self._body, 1)
 
         self.set_header(header)
         for group in groups:
@@ -107,6 +115,7 @@ class DSSidebar(DSPaletteable, QFrame):
             label.set_palette(self.palette)
         if self._divider is not None:
             _style_divider(self._divider, self.palette)
+        self._inherit_header_palette()
 
     def _apply_background(self) -> None:
         self.setStyleSheet(
@@ -134,18 +143,28 @@ class DSSidebar(DSPaletteable, QFrame):
         label.setContentsMargins(LAYOUT.space8, top, LAYOUT.space8, LAYOUT.space4)
 
     def set_header(self, header: QWidget | None) -> None:
-        """Slot no topo, com divisor abaixo. `None` remove o header e o divisor."""
-        for widget in (self._header, self._divider):
+        """Slot no topo com padding de 14px e divisor abaixo; recebe a paleta da sidebar. `None` remove o header e o divisor."""
+        for widget in (self._header_area, self._divider):
             if widget is not None:
-                self._layout.removeWidget(widget)
+                self._root.removeWidget(widget)
                 widget.deleteLater()
         self._header = header
+        self._header_area = None
         self._divider = None
         if header is None:
             return
+        self._header_area = QWidget()
+        area_layout = QVBoxLayout(self._header_area)
+        area_layout.setContentsMargins(_HEADER_PADDING, _HEADER_PADDING, _HEADER_PADDING, _HEADER_PADDING)
+        area_layout.addWidget(header)
         self._divider = _make_divider(self.palette)
-        self._layout.insertWidget(0, header)
-        self._layout.insertWidget(1, self._divider)
+        self._root.insertWidget(0, self._header_area)
+        self._root.insertWidget(1, self._divider)
+        self._inherit_header_palette()
+
+    def _inherit_header_palette(self) -> None:
+        if isinstance(self._header, DSPaletteable):
+            self._header.set_palette(self.palette)
 
 
 def _make_divider(palette: DSPalette) -> QFrame:
