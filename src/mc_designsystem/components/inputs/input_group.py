@@ -8,8 +8,9 @@ from maria_cacau.design_system.v6.tokens import LAYOUT
 
 from ..buttons import DSButton, DSButtonWidth
 from ..containers import DSContainer
-from ..inputs import DSInputBase, DSTextInput
 from ..types import DSSizeMode
+from .base import DSInputBase
+from .text_input import DSTextInput
 
 _PADDING_H = 18
 _PADDING_V = LAYOUT.space14
@@ -18,7 +19,7 @@ _SPACING   = LAYOUT.space14
 _SUBMIT_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter)
 
 
-class DSInputBar(DSContainer):
+class DSInputGroup(DSContainer):
 
     def __init__(
         self,

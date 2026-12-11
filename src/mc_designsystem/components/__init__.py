@@ -1,13 +1,13 @@
 from .badges import DSBadge, DSBadgeSize, DSBadgeStyle
 from .buttons import DSButton, DSButtonState, DSButtonType, DSButtonWidth
 from .cards import DSStatCard
-from .bars import DSInputBar
 from .containers import DSContainer, DSContainerStyle
 from .feedback import DSEmptyState, DSNotice
 from .headers import DSSectionHeader
 from .indicators import DSDot
-from .inputs import (DSAreaInput, DSDateInput, DSInputBase, DSInputStyle,
-                     DSInputType, DSSelectInput, DSSelectOption, DSTextInput)
+from .inputs import (DSAreaInput, DSDateInput, DSInputBase, DSInputGroup,
+                     DSInputStyle, DSInputType, DSSelectInput, DSSelectOption,
+                     DSTextInput)
 from .label import DSLabel
 from .navigation import DSNavGroup, DSNavItem, DSSidebar
 from .selectors import (DSSegmented, DSSegmentedStyle, DSSelectorBase,
