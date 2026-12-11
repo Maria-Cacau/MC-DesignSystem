@@ -8,9 +8,9 @@ from ..images.image import DSImage
 from ..images.imageable import DSImageable
 from ..palette import DSPaletteable
 
-_SIZE        = 38
-_RADIUS      = LAYOUT.radius8
-_ICON_SIZE   = 20
+_SIZE = 38
+_RADIUS = LAYOUT.radius8
+_ICON_SIZE = 20
 _MAX_LETTERS = 2
 
 _INITIALS_STYLE = DSLabelStyle.avatar_initials.text_style
@@ -78,7 +78,9 @@ class DSAvatar(DSPaletteable, DSImageable, QWidget):
 
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
-        painter.setRenderHints(QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform)
+        painter.setRenderHints(
+            QPainter.RenderHint.Antialiasing | QPainter.RenderHint.SmoothPixmapTransform
+        )
         rect = QRectF(self.rect())
         shape = QPainterPath()
         shape.addRoundedRect(rect, _RADIUS, _RADIUS)

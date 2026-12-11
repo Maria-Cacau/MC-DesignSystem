@@ -7,7 +7,6 @@ from .types import DSInputMask, only_digits
 
 
 class DSMaskHandler(QObject):
-
     def __init__(self, mask: DSInputMask, line_edit: QLineEdit) -> None:
         super().__init__(line_edit)
         self._mask = mask
@@ -65,7 +64,11 @@ class DSMaskHandler(QObject):
     def _apply(self, text: str, key: int | None) -> None:
         digits = only_digits(text)
         before = len(only_digits(text[: self._edit.cursorPosition()]))
-        if key is not None and not self._mask.is_currency and digits == only_digits(self._last):
+        if (
+            key is not None
+            and not self._mask.is_currency
+            and digits == only_digits(self._last)
+        ):
             digits, before = self._drop_digit_next_to_separator(digits, before, key)
         formatted = self._mask.format(digits)
         if formatted != self._edit.text():
@@ -74,11 +77,13 @@ class DSMaskHandler(QObject):
         self._edit.setCursorPosition(self._position_after(formatted, before))
 
     @staticmethod
-    def _drop_digit_next_to_separator(digits: str, before: int, key: int) -> tuple[str, int]:
+    def _drop_digit_next_to_separator(
+        digits: str, before: int, key: int
+    ) -> tuple[str, int]:
         if key == Qt.Key.Key_Backspace and before > 0:
             return digits[: before - 1] + digits[before:], before - 1
         if key == Qt.Key.Key_Delete and before < len(digits):
-            return digits[:before] + digits[before + 1:], before
+            return digits[:before] + digits[before + 1 :], before
         return digits, before
 
     def _position_after(self, formatted: str, digit_count: int) -> int:

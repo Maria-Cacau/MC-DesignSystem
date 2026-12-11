@@ -2,8 +2,7 @@ from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QColor, QFontMetricsF, QPainter, QPalette
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
-from mc_designsystem.tokens import (LAYOUT, DSPalette,
-                                                 DSStatusType, qss_color)
+from mc_designsystem.tokens import LAYOUT, DSPalette, DSStatusType, qss_color
 
 from ..indicators.dot import DSDot
 from ..palette import DSPaletteable
@@ -13,7 +12,6 @@ _GAP = LAYOUT.space4
 
 
 class _DSCapCenteredLabel(QLabel):
-
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
         painter.setFont(self.font())
@@ -51,7 +49,9 @@ class DSBadge(DSPaletteable, QFrame):
         self._label.setFont(size.font.to_qfont())
 
         layout = QHBoxLayout(self)
-        layout.setContentsMargins(size.padding_h, size.padding_v, size.padding_h, size.padding_v)
+        layout.setContentsMargins(
+            size.padding_h, size.padding_v, size.padding_h, size.padding_v
+        )
         layout.setSpacing(_GAP)
 
         self._dot = DSDot(self.palette.on_tint, diameter=size.dot_size)
@@ -117,7 +117,9 @@ class DSBadge(DSPaletteable, QFrame):
     def _apply_palette(self) -> None:
         self._apply_container_style()
         self._dot.set_color(self.palette.on_tint)
-        self._label.setStyleSheet(f"color: {qss_color(self.palette.on_tint)}; background: transparent;")
+        self._label.setStyleSheet(
+            f"color: {qss_color(self.palette.on_tint)}; background: transparent;"
+        )
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)

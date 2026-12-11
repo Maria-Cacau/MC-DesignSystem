@@ -1,8 +1,14 @@
 from collections.abc import Hashable, Sequence
 
 from PyQt6.QtCore import QRectF, Qt, pyqtSignal
-from PyQt6.QtGui import (QFocusEvent, QFontMetricsF, QKeyEvent, QMouseEvent,
-                         QPainter, QPaintEvent)
+from PyQt6.QtGui import (
+    QFocusEvent,
+    QFontMetricsF,
+    QKeyEvent,
+    QMouseEvent,
+    QPainter,
+    QPaintEvent,
+)
 
 from mc_designsystem.components.types import DSOption
 from mc_designsystem.tokens import LAYOUT, TYPOGRAPHY, DSPalette
@@ -10,15 +16,15 @@ from mc_designsystem.tokens import LAYOUT, TYPOGRAPHY, DSPalette
 from ..palette import DSPaletteable
 from .base import _DEFAULT_ANIMATION_MS, DSSelectorBase
 
-_TAB_HEIGHT     = 28
-_PADDING        = 3
-_GAP            = 2
-_BORDER         = 1
-_PADDING_H      = LAYOUT.space12
-_TRACK_RADIUS   = LAYOUT.radius8
-_TAB_RADIUS     = LAYOUT.radius6
-_SHADOW_OFFSET  = 1
-_RING_WIDTH     = 2
+_TAB_HEIGHT = 28
+_PADDING = 3
+_GAP = 2
+_BORDER = 1
+_PADDING_H = LAYOUT.space12
+_TRACK_RADIUS = LAYOUT.radius8
+_TAB_RADIUS = LAYOUT.radius6
+_SHADOW_OFFSET = 1
+_RING_WIDTH = 2
 _KEYBOARD_FOCUS = (
     Qt.FocusReason.TabFocusReason,
     Qt.FocusReason.BacktabFocusReason,
@@ -27,7 +33,6 @@ _KEYBOARD_FOCUS = (
 
 
 class DSTabs(DSPaletteable, DSSelectorBase):
-
     current_changed = pyqtSignal(object)
 
     def __init__(
@@ -89,12 +94,16 @@ class DSTabs(DSPaletteable, DSSelectorBase):
         half = _BORDER / 2
         painter.setPen(self.palette.border_subtle)
         painter.setBrush(self.palette.surface_subtle)
-        painter.drawRoundedRect(rect.adjusted(half, half, -half, -half), _TRACK_RADIUS, _TRACK_RADIUS)
+        painter.drawRoundedRect(
+            rect.adjusted(half, half, -half, -half), _TRACK_RADIUS, _TRACK_RADIUS
+        )
 
     def _paint_indicator(self, painter: QPainter, rect: QRectF) -> None:
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(self.palette.shadow)
-        painter.drawRoundedRect(rect.translated(0, _SHADOW_OFFSET), _TAB_RADIUS, _TAB_RADIUS)
+        painter.drawRoundedRect(
+            rect.translated(0, _SHADOW_OFFSET), _TAB_RADIUS, _TAB_RADIUS
+        )
         painter.setBrush(self.palette.surface)
         painter.drawRoundedRect(rect, _TAB_RADIUS, _TAB_RADIUS)
 

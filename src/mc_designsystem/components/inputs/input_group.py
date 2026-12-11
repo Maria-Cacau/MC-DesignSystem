@@ -1,8 +1,15 @@
 from collections.abc import Sequence
 
 from PyQt6.QtCore import QEvent, Qt
-from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QHBoxLayout, QLineEdit,
-                             QPlainTextEdit, QSizePolicy, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (
+    QWIDGETSIZE_MAX,
+    QHBoxLayout,
+    QLineEdit,
+    QPlainTextEdit,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
 
 from mc_designsystem.tokens import LAYOUT, DSPalette
 
@@ -14,13 +21,12 @@ from .text_input import DSTextInput
 
 _PADDING_H = 18
 _PADDING_V = LAYOUT.space14
-_SPACING   = LAYOUT.space14
+_SPACING = LAYOUT.space14
 
 _SUBMIT_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter)
 
 
 class DSInputGroup(DSContainer):
-
     def __init__(
         self,
         inputs: Sequence[DSInputBase],
@@ -127,7 +133,9 @@ class DSInputGroup(DSContainer):
         self.setMaximumWidth(QWIDGETSIZE_MAX)
         match self._width_mode:
             case DSSizeMode.FILL:
-                self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+                self.setSizePolicy(
+                    QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed
+                )
             case DSSizeMode.FIT:
                 self.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
             case DSSizeMode.FIXED:

@@ -2,8 +2,7 @@ from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QColor, QResizeEvent
 from PyQt6.QtWidgets import QLabel
 
-from mc_designsystem.tokens import (DSLabelStyle, DSPalette,
-                                                 qss_color)
+from mc_designsystem.tokens import DSLabelStyle, DSPalette, qss_color
 
 from ..palette import DSPaletteable
 
@@ -11,7 +10,6 @@ _DEFAULT_ALIGNMENT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 
 
 class DSLabel(DSPaletteable, QLabel):
-
     def __init__(
         self,
         text: str,
@@ -22,8 +20,8 @@ class DSLabel(DSPaletteable, QLabel):
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
-        self._full_text      = text
-        self._style           = style
+        self._full_text = text
+        self._style = style
         self._number_of_lines = number_of_lines
 
         self.color: QColor | None = None
@@ -57,12 +55,16 @@ class DSLabel(DSPaletteable, QLabel):
         self.setStyleSheet(f"color: {qss_color(color)};")
 
     def _update_text(self) -> None:
-        text = self._full_text.upper() if self._style.text_style.uppercase else self._full_text
+        text = (
+            self._full_text.upper()
+            if self._style.text_style.uppercase
+            else self._full_text
+        )
         if self._number_of_lines != 1:
-            super().setText(text)   # multi-linha: elide ainda não implementado
+            super().setText(text)  # multi-linha: elide ainda não implementado
             return
         metrics = self.fontMetrics()
-        elided  = metrics.elidedText(text, Qt.TextElideMode.ElideRight, self.width())
+        elided = metrics.elidedText(text, Qt.TextElideMode.ElideRight, self.width())
         super().setText(elided)
 
     def resizeEvent(self, event: QResizeEvent) -> None:

@@ -6,9 +6,9 @@ from PyQt6.QtWidgets import QGraphicsDropShadowEffect, QWidget
 
 @dataclass(frozen=True)
 class DSShadowConfig:
-    blur:  int
-    x:     int
-    y:     int
+    blur: int
+    x: int
+    y: int
     color: QColor
 
     def apply(self, widget: QWidget) -> None:

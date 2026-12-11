@@ -2,22 +2,26 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
 from mc_designsystem.components.indicators import DSDot
-from mc_designsystem.tokens import (LAYOUT, TYPOGRAPHY, DSPalette,
-                                                 DSStatusType, qss_color)
+from mc_designsystem.tokens import (
+    LAYOUT,
+    TYPOGRAPHY,
+    DSPalette,
+    DSStatusType,
+    qss_color,
+)
 
 from ..palette import DSPaletteable
 
-_HEIGHT        = 28
-_PADDING_H     = LAYOUT.space14
-_GAP           = LAYOUT.space8
-_RADIUS        = LAYOUT.radius8
-_OBJECT_NAME   = "DSStatusBar"
-_TEXT_NAME     = "DSStatusBarText"
+_HEIGHT = 28
+_PADDING_H = LAYOUT.space14
+_GAP = LAYOUT.space8
+_RADIUS = LAYOUT.radius8
+_OBJECT_NAME = "DSStatusBar"
+_TEXT_NAME = "DSStatusBarText"
 _TRAILING_NAME = "DSStatusBarTrailing"
 
 
 class DSStatusBar(DSPaletteable, QFrame):
-
     def __init__(
         self,
         text: str = "",
@@ -70,7 +74,9 @@ class DSStatusBar(DSPaletteable, QFrame):
 
     @property
     def trailing(self) -> str | None:
-        return self._trailing_label.text() if not self._trailing_label.isHidden() else None
+        return (
+            self._trailing_label.text() if not self._trailing_label.isHidden() else None
+        )
 
     @property
     def dot_visible(self) -> bool:

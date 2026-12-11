@@ -1,21 +1,19 @@
 from dataclasses import replace
 
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QFrame, QSizePolicy, QVBoxLayout,
-                             QWidget)
+from PyQt6.QtWidgets import QWIDGETSIZE_MAX, QFrame, QSizePolicy, QVBoxLayout, QWidget
 
-from mc_designsystem.tokens import (LAYOUT, DSLabelStyle,
-                                                 DSPalette, qss_color)
+from mc_designsystem.tokens import LAYOUT, DSLabelStyle, DSPalette, qss_color
 
 from ..containers import DSContainer, DSContainerStyle
 from ..label import DSLabel
 
-_DEFAULT_WIDTH     = 180
+_DEFAULT_WIDTH = 180
 _ACCENT_BAR_HEIGHT = 3
-_PADDING_H         = LAYOUT.space16
-_PADDING_V         = LAYOUT.space14
-_TITLE_GAP         = LAYOUT.space8
-_VALUE_GAP         = LAYOUT.space4
+_PADDING_H = LAYOUT.space16
+_PADDING_V = LAYOUT.space14
+_TITLE_GAP = LAYOUT.space8
+_VALUE_GAP = LAYOUT.space4
 
 
 class DSStatCard(DSContainer):
@@ -41,20 +39,25 @@ class DSStatCard(DSContainer):
     ) -> None:
         palette = palette or DSPalette()
         super().__init__(
-            DSContainerStyle.PLAIN, shadow=True,
+            DSContainerStyle.PLAIN,
+            shadow=True,
             palette=replace(palette, accent=accent) if accent is not None else palette,
             parent=parent,
         )
-        self._width  = width
-        self._fixed  = fixed
+        self._width = width
+        self._fixed = fixed
         self._accent_bar = QFrame()
         self._accent_bar.setFixedHeight(_ACCENT_BAR_HEIGHT)
 
-        self._title_label    = DSLabel(title, DSLabelStyle.overline_sm, palette=self.palette)
-        self._value_label    = DSLabel(value, DSLabelStyle.numeric, palette=self.palette)
+        self._title_label = DSLabel(
+            title, DSLabelStyle.overline_sm, palette=self.palette
+        )
+        self._value_label = DSLabel(value, DSLabelStyle.numeric, palette=self.palette)
         # Valor vazio não pode colapsar a linha e desalinhar o card dos vizinhos.
         self._value_label.setMinimumHeight(self._value_label.fontMetrics().height())
-        self._subtitle_label = DSLabel(subtitle or "", DSLabelStyle.caption_muted, palette=self.palette)
+        self._subtitle_label = DSLabel(
+            subtitle or "", DSLabelStyle.caption_muted, palette=self.palette
+        )
         self._subtitle_label.setVisible(subtitle is not None)
 
         self._build_layout()
@@ -112,7 +115,9 @@ class DSStatCard(DSContainer):
         outer.addWidget(self._build_content())
 
     def _apply_accent(self) -> None:
-        self._accent_bar.setStyleSheet(f"background-color: {qss_color(self.palette.accent)}; border: none;")
+        self._accent_bar.setStyleSheet(
+            f"background-color: {qss_color(self.palette.accent)}; border: none;"
+        )
 
     def _apply_width(self) -> None:
         # Limpa o estado anterior: setFixedWidth trava mínimo e máximo, e voltar
@@ -123,11 +128,13 @@ class DSStatCard(DSContainer):
             self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Preferred)
         else:
             self.setMaximumWidth(QWIDGETSIZE_MAX)
-            self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+            self.setSizePolicy(
+                QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
+            )
 
     def _build_content(self) -> QWidget:
         content = QWidget()
-        layout  = QVBoxLayout(content)
+        layout = QVBoxLayout(content)
         layout.setContentsMargins(_PADDING_H, _PADDING_V, _PADDING_H, _PADDING_V)
         layout.setSpacing(0)
 

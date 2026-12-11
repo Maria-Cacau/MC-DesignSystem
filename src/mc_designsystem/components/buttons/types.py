@@ -2,9 +2,9 @@ from enum import Enum
 
 
 class DSButtonType(Enum):
-    PRIMARY   = "primary"
+    PRIMARY = "primary"
     SECONDARY = "secondary"
-    ICON      = "icon"
+    ICON = "icon"
 
     @property
     def height(self) -> int:
@@ -12,7 +12,7 @@ class DSButtonType(Enum):
             case DSButtonType.PRIMARY | DSButtonType.SECONDARY:
                 return 30
             case DSButtonType.ICON:
-                return 30   # quadrado: height == width
+                return 30  # quadrado: height == width
 
     @property
     def is_square(self) -> bool:
@@ -24,18 +24,18 @@ class DSButtonType(Enum):
             case DSButtonType.ICON:
                 return self.height
             case _:
-                return 120   # mínimo recomendado pra botões de comando (Fluent/WinUI3)
+                return 120  # mínimo recomendado pra botões de comando (Fluent/WinUI3)
 
 
 class DSButtonWidth(Enum):
     DEFAULT = "default"
-    AUTO    = "auto"
+    AUTO = "auto"
 
     @property
     def min_width(self) -> int | None:
         match self:
             case DSButtonWidth.DEFAULT:
-                return None   # piso vem do DSButtonType
+                return None  # piso vem do DSButtonType
             case DSButtonWidth.AUTO:
                 return 64
 

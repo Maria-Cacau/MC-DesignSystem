@@ -44,7 +44,13 @@ class DSImage:
         self._cache: QPixmap | None = None
 
     @classmethod
-    def from_icon(cls, icon: DSIcon, size: int | None = None, color: QColor | None = None, offset_y: float = 0.0) -> "DSImage":
+    def from_icon(
+        cls,
+        icon: DSIcon,
+        size: int | None = None,
+        color: QColor | None = None,
+        offset_y: float = 0.0,
+    ) -> "DSImage":
         return cls(icon_spec=_DSIconSpec(icon, size, color, offset_y))
 
     @classmethod
@@ -73,7 +79,9 @@ class DSImage:
 
     def sized(self, width: int, height: int, keep_aspect: bool = True) -> "DSImage":
         """Redimensiona para a caixa lógica width×height; o resultado sai em 2x (alta resolução), mesmo para arquivos que entram em 1x."""
-        config = replace(self._config, width=width, height=height, keep_aspect=keep_aspect)
+        config = replace(
+            self._config, width=width, height=height, keep_aspect=keep_aspect
+        )
         return DSImage(self._loader, config, self._icon_spec)
 
     def resolved(self, size: int, color: QColor, offset_y: float = 0.0) -> "DSImage":
@@ -81,7 +89,12 @@ class DSImage:
         spec = self._icon_spec
         if spec is None:
             return self
-        spec = replace(spec, size=spec.size or size, color=spec.color or color, offset_y=spec.offset_y or offset_y)
+        spec = replace(
+            spec,
+            size=spec.size or size,
+            color=spec.color or color,
+            offset_y=spec.offset_y or offset_y,
+        )
         return DSImage(self._loader, self._config, spec)
 
     @property
@@ -132,13 +145,17 @@ class DSImage:
     @staticmethod
     def _rasterize_icon(spec: _DSIconSpec) -> QPixmap:
         if spec.size is None or spec.color is None:
-            raise ValueError("Imagem de ícone precisa de size e color para virar pixmap; use from_icon(icon, size, color) ou resolved().")
+            raise ValueError(
+                "Imagem de ícone precisa de size e color para virar pixmap; use from_icon(icon, size, color) ou resolved()."
+            )
         size = int(spec.size)
         pixmap = QPixmap(size * _PIXMAP_SCALE, size * _PIXMAP_SCALE)
         pixmap.setDevicePixelRatio(_PIXMAP_SCALE)
         pixmap.fill(Qt.GlobalColor.transparent)
         painter = QPainter(pixmap)
-        paint_icon(painter, QRectF(0, spec.offset_y, size, size), spec.icon, size, spec.color)
+        paint_icon(
+            painter, QRectF(0, spec.offset_y, size, size), spec.icon, size, spec.color
+        )
         painter.end()
         return pixmap
 
@@ -153,9 +170,16 @@ class DSImage:
             return None
         config = self._config
         if config.width is not None and config.height is not None:
-            mode = Qt.AspectRatioMode.KeepAspectRatio if config.keep_aspect else Qt.AspectRatioMode.IgnoreAspectRatio
+            mode = (
+                Qt.AspectRatioMode.KeepAspectRatio
+                if config.keep_aspect
+                else Qt.AspectRatioMode.IgnoreAspectRatio
+            )
             pixmap = pixmap.scaled(
-                config.width * _PIXMAP_SCALE, config.height * _PIXMAP_SCALE, mode, Qt.TransformationMode.SmoothTransformation
+                config.width * _PIXMAP_SCALE,
+                config.height * _PIXMAP_SCALE,
+                mode,
+                Qt.TransformationMode.SmoothTransformation,
             )
             pixmap.setDevicePixelRatio(_PIXMAP_SCALE)
         if config.tint is not None:

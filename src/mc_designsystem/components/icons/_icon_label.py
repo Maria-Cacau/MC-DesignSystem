@@ -12,7 +12,9 @@ _OBJECT_NAME = "DSIconLabel"
 class DSIconLabel(QLabel):
     """Glifo de ícone como texto, na família mc-icons. Se a fonte não carregar, mostra um glifo provisório."""
 
-    def __init__(self, icon: DSIcon, size: DSIconSize, color: QColor, parent=None) -> None:
+    def __init__(
+        self, icon: DSIcon, size: DSIconSize, color: QColor, parent=None
+    ) -> None:
         super().__init__(glyph(icon), parent)
         self.setObjectName(_OBJECT_NAME)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)

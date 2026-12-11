@@ -4,21 +4,21 @@ from PyQt6.QtCore import QDate, QLocale, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QTextCharFormat
 from PyQt6.QtWidgets import QCalendarWidget, QDateEdit, QToolButton, QWidget
 
-from mc_designsystem.tokens import (TYPOGRAPHY, DSIcon,
-                                                 DSIconSize, DSPalette,
-                                                 qss_color)
+from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSIconSize, DSPalette, qss_color
 
 from ..images.image import DSImage
 from ._drop_icon import DROP_DOWN_W, paint_drop_icon
 from .base import DSInputBase
 
 _DISPLAY_FORMAT = "dd/MM/yyyy"
-_BOLD           = 700
-_NAV_BUTTONS    = (("qt_calendar_prevmonth", DSIcon.CHEVRON_LEFT), ("qt_calendar_nextmonth", DSIcon.CHEVRON_RIGHT))
+_BOLD = 700
+_NAV_BUTTONS = (
+    ("qt_calendar_prevmonth", DSIcon.CHEVRON_LEFT),
+    ("qt_calendar_nextmonth", DSIcon.CHEVRON_RIGHT),
+)
 
 
 class _DSDateEdit(QDateEdit):
-
     def __init__(self, arrow_color: QColor, parent=None) -> None:
         super().__init__(parent)
         self.arrow_color = arrow_color
@@ -29,7 +29,6 @@ class _DSDateEdit(QDateEdit):
 
 
 class DSDateInput(DSInputBase):
-
     date_changed = pyqtSignal(object)
 
     def __init__(
@@ -51,7 +50,9 @@ class DSDateInput(DSInputBase):
             self._edit.setMaximumDate(_to_qdate(maximum))
         self._edit.setDate(_to_qdate(date) if date is not None else QDate.currentDate())
         self._style_calendar()
-        self._edit.dateChanged.connect(lambda value: self.date_changed.emit(value.toPyDate()))
+        self._edit.dateChanged.connect(
+            lambda value: self.date_changed.emit(value.toPyDate())
+        )
 
     def _create_editor(self) -> QWidget:
         editor = _DSDateEdit(self.palette.text)
@@ -89,7 +90,9 @@ class DSDateInput(DSInputBase):
         calendar = self._edit.calendarWidget()
         calendar.setLocale(QLocale(QLocale.Language.Portuguese, QLocale.Country.Brazil))
         calendar.setFirstDayOfWeek(Qt.DayOfWeek.Sunday)
-        calendar.setVerticalHeaderFormat(QCalendarWidget.VerticalHeaderFormat.NoVerticalHeader)
+        calendar.setVerticalHeaderFormat(
+            QCalendarWidget.VerticalHeaderFormat.NoVerticalHeader
+        )
         calendar.setGridVisible(False)
         calendar.setFont(TYPOGRAPHY.body.to_qfont())
         calendar.setStyleSheet(_calendar_qss(palette))

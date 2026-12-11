@@ -9,7 +9,9 @@ if TYPE_CHECKING:
 class DSSelectable:
     """Mixin de componentes com opções selecionáveis: o host chama `_init_selectable` no `__init__`."""
 
-    def _init_selectable(self, options: Sequence["DSOption"], multiple: bool, allow_empty: bool) -> None:
+    def _init_selectable(
+        self, options: Sequence["DSOption"], multiple: bool, allow_empty: bool
+    ) -> None:
         self._options = list(options)
         self._selected: set[Hashable] = set()
         self._multiple = multiple
@@ -65,7 +67,9 @@ class DSSelectable:
             self._apply_selection({key})
 
     def set_selected(self, options: Iterable["DSOption | Hashable"]) -> None:
-        requested = [key for key in map(self._option_key, options) if self.is_enabled(key)]
+        requested = [
+            key for key in map(self._option_key, options) if self.is_enabled(key)
+        ]
         if not self.multiple:
             requested = requested[:1]
         self._apply_selection(set(requested))
@@ -78,7 +82,10 @@ class DSSelectable:
     def set_multiple(self, multiple: bool) -> None:
         self._multiple = multiple
         if not multiple:
-            self._apply_selection({option.key for option in self.selected_options[:1]}, enforce_empty=False)
+            self._apply_selection(
+                {option.key for option in self.selected_options[:1]},
+                enforce_empty=False,
+            )
 
     def set_allow_empty(self, allow_empty: bool) -> None:
         self._allow_empty = allow_empty
@@ -96,7 +103,9 @@ class DSSelectable:
     def _selected_keys(self) -> set[Hashable]:
         return set(self._selected)
 
-    def _apply_selection(self, chosen: set[Hashable], enforce_empty: bool = True) -> None:
+    def _apply_selection(
+        self, chosen: set[Hashable], enforce_empty: bool = True
+    ) -> None:
         if enforce_empty and not chosen and not self.allow_empty:
             return
         if chosen == self._selected_keys():

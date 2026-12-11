@@ -10,14 +10,13 @@ from mc_designsystem.tokens import LAYOUT, TYPOGRAPHY, DSPalette
 from ..palette import DSPaletteable
 from .base import _DEFAULT_ANIMATION_MS, DSSelectorBase
 
-_HEIGHT    = 30
-_BORDER    = 1
+_HEIGHT = 30
+_BORDER = 1
 _PADDING_H = 6
-_RADIUS    = LAYOUT.radius4
+_RADIUS = LAYOUT.radius4
 
 
 class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
-
     selection_changed = pyqtSignal(tuple)
 
     def __init__(
@@ -102,10 +101,18 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
         painter.drawRect(rect)
         painter.setBrush(self.palette.border)
         for index in range(1, len(self._options)):
-            painter.drawRect(QRectF(self._option_rect(index).left() - _BORDER, 0, _BORDER, rect.height()))
+            painter.drawRect(
+                QRectF(
+                    self._option_rect(index).left() - _BORDER, 0, _BORDER, rect.height()
+                )
+            )
         inner = QPainterPath()
         inner.addRect(rect)
-        inner.addRoundedRect(rect.adjusted(_BORDER, _BORDER, -_BORDER, -_BORDER), _RADIUS - _BORDER, _RADIUS - _BORDER)
+        inner.addRoundedRect(
+            rect.adjusted(_BORDER, _BORDER, -_BORDER, -_BORDER),
+            _RADIUS - _BORDER,
+            _RADIUS - _BORDER,
+        )
         painter.drawPath(inner)
 
     def _paint_indicator(self, painter: QPainter, rect: QRectF) -> None:
@@ -150,7 +157,9 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
     def _initial_selection(self, selected) -> list:
         if selected is None:
             chosen = []
-        elif isinstance(selected, (str, DSOption)) or not isinstance(selected, Iterable):
+        elif isinstance(selected, (str, DSOption)) or not isinstance(
+            selected, Iterable
+        ):
             chosen = [selected]
         else:
             chosen = list(selected)

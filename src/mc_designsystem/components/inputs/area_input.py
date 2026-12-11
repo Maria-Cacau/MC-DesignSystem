@@ -2,24 +2,24 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QPlainTextEdit, QWidget
 
 from mc_designsystem.components.types import DSSizeMode
-from mc_designsystem.helpers.scrollbar import (ds_scrollbar_setup,
-                                                            ds_scrollbar_style)
+from mc_designsystem.helpers.scrollbar import ds_scrollbar_setup, ds_scrollbar_style
 from mc_designsystem.tokens import TYPOGRAPHY, DSPalette
 
 from .base import DSInputBase
 
 _DEFAULT_MIN_HEIGHT = 58
-_PADDING_V          = 7
-_BORDER             = 1
+_PADDING_V = 7
+_BORDER = 1
 
 
 def _check_mode(mode: DSSizeMode) -> None:
     if mode is DSSizeMode.FILL:
-        raise ValueError("DSAreaInput does not support DSSizeMode.FILL; use FIT or FIXED")
+        raise ValueError(
+            "DSAreaInput does not support DSSizeMode.FILL; use FIT or FIXED"
+        )
 
 
 class _DSAreaEdit(QPlainTextEdit):
-
     resized = pyqtSignal()
 
     def resizeEvent(self, event) -> None:
@@ -28,7 +28,6 @@ class _DSAreaEdit(QPlainTextEdit):
 
 
 class DSAreaInput(DSInputBase):
-
     text_changed = pyqtSignal(str)
 
     def __init__(
@@ -55,7 +54,9 @@ class DSAreaInput(DSInputBase):
         self._edit.setPlaceholderText(placeholder)
         self._edit.resized.connect(self._update_height)
         self._edit.document().contentsChanged.connect(self._update_height)
-        self._edit.textChanged.connect(lambda: self.text_changed.emit(self._edit.toPlainText()))
+        self._edit.textChanged.connect(
+            lambda: self.text_changed.emit(self._edit.toPlainText())
+        )
 
         if text:
             self._edit.setPlainText(text)
@@ -73,7 +74,9 @@ class DSAreaInput(DSInputBase):
         return True
 
     def _editor_qss(self, palette: DSPalette) -> str:
-        return f"#DSInputEditor {{ padding: {_PADDING_V}px 0; }}" + ds_scrollbar_style(palette)
+        return f"#DSInputEditor {{ padding: {_PADDING_V}px 0; }}" + ds_scrollbar_style(
+            palette
+        )
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -127,6 +130,8 @@ class DSAreaInput(DSInputBase):
         else:
             needs_scroll = self._content_height() + 2 * (_PADDING_V + _BORDER) > field
         self._edit.setVerticalScrollBarPolicy(
-            Qt.ScrollBarPolicy.ScrollBarAsNeeded if needs_scroll else Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+            Qt.ScrollBarPolicy.ScrollBarAsNeeded
+            if needs_scroll
+            else Qt.ScrollBarPolicy.ScrollBarAlwaysOff
         )
         self._frame.set_field_height(field)

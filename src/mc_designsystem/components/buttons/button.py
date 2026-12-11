@@ -2,13 +2,22 @@ from collections.abc import Callable
 
 from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
-from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QGraphicsOpacityEffect,
-                             QPushButton, QSizePolicy)
+from PyQt6.QtWidgets import (
+    QWIDGETSIZE_MAX,
+    QGraphicsOpacityEffect,
+    QPushButton,
+    QSizePolicy,
+)
 
 from mc_designsystem.handlers import DSLoadingHandler
-from mc_designsystem.tokens import (LAYOUT, DSFontFamily,
-                                                 DSIconSize, DSPalette,
-                                                 DSTypographyToken, qss_color)
+from mc_designsystem.tokens import (
+    LAYOUT,
+    DSFontFamily,
+    DSIconSize,
+    DSPalette,
+    DSTypographyToken,
+    qss_color,
+)
 
 from ..icons._icon_paint import paint_icon
 from ..images.image import DSImage
@@ -18,14 +27,13 @@ from .states import DSButtonState
 from .types import DSButtonType, DSButtonWidth
 
 _DISABLED_OPACITY = 0.35
-_ICON_TEXT_GAP    = 6
+_ICON_TEXT_GAP = 6
 _QT_ICON_TEXT_GAP = 3
 
 _BUTTON_FONT = DSTypographyToken(DSFontFamily.SANS, 13, QFont.Weight.Medium)
 
 
 class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
-
     def __init__(
         self,
         text: str,
@@ -41,11 +49,11 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
         self.setFont(_BUTTON_FONT.to_qfont())
 
         self._label = text
-        self._type  = type
+        self._type = type
         self._state = DSButtonState.DEFAULT
         self._width_mode = width_mode
 
-        self.color:      QColor | None = None
+        self.color: QColor | None = None
         self.text_color: QColor | None = None
 
         self.setFixedHeight(type.height)
@@ -77,7 +85,9 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
             self.setIcon(_blank_icon(width, DSIconSize.SM))
         else:
             icon = self.image.resolved(DSIconSize.SM, color)
-            self.setIcon(_with_trailing_space(icon.pixmap, extra) if extra else icon.icon)
+            self.setIcon(
+                _with_trailing_space(icon.pixmap, extra) if extra else icon.icon
+            )
         self.setIconSize(QSize(width, DSIconSize.SM))
 
     def paintEvent(self, event) -> None:
@@ -88,14 +98,24 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
         resolved = image.resolved(DSIconSize.SM, self._icon_color)
         size = resolved.icon_size
         icon_width = self.iconSize().width()
-        text_width = self.fontMetrics().horizontalAdvance(self.text()) + _QT_ICON_TEXT_GAP if self.text() else 0
+        text_width = (
+            self.fontMetrics().horizontalAdvance(self.text()) + _QT_ICON_TEXT_GAP
+            if self.text()
+            else 0
+        )
         content = self.rect().adjusted(LAYOUT.space14, 0, -LAYOUT.space14, 0)
         left = content.left() + (content.width() - icon_width - text_width) / 2
         top = (self.height() - size) / 2
         painter = QPainter(self)
         paint_icon(
-            painter, QRectF(QPointF(int(left), round(top) + resolved.icon_offset_y), QSize(size, size).toSizeF()),
-            resolved.icon_glyph, size, resolved.icon_color,
+            painter,
+            QRectF(
+                QPointF(int(left), round(top) + resolved.icon_offset_y),
+                QSize(size, size).toSizeF(),
+            ),
+            resolved.icon_glyph,
+            size,
+            resolved.icon_color,
         )
         painter.end()
 
@@ -175,13 +195,26 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
         palette = self.palette
         match self._type:
             case DSButtonType.PRIMARY:
-                bg, bg_hover, text, border = palette.fill, palette.fill_hover, palette.on_fill, None
+                bg, bg_hover, text, border = (
+                    palette.fill,
+                    palette.fill_hover,
+                    palette.on_fill,
+                    None,
+                )
             case DSButtonType.SECONDARY:
                 bg, bg_hover, text, border = (
-                    palette.surface_subtle, palette.surface_hover, palette.text, palette.border,
+                    palette.surface_subtle,
+                    palette.surface_hover,
+                    palette.text,
+                    palette.border,
                 )
             case DSButtonType.ICON:
-                bg, bg_hover, text, border = palette.surface, palette.surface_subtle, palette.text_muted, None
+                bg, bg_hover, text, border = (
+                    palette.surface,
+                    palette.surface_subtle,
+                    palette.text_muted,
+                    None,
+                )
 
         if self.color is not None:
             bg = self.color

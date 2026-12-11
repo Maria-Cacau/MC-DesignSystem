@@ -2,19 +2,24 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLabel, QVBoxLayout
 
-from mc_designsystem.tokens import (LAYOUT, TYPOGRAPHY, DSIcon,
-                                                 DSIconSize, DSPalette,
-                                                 qss_color)
+from mc_designsystem.tokens import (
+    LAYOUT,
+    TYPOGRAPHY,
+    DSIcon,
+    DSIconSize,
+    DSPalette,
+    qss_color,
+)
 
 from ..containers import DSContainer, DSContainerStyle
 from ..images._image_label import DSImageLabel
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
 
-_PADDING_V    = 2 * LAYOUT.space20
-_PADDING_H    = LAYOUT.space20
-_ICON_GAP     = LAYOUT.space12
-_MESSAGE_GAP  = LAYOUT.space4
+_PADDING_V = 2 * LAYOUT.space20
+_PADDING_H = LAYOUT.space20
+_ICON_GAP = LAYOUT.space12
+_MESSAGE_GAP = LAYOUT.space4
 
 _TITLE_FONT = TYPOGRAPHY.subtitle
 
@@ -38,15 +43,25 @@ class DSEmptyState(DSImageable, DSContainer):
         parent=None,
     ) -> None:
         super().__init__(
-            _style_for(bordered), shadow=False, bordered=bordered, palette=palette, parent=parent
+            _style_for(bordered),
+            shadow=False,
+            bordered=bordered,
+            palette=palette,
+            parent=parent,
         )
         self._init_imageable(image)
         self._icon_label = DSImageLabel(
-            image or DSImage.from_icon(DSIcon.MONITOR), DSIconSize.LG, self.palette.text_subtle
+            image or DSImage.from_icon(DSIcon.MONITOR),
+            DSIconSize.LG,
+            self.palette.text_subtle,
         )
 
-        self._title_label   = self._build_label(title, _TITLE_FONT.to_qfont(), "DSEmptyStateTitle")
-        self._message_label = self._build_label(message or "", TYPOGRAPHY.caption.to_qfont(), "DSEmptyStateMessage")
+        self._title_label = self._build_label(
+            title, _TITLE_FONT.to_qfont(), "DSEmptyStateTitle"
+        )
+        self._message_label = self._build_label(
+            message or "", TYPOGRAPHY.caption.to_qfont(), "DSEmptyStateMessage"
+        )
         self._apply_label_colors()
         self._message_label.setVisible(message is not None)
 

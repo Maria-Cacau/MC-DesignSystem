@@ -4,9 +4,13 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QButtonGroup, QFrame, QVBoxLayout, QWidget
 
-from mc_designsystem.tokens import (LAYOUT, DSLabelStyle,
-                                                 DSPalette, qss_color,
-                                                 with_alpha)
+from mc_designsystem.tokens import (
+    LAYOUT,
+    DSLabelStyle,
+    DSPalette,
+    qss_color,
+    with_alpha,
+)
 
 from ..label import DSLabel
 from ..palette import DSPaletteable
@@ -15,7 +19,7 @@ from .types import DSNavGroup, DSNavItem
 
 _OBJECT_NAME = "DSSidebar"
 
-_WIDTH         = 220
+_WIDTH = 220
 _DIVIDER_ALPHA = 0.08
 _HEADER_PADDING = LAYOUT.space14
 
@@ -60,7 +64,9 @@ class DSSidebar(DSPaletteable, QFrame):
 
         self._body = QWidget()
         self._layout = QVBoxLayout(self._body)
-        self._layout.setContentsMargins(LAYOUT.space8, LAYOUT.space8, LAYOUT.space8, LAYOUT.space8)
+        self._layout.setContentsMargins(
+            LAYOUT.space8, LAYOUT.space8, LAYOUT.space8, LAYOUT.space8
+        )
         self._layout.setSpacing(LAYOUT.space4)
         self._layout.setAlignment(Qt.AlignmentFlag.AlignTop)
         self._root.addWidget(self._body, 1)
@@ -122,7 +128,9 @@ class DSSidebar(DSPaletteable, QFrame):
             f"#{_OBJECT_NAME} {{ background-color: {qss_color(self.palette.surface)}; border: none; }}"
         )
 
-    def set_item_tag(self, key: Hashable, text: str | None, color: QColor | None = None) -> None:
+    def set_item_tag(
+        self, key: Hashable, text: str | None, color: QColor | None = None
+    ) -> None:
         """`text=None` remove a tag; `color` é o fundo da pílula."""
         self._buttons[key].set_tag(text, color)
 
@@ -131,11 +139,15 @@ class DSSidebar(DSPaletteable, QFrame):
     def _add_item(self, item: DSNavItem) -> None:
         if item.key in self._buttons:
             raise ValueError(f"Chave duplicada na sidebar: {item.key!r}")
-        button = _DSNavItemButton(item.text, item.image, item.tag, item.tag_color, self.palette)
+        button = _DSNavItemButton(
+            item.text, item.image, item.tag, item.tag_color, self.palette
+        )
         button.setEnabled(item.enabled)
         self._buttons[item.key] = button
         self._group.addButton(button)
-        button.clicked.connect(lambda _checked=False, k=item.key: self.item_selected.emit(k))
+        button.clicked.connect(
+            lambda _checked=False, k=item.key: self.item_selected.emit(k)
+        )
         self._layout.addWidget(button)
 
     def _apply_group_margins(self, label: DSLabel) -> None:
@@ -155,7 +167,9 @@ class DSSidebar(DSPaletteable, QFrame):
             return
         self._header_area = QWidget()
         area_layout = QVBoxLayout(self._header_area)
-        area_layout.setContentsMargins(_HEADER_PADDING, _HEADER_PADDING, _HEADER_PADDING, _HEADER_PADDING)
+        area_layout.setContentsMargins(
+            _HEADER_PADDING, _HEADER_PADDING, _HEADER_PADDING, _HEADER_PADDING
+        )
         area_layout.addWidget(header)
         self._divider = _make_divider(self.palette)
         self._root.insertWidget(0, self._header_area)
@@ -177,4 +191,6 @@ def _make_divider(palette: DSPalette) -> QFrame:
 
 def _style_divider(divider: QFrame, palette: DSPalette) -> None:
     color = qss_color(with_alpha(palette.fill, _DIVIDER_ALPHA))
-    divider.setStyleSheet(f"#DSSidebarDivider {{ background-color: {color}; border: none; }}")
+    divider.setStyleSheet(
+        f"#DSSidebarDivider {{ background-color: {color}; border: none; }}"
+    )

@@ -16,8 +16,8 @@ class DSFontFamilyToken:
 
 class DSFontFamily(Enum):
     SANS = DSFontFamilyToken("Segoe UI Variable", None)
-    MONO = DSFontFamilyToken("Cascadia Code",      None)
-    ICON = DSFontFamilyToken("mc-icons",           "fonts/mc-icons.ttf")
+    MONO = DSFontFamilyToken("Cascadia Code", None)
+    ICON = DSFontFamilyToken("mc-icons", "fonts/mc-icons.ttf")
 
 
 def load_fonts() -> None:
@@ -26,5 +26,12 @@ def load_fonts() -> None:
         token = family.value
         if token.file is None:
             continue
-        if QFontDatabase.addApplicationFontFromData(QByteArray(read_asset(token.file))) == -1:
-            warnings.warn(f"Could not load font '{token.name}' ({token.file})", RuntimeWarning, stacklevel=2)
+        if (
+            QFontDatabase.addApplicationFontFromData(QByteArray(read_asset(token.file)))
+            == -1
+        ):
+            warnings.warn(
+                f"Could not load font '{token.name}' ({token.file})",
+                RuntimeWarning,
+                stacklevel=2,
+            )

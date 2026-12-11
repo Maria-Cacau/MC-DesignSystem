@@ -33,9 +33,15 @@ class DSAvatarProfile(DSPaletteable, DSImageable, QWidget):
         self._title = title
         self._subtitle = subtitle
 
-        self._avatar = DSAvatar(initials=initials, name=title, image=image, palette=self.palette)
-        self._title_label = DSLabel(title, DSLabelStyle.body_strong, palette=self.palette)
-        self._subtitle_label = DSLabel(subtitle or "", DSLabelStyle.overline_sm_subtle, palette=self.palette)
+        self._avatar = DSAvatar(
+            initials=initials, name=title, image=image, palette=self.palette
+        )
+        self._title_label = DSLabel(
+            title, DSLabelStyle.body_strong, palette=self.palette
+        )
+        self._subtitle_label = DSLabel(
+            subtitle or "", DSLabelStyle.overline_sm_subtle, palette=self.palette
+        )
         self._subtitle_label.setVisible(subtitle is not None)
 
         texts = QVBoxLayout()
@@ -85,4 +91,3 @@ class DSAvatarProfile(DSPaletteable, DSImageable, QWidget):
     def _apply_palette(self) -> None:
         for child in (self._avatar, self._title_label, self._subtitle_label):
             child.set_palette(self.palette)
-

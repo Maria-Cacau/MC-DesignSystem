@@ -2,18 +2,16 @@ from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QPainterPath, QRegion, QResizeEvent
 from PyQt6.QtWidgets import QFrame
 
-from mc_designsystem.tokens import (LAYOUT, DSPalette, DSShadows,
-                                                 qss_color)
+from mc_designsystem.tokens import LAYOUT, DSPalette, DSShadows, qss_color
 
 from ..palette import DSPaletteable
 from .style import DSContainerStyle
 
 _DEFAULT_PADDING = LAYOUT.space16
-_OBJECT_NAME     = "DSContainer"
+_OBJECT_NAME = "DSContainer"
 
 
 class DSContainer(DSPaletteable, QFrame):
-
     def __init__(
         self,
         style: DSContainerStyle = DSContainerStyle.PLAIN,
@@ -63,7 +61,11 @@ class DSContainer(DSPaletteable, QFrame):
 
     def _apply_style(self) -> None:
         background = self._background()
-        border = f"1px solid {qss_color(self.palette.border_subtle)}" if self._bordered else "none"
+        border = (
+            f"1px solid {qss_color(self.palette.border_subtle)}"
+            if self._bordered
+            else "none"
+        )
         # Seletor por objectName: QLabel herda de QFrame, então "QFrame { }"
         # cascateia borda e fundo para os filhos.
         self.setStyleSheet(

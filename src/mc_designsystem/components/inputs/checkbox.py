@@ -10,7 +10,7 @@ from mc_designsystem.tokens import LAYOUT, DSPalette
 from ..palette import DSPaletteable
 from ._checkbox_item import _DSCheckboxItem
 
-_VERTICAL_SPACING   = LAYOUT.space8
+_VERTICAL_SPACING = LAYOUT.space8
 _HORIZONTAL_SPACING = LAYOUT.space16
 
 
@@ -19,7 +19,9 @@ class DSCheckbox(DSPaletteable, DSSelectable, QWidget):
 
     selection_changed = pyqtSignal(tuple)
 
-    def __init__(self, options: Sequence[DSOption], palette: DSPalette | None = None, parent=None) -> None:
+    def __init__(
+        self, options: Sequence[DSOption], palette: DSPalette | None = None, parent=None
+    ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
         self._init_selectable((), True, True)
@@ -47,9 +49,13 @@ class DSCheckbox(DSPaletteable, DSSelectable, QWidget):
     def set_orientation(self, orientation: Qt.Orientation) -> None:
         horizontal = orientation == Qt.Orientation.Horizontal
         self._layout.setDirection(
-            QBoxLayout.Direction.LeftToRight if horizontal else QBoxLayout.Direction.TopToBottom
+            QBoxLayout.Direction.LeftToRight
+            if horizontal
+            else QBoxLayout.Direction.TopToBottom
         )
-        self._layout.setSpacing(_HORIZONTAL_SPACING if horizontal else _VERTICAL_SPACING)
+        self._layout.setSpacing(
+            _HORIZONTAL_SPACING if horizontal else _VERTICAL_SPACING
+        )
 
     # ── Hooks da seleção ─────────────────────────────────────────────────────
 
@@ -75,7 +81,9 @@ class DSCheckbox(DSPaletteable, DSSelectable, QWidget):
         for option in self.options:
             box = _DSCheckboxItem(option.text, palette=self.palette)
             box.set_label_clickable(self._label_clickable)
-            box.clicked.connect(lambda _checked=False, k=option.key: self._on_clicked(k))
+            box.clicked.connect(
+                lambda _checked=False, k=option.key: self._on_clicked(k)
+            )
             self._boxes[option.key] = box
             self._layout.addWidget(box)
         self._layout.addStretch(1)

@@ -40,5 +40,7 @@ def test_button_with_icon_renders(qapp):
 )
 def test_component_instantiates_and_paints(qapp, build):
     widget = build()
-    widget.resize(widget.sizeHint().expandedTo(widget.minimumSizeHint()).expandedTo(QSize(40, 20)))
+    widget.resize(
+        widget.sizeHint().expandedTo(widget.minimumSizeHint()).expandedTo(QSize(40, 20))
+    )
     assert not widget.grab().isNull()

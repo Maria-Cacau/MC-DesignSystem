@@ -9,8 +9,9 @@ _DEFAULT_DIAMETER = 6
 
 
 class DSDot(QWidget):
-
-    def __init__(self, color: QColor, diameter: int = _DEFAULT_DIAMETER, parent=None) -> None:
+    def __init__(
+        self, color: QColor, diameter: int = _DEFAULT_DIAMETER, parent=None
+    ) -> None:
         super().__init__(parent)
         self._color = color
         self._diameter = diameter

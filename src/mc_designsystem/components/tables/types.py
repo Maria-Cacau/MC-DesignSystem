@@ -4,15 +4,14 @@ from enum import Enum
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 
-from mc_designsystem.tokens import (DSLabelStyle, DSPalette,
-                                                 DSStatusType)
+from mc_designsystem.tokens import DSLabelStyle, DSPalette, DSStatusType
 
 
 class DSCellKind(Enum):
-    TEXT   = "text"
-    MONO   = "mono"
+    TEXT = "text"
+    MONO = "mono"
     NUMBER = "number"
-    BADGE  = "badge"
+    BADGE = "badge"
 
     @property
     def label_style(self) -> DSLabelStyle:
@@ -29,7 +28,7 @@ class DSCellKind(Enum):
 class DSTableCell:
     """Célula de faixa (header_row/footer_row) com estilo próprio; sem `style`, vale o da coluna."""
 
-    text:  str
+    text: str
     style: DSLabelStyle | None = None
 
 
@@ -37,17 +36,17 @@ class DSTableCell:
 class DSTableBadge:
     """Valor de célula em coluna BADGE: os mesmos parâmetros de conteúdo e cor do `DSBadge`."""
 
-    text:   str
+    text: str
     status: DSStatusType | None = None
     accent: QColor | None = None
-    dot:    bool = True
+    dot: bool = True
 
 
 @dataclass(frozen=True)
 class DSTableRow:
     """Linha com destaque opcional: o fundo da linha inteira vira o `background` do status."""
 
-    values:    tuple | list
+    values: tuple | list
     highlight: DSStatusType | None = None
 
 
@@ -59,12 +58,12 @@ class DSTableColumn:
     `highlight` pinta o fundo das células do corpo da coluna (cabeçalho e faixas não mudam).
     """
 
-    title:     str
-    kind:      DSCellKind = DSCellKind.TEXT
-    align:     Qt.AlignmentFlag = Qt.AlignmentFlag.AlignLeft
-    width:     int | None = None
+    title: str
+    kind: DSCellKind = DSCellKind.TEXT
+    align: Qt.AlignmentFlag = Qt.AlignmentFlag.AlignLeft
+    width: int | None = None
     min_width: int | None = None
     max_width: int | None = None
-    stretch:   bool = False
-    wrap:      bool = False
+    stretch: bool = False
+    wrap: bool = False
     highlight: DSStatusType | None = None

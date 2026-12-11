@@ -7,7 +7,7 @@ _SLOT = "0"
 
 @dataclass(frozen=True)
 class DSDigitSpec:
-    patterns:    tuple[str, ...]
+    patterns: tuple[str, ...]
     placeholder: str
 
     @property
@@ -27,10 +27,10 @@ class DSDigitSpec:
 
 @dataclass(frozen=True)
 class DSCurrencySpec:
-    symbol:     str
-    thousands:  str
-    decimal:    str
-    decimals:   int
+    symbol: str
+    thousands: str
+    decimal: str
+    decimals: int
     max_digits: int = 12
 
     @property
@@ -44,12 +44,12 @@ class DSComposedSpec:
 
 
 class DSInputMask(Enum):
-    CPF          = DSDigitSpec(("000.000.000-00",), "000.000.000-00")
-    CNPJ         = DSDigitSpec(("00.000.000/0000-00",), "00.000.000/0000-00")
-    CEP          = DSDigitSpec(("00000-000",), "00000-000")
-    PHONE        = DSDigitSpec(("(00) 0000-0000", "(00) 00000-0000"), "(00) 00000-0000")
+    CPF = DSDigitSpec(("000.000.000-00",), "000.000.000-00")
+    CNPJ = DSDigitSpec(("00.000.000/0000-00",), "00.000.000/0000-00")
+    CEP = DSDigitSpec(("00000-000",), "00000-000")
+    PHONE = DSDigitSpec(("(00) 0000-0000", "(00) 00000-0000"), "(00) 00000-0000")
     CURRENCY_BRL = DSCurrencySpec("R$", ".", ",", 2)
-    CPF_CNPJ     = DSComposedSpec(("CPF", "CNPJ"))
+    CPF_CNPJ = DSComposedSpec(("CPF", "CNPJ"))
 
     @property
     def spec(self) -> DSDigitSpec | DSCurrencySpec | DSComposedSpec:
@@ -139,7 +139,7 @@ def _format_currency(digits: str, spec: DSCurrencySpec) -> str:
     if not digits:
         return ""
     digits = digits.rjust(spec.decimals + 1, "0")
-    integer, cents = digits[: -spec.decimals], digits[-spec.decimals:]
+    integer, cents = digits[: -spec.decimals], digits[-spec.decimals :]
     groups = []
     while len(integer) > 3:
         groups.insert(0, integer[-3:])

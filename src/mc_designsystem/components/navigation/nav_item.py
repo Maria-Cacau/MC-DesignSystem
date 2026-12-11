@@ -4,9 +4,14 @@ from PyQt6.QtCore import QEvent, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QSizePolicy
 
-from mc_designsystem.tokens import (LAYOUT, TYPOGRAPHY,
-                                                 DSIconSize, DSPalette,
-                                                 qss_color, with_alpha)
+from mc_designsystem.tokens import (
+    LAYOUT,
+    TYPOGRAPHY,
+    DSIconSize,
+    DSPalette,
+    qss_color,
+    with_alpha,
+)
 
 from ..badges import DSBadge, DSBadgeSize
 from ..images._image_label import DSImageLabel
@@ -15,17 +20,17 @@ from ..images.imageable import DSImageable
 from ..palette import DSPaletteable
 
 _OBJECT_NAME = "DSNavItem"
-_TEXT_NAME   = "DSNavItemText"
+_TEXT_NAME = "DSNavItemText"
 
 _PADDING_V = LAYOUT.space4
 _PADDING_H = LAYOUT.space8
-_GAP       = LAYOUT.space8
+_GAP = LAYOUT.space8
 
-_HOVER_ALPHA    = 0.08
-_ACTIVE_ALPHA   = 0.14
+_HOVER_ALPHA = 0.08
+_ACTIVE_ALPHA = 0.14
 _TAG_GRAY_ALPHA = 0.12
 
-_BAR_WIDTH  = 3
+_BAR_WIDTH = 3
 _BAR_HEIGHT = 14
 _BAR_RADIUS = 2
 
@@ -62,10 +67,18 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
 
         self._text_label = QLabel(text)
         self._text_label.setObjectName(_TEXT_NAME)
-        self._text_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        self._tag_badge = DSBadge("", dot=False, size=DSBadgeSize.SM, palette=self.palette)
-        self._tag_badge.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        self._tag_badge.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+        self._text_label.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
+        )
+        self._tag_badge = DSBadge(
+            "", dot=False, size=DSBadgeSize.SM, palette=self.palette
+        )
+        self._tag_badge.setAttribute(
+            Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
+        )
+        self._tag_badge.setSizePolicy(
+            QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed
+        )
 
         self._layout = QHBoxLayout(self)
         self._layout.setContentsMargins(_PADDING_H, _PADDING_V, _PADDING_H, _PADDING_V)
@@ -149,7 +162,8 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
             bar = QPainterPath()
             bar.addRoundedRect(
                 QRectF(-_BAR_RADIUS, top, _BAR_WIDTH + _BAR_RADIUS, _BAR_HEIGHT),
-                _BAR_RADIUS, _BAR_RADIUS,
+                _BAR_RADIUS,
+                _BAR_RADIUS,
             )
             painter.setBrush(self.palette.accent)
             painter.drawPath(bar)
@@ -170,8 +184,12 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
                 self._icon_label = None
             return
         if self._icon_label is None:
-            self._icon_label = DSImageLabel(self.image, DSIconSize.MD, self._foreground())
-            self._icon_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
+            self._icon_label = DSImageLabel(
+                self.image, DSIconSize.MD, self._foreground()
+            )
+            self._icon_label.setAttribute(
+                Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
+            )
             self._layout.insertWidget(0, self._icon_label)
         else:
             self._icon_label.set_image(self.image)
@@ -186,7 +204,10 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
         elif self.isEnabled():
             tint, on_tint = palette.tint, palette.on_tint
         else:
-            tint, on_tint = with_alpha(palette.fill, _TAG_GRAY_ALPHA), palette.text_disabled
+            tint, on_tint = (
+                with_alpha(palette.fill, _TAG_GRAY_ALPHA),
+                palette.text_disabled,
+            )
         self._tag_badge.set_palette(replace(palette, tint=tint, on_tint=on_tint))
         self._tag_badge.set_text(self._tag)
 
@@ -202,7 +223,9 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
         if self._icon_label is not None:
             self._icon_label.set_color(color)
         self.setCursor(
-            Qt.CursorShape.PointingHandCursor if self.isEnabled() else Qt.CursorShape.ArrowCursor
+            Qt.CursorShape.PointingHandCursor
+            if self.isEnabled()
+            else Qt.CursorShape.ArrowCursor
         )
         self._sync_tag()
         self.update()

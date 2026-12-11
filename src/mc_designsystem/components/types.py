@@ -4,8 +4,8 @@ from enum import Enum
 
 
 class DSSizeMode(Enum):
-    FIT   = "fit"
-    FILL  = "fill"
+    FIT = "fit"
+    FILL = "fill"
     FIXED = "fixed"
 
 
@@ -16,7 +16,7 @@ class DSOption:
     Hoje só o select mostra `code`: junto ao texto, e ele também entra na busca.
     """
 
-    key:     Hashable
-    text:    str = field(compare=False)
+    key: Hashable
+    text: str = field(compare=False)
     enabled: bool = field(default=True, compare=False)
-    code:    str | None = field(default=None, compare=False)
+    code: str | None = field(default=None, compare=False)

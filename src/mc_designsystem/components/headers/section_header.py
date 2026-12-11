@@ -1,15 +1,14 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
-from mc_designsystem.tokens import (LAYOUT, DSLabelStyle,
-                                                 DSPalette, qss_color)
+from mc_designsystem.tokens import LAYOUT, DSLabelStyle, DSPalette, qss_color
 
 from ..label import DSLabel
 from ..palette import DSPaletteable
 
-_OBJECT_NAME    = "DSSectionHeader"
+_OBJECT_NAME = "DSSectionHeader"
 _PADDING_BOTTOM = LAYOUT.space8
-_ACTIONS_GAP    = LAYOUT.space8
+_ACTIONS_GAP = LAYOUT.space8
 
 
 class DSSectionHeader(DSPaletteable, QWidget):
@@ -20,16 +19,18 @@ class DSSectionHeader(DSPaletteable, QWidget):
     do cabeçalho é espaçamento do layout de quem consome.
     """
 
-    def __init__(self, title: str, palette: DSPalette | None = None, parent=None) -> None:
+    def __init__(
+        self, title: str, palette: DSPalette | None = None, parent=None
+    ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
         self.setObjectName(_OBJECT_NAME)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._apply_border()
 
-        self._title       = title
+        self._title = title
         self._title_label = DSLabel(title, DSLabelStyle.overline, palette=self.palette)
-        self._actions     = QHBoxLayout()
+        self._actions = QHBoxLayout()
         self._actions.setContentsMargins(0, 0, 0, 0)
         self._actions.setSpacing(_ACTIONS_GAP)
 
@@ -37,7 +38,9 @@ class DSSectionHeader(DSPaletteable, QWidget):
         layout.setContentsMargins(0, 0, 0, _PADDING_BOTTOM)
         layout.addWidget(self._title_label, 1)
         layout.addLayout(self._actions)
-        layout.setAlignment(self._actions, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        layout.setAlignment(
+            self._actions, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+        )
 
     # ── API pública ──────────────────────────────────────────────────────────
 

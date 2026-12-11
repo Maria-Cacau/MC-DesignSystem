@@ -13,7 +13,9 @@ class DSImageLabel(DSImageable, DSIconLabel):
 
     _explicit_color: QColor | None = None
 
-    def __init__(self, image: DSImage, size: DSIconSize, color: QColor, parent=None) -> None:
+    def __init__(
+        self, image: DSImage, size: DSIconSize, color: QColor, parent=None
+    ) -> None:
         super().__init__(image.icon_glyph or DSIcon.MONITOR, size, color, parent)
         self._init_imageable(image)
         self._default_size = int(size)

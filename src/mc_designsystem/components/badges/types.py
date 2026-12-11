@@ -2,9 +2,7 @@ from enum import Enum
 
 from PyQt6.QtGui import QFont
 
-from mc_designsystem.tokens import (LAYOUT, TYPOGRAPHY,
-                                                 DSFontFamily,
-                                                 DSTypographyToken)
+from mc_designsystem.tokens import LAYOUT, TYPOGRAPHY, DSFontFamily, DSTypographyToken
 
 
 class DSBadgeSize(Enum):

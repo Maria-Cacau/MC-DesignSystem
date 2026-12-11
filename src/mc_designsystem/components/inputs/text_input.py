@@ -12,9 +12,8 @@ _MONO_SPACING = 0.5
 
 
 class DSTextInput(DSMaskable, DSInputBase):
-
     text_changed = pyqtSignal(str)
-    submitted    = pyqtSignal(str)
+    submitted = pyqtSignal(str)
 
     def __init__(
         self,

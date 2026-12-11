@@ -19,11 +19,12 @@ def icon_font(size: int) -> QFont:
     return font
 
 
-def paint_icon(painter: QPainter, rect: QRectF, icon: DSIcon, size: int, color: QColor) -> None:
+def paint_icon(
+    painter: QPainter, rect: QRectF, icon: DSIcon, size: int, color: QColor
+) -> None:
     painter.save()
     painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
     painter.setFont(icon_font(size))
     painter.setPen(color)
     painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, glyph(icon))
     painter.restore()
-

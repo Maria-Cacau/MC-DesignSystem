@@ -5,7 +5,9 @@ import pytest
 
 import mc_designsystem
 
-MODULES = [m.name for m in pkgutil.walk_packages(mc_designsystem.__path__, "mc_designsystem.")]
+MODULES = [
+    m.name for m in pkgutil.walk_packages(mc_designsystem.__path__, "mc_designsystem.")
+]
 
 
 @pytest.mark.parametrize("name", MODULES)

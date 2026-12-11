@@ -2,21 +2,26 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
-from mc_designsystem.tokens import (LAYOUT, TYPOGRAPHY,
-                                                 DSIconSize, DSPalette,
-                                                 DSStatusType, qss_color,
-                                                 with_alpha)
+from mc_designsystem.tokens import (
+    LAYOUT,
+    TYPOGRAPHY,
+    DSIconSize,
+    DSPalette,
+    DSStatusType,
+    qss_color,
+    with_alpha,
+)
 
 from ..images._image_label import DSImageLabel
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
 from ..palette import DSPaletteable
 
-_PADDING_V    = LAYOUT.space8
-_PADDING_H    = LAYOUT.space14
-_GAP          = LAYOUT.space8
+_PADDING_V = LAYOUT.space8
+_PADDING_H = LAYOUT.space14
+_GAP = LAYOUT.space8
 _BORDER_ALPHA = 0.2
-_OBJECT_NAME  = "DSNotice"
+_OBJECT_NAME = "DSNotice"
 
 
 class DSNotice(DSPaletteable, DSImageable, QFrame):
@@ -98,7 +103,9 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
                 self._icon_label = None
             return
         if self._icon_label is None:
-            self._icon_label = DSImageLabel(self.image, DSIconSize.MD, self._text_color())
+            self._icon_label = DSImageLabel(
+                self.image, DSIconSize.MD, self._text_color()
+            )
             self._layout.insertWidget(0, self._icon_label)
         else:
             self._icon_label.set_image(self.image)
@@ -125,10 +132,10 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
         text = self._text_color()
         if self._tinted():
             background = self.palette.tint
-            border     = with_alpha(self.palette.on_tint, _BORDER_ALPHA)
+            border = with_alpha(self.palette.on_tint, _BORDER_ALPHA)
         else:
             background = QColor(0, 0, 0, 0)
-            border     = self.palette.border_subtle
+            border = self.palette.border_subtle
 
         self.setStyleSheet(
             f"#{_OBJECT_NAME} {{"

@@ -1,10 +1,16 @@
 from collections.abc import Hashable, Sequence
 from dataclasses import replace
 
-from PyQt6.QtCore import (QEasingCurve, QEvent, QPointF, QRectF, QSize, Qt,
-                          QVariantAnimation)
-from PyQt6.QtGui import (QFocusEvent, QKeyEvent, QMouseEvent, QPainter,
-                         QPaintEvent)
+from PyQt6.QtCore import (
+    QEasingCurve,
+    QEvent,
+    QPointF,
+    QRectF,
+    QSize,
+    Qt,
+    QVariantAnimation,
+)
+from PyQt6.QtGui import QFocusEvent, QKeyEvent, QMouseEvent, QPainter, QPaintEvent
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from mc_designsystem.components.types import DSOption
@@ -13,7 +19,6 @@ _DEFAULT_ANIMATION_MS = 150
 
 
 class DSSelectorBase(QWidget):
-
     def __init__(
         self,
         options: Sequence[DSOption],
@@ -134,7 +139,12 @@ class DSSelectorBase(QWidget):
         count = len(self._options)
         gap = self._gap()
         width = (content.width() - gap * (count - 1)) / count
-        return QRectF(content.left() + index * (width + gap), content.top(), width, content.height())
+        return QRectF(
+            content.left() + index * (width + gap),
+            content.top(),
+            width,
+            content.height(),
+        )
 
     def _target_indicator_rect(self) -> QRectF:
         if self._current_index == -1:
@@ -143,7 +153,11 @@ class DSSelectorBase(QWidget):
 
     def _index_at(self, pos: QPointF) -> int:
         for index in range(len(self._options)):
-            if self._option_rect(index).adjusted(-self._gap() / 2, 0, self._gap() / 2, 0).contains(pos):
+            if (
+                self._option_rect(index)
+                .adjusted(-self._gap() / 2, 0, self._gap() / 2, 0)
+                .contains(pos)
+            ):
                 return index
         return -1
 
@@ -174,7 +188,11 @@ class DSSelectorBase(QWidget):
         index = self._index_at(event.position())
         if index != -1 and not self._options[index].enabled:
             index = -1
-        self.setCursor(Qt.CursorShape.PointingHandCursor if index != -1 else Qt.CursorShape.ArrowCursor)
+        self.setCursor(
+            Qt.CursorShape.PointingHandCursor
+            if index != -1
+            else Qt.CursorShape.ArrowCursor
+        )
         if index != self._hover_index:
             self._hover_index = index
             self.update()
@@ -195,7 +213,11 @@ class DSSelectorBase(QWidget):
         key = event.key()
         if key in (Qt.Key.Key_Left, Qt.Key.Key_Right):
             self._move_focus(-1 if key == Qt.Key.Key_Left else 1)
-            if self._arrows_select() and self._focus_index != -1 and not self._is_selected(self._focus_index):
+            if (
+                self._arrows_select()
+                and self._focus_index != -1
+                and not self._is_selected(self._focus_index)
+            ):
                 self._activate(self._focus_index)
         elif key in (Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter):
             if self._focus_index != -1:
@@ -241,7 +263,9 @@ class DSSelectorBase(QWidget):
             index += step
 
     def _is_focus_hovered(self, index: int) -> bool:
-        return not self._arrows_select() and self.hasFocus() and index == self._focus_index
+        return (
+            not self._arrows_select() and self.hasFocus() and index == self._focus_index
+        )
 
     def _move_indicator(self, index: int) -> None:
         start = self._indicator_rect
@@ -251,7 +275,12 @@ class DSSelectorBase(QWidget):
             self._focus_index = index
         target = self._target_indicator_rect()
         self._animation.stop()
-        if slides and self._animated and self._animation.duration() > 0 and self.isVisible():
+        if (
+            slides
+            and self._animated
+            and self._animation.duration() > 0
+            and self.isVisible()
+        ):
             self._animation.setStartValue(start)
             self._animation.setEndValue(target)
             self._animation.start()

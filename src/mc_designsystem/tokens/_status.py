@@ -9,8 +9,8 @@ from ._palette import DSPalette
 class DSStatusType(Enum):
     SUCCESS = "success"
     WARNING = "warning"
-    ERROR   = "error"
-    INFO    = "info"
+    ERROR = "error"
+    INFO = "info"
 
     @property
     def color(self) -> QColor:

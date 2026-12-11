@@ -9,7 +9,6 @@ _MID_KEY = 0.5
 
 
 class DSBlinkAnimation(QVariantAnimation):
-
     def __init__(
         self,
         target: QWidget,

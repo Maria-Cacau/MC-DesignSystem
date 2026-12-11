@@ -4,7 +4,7 @@ from mc_designsystem.helpers import DSInputValidator
 
 
 class DSInputType(Enum):
-    TEXT    = "text"
+    TEXT = "text"
     INTEGER = "integer"
     DECIMAL = "decimal"
 
@@ -17,4 +17,3 @@ _VALIDATORS = {
     DSInputType.INTEGER: DSInputValidator.INTEGER,
     DSInputType.DECIMAL: DSInputValidator.DECIMAL,
 }
-

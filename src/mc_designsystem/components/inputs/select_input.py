@@ -5,14 +5,18 @@ from PyQt6.QtGui import QFont, QPalette, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 
 from mc_designsystem.components.types import DSOption
-from mc_designsystem.helpers.scrollbar import (ds_scrollbar_setup,
-                                                            ds_scrollbar_style)
-from mc_designsystem.tokens import (TYPOGRAPHY, DSIcon, DSPalette,
-                                                 qss_color)
+from mc_designsystem.helpers.scrollbar import ds_scrollbar_setup, ds_scrollbar_style
+from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSPalette, qss_color
 
 from ._drop_icon import DROP_DOWN_W, paint_drop_icon
-from ._search import (CODE_ROLE, EMPTY_ROLE, ROW_ROLE, SEARCH_ROLE,
-                      _DSCompleter, _DSSearchDelegate)
+from ._search import (
+    CODE_ROLE,
+    EMPTY_ROLE,
+    ROW_ROLE,
+    SEARCH_ROLE,
+    _DSCompleter,
+    _DSSearchDelegate,
+)
 from .base import _RING, DSInputBase
 
 _PLACEHOLDER = "— Selecione —"
@@ -21,12 +25,19 @@ _BOLD = 700
 _POPUP_GAP = 2
 _BROWSE_MAX_ITEMS = 10
 _SEARCH_MAX_ITEMS = 15
-_NAVIGATION_KEYS = (Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_PageUp, Qt.Key.Key_PageDown)
-_IGNORED_FOCUS_OUT = (Qt.FocusReason.PopupFocusReason, Qt.FocusReason.ActiveWindowFocusReason)
+_NAVIGATION_KEYS = (
+    Qt.Key.Key_Up,
+    Qt.Key.Key_Down,
+    Qt.Key.Key_PageUp,
+    Qt.Key.Key_PageDown,
+)
+_IGNORED_FOCUS_OUT = (
+    Qt.FocusReason.PopupFocusReason,
+    Qt.FocusReason.ActiveWindowFocusReason,
+)
 
 
 class _DSCombo(QComboBox):
-
     def __init__(self, arrow_color, parent=None) -> None:
         super().__init__(parent)
         self.arrow_color = arrow_color
@@ -50,7 +61,6 @@ class _DSCombo(QComboBox):
 
 
 class DSSelectInput(DSInputBase):
-
     current_changed = pyqtSignal(object)
 
     def __init__(
@@ -97,7 +107,7 @@ class DSSelectInput(DSInputBase):
             "QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; "
             f"width: {DROP_DOWN_W}px; border: none; background: transparent; }}"
             "QComboBox::down-arrow { image: none; width: 0; height: 0; }"
-            f"#DSInputEditor[empty=\"true\"]:enabled {{ color: {qss_color(palette.text_subtle)}; }}"
+            f'#DSInputEditor[empty="true"]:enabled {{ color: {qss_color(palette.text_subtle)}; }}'
             f"QComboBox QAbstractItemView {{ background: {qss_color(palette.surface)}; "
             f"border: 1px solid {qss_color(palette.border)}; outline: 0; "
             f"color: {qss_color(palette.text)}; }}"
@@ -121,7 +131,9 @@ class DSSelectInput(DSInputBase):
     def set_current(self, key: Hashable | None) -> None:
         self._select(key)
 
-    def set_options(self, options: Sequence[DSOption], keep_current: bool = True) -> None:
+    def set_options(
+        self, options: Sequence[DSOption], keep_current: bool = True
+    ) -> None:
         previous = self.current_key
         self._combo.blockSignals(True)
         try:
@@ -299,7 +311,9 @@ class DSSelectInput(DSInputBase):
     def _paint_placeholder(self) -> None:
         line = self._combo.lineEdit()
         placeholder_palette = line.palette()
-        placeholder_palette.setColor(QPalette.ColorRole.PlaceholderText, self.palette.text_subtle)
+        placeholder_palette.setColor(
+            QPalette.ColorRole.PlaceholderText, self.palette.text_subtle
+        )
         line.setPalette(placeholder_palette)
 
     def _fill_search(self) -> None:
@@ -309,7 +323,10 @@ class DSSelectInput(DSInputBase):
             item.setEditable(False)
             item.setEnabled(option.enabled)
             item.setData(option.code, CODE_ROLE)
-            item.setData(f"{option.code} {option.text}" if option.code else option.text, SEARCH_ROLE)
+            item.setData(
+                f"{option.code} {option.text}" if option.code else option.text,
+                SEARCH_ROLE,
+            )
             item.setData(row, ROW_ROLE)
             self._search_model.appendRow(item)
 
@@ -323,11 +340,22 @@ class DSSelectInput(DSInputBase):
     def _prepare_suggestions(self, text: str) -> None:
         model = self._search_model
         last = model.rowCount() - 1
-        empty = model.item(last) if last >= 0 and model.item(last).data(EMPTY_ROLE) else None
-        self._completer.setMaxVisibleItems(self._search_max_items if text else self._browse_max_items)
+        empty = (
+            model.item(last)
+            if last >= 0 and model.item(last).data(EMPTY_ROLE)
+            else None
+        )
+        self._completer.setMaxVisibleItems(
+            self._search_max_items if text else self._browse_max_items
+        )
         needle = text.lower()
-        no_result = bool(text) and self._empty_message is not None and not any(
-            needle in model.item(row).data(SEARCH_ROLE).lower() for row in range(model.rowCount() - (empty is not None))
+        no_result = (
+            bool(text)
+            and self._empty_message is not None
+            and not any(
+                needle in model.item(row).data(SEARCH_ROLE).lower()
+                for row in range(model.rowCount() - (empty is not None))
+            )
         )
         if no_result and empty is None:
             item = QStandardItem()
@@ -366,7 +394,14 @@ class DSSelectInput(DSInputBase):
         line = self._combo.lineEdit()
         text = line.text()
         current = self._combo.currentIndex()
-        match = next((row for row, option in enumerate(self._options) if option.enabled and option.text == text), -1)
+        match = next(
+            (
+                row
+                for row, option in enumerate(self._options)
+                if option.enabled and option.text == text
+            ),
+            -1,
+        )
         if match != current:
             self._combo.setCurrentIndex(match)
         if match < 0:
