@@ -2,6 +2,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLineEdit, QWidget
 
+from maria_cacau.design_system.v6.helpers import DSMaskable
 from maria_cacau.design_system.v6.tokens import TYPOGRAPHY
 
 from .base import DSInputBase
@@ -11,7 +12,7 @@ from .types import DSInputType
 _MONO_SPACING = 0.5
 
 
-class DSTextInput(DSInputBase):
+class DSTextInput(DSMaskable, DSInputBase):
 
     text_changed = pyqtSignal(str)
     submitted    = pyqtSignal(str)
@@ -47,6 +48,9 @@ class DSTextInput(DSInputBase):
     def _supports_placeholder(self) -> bool:
         return True
 
+    def _mask_target(self) -> QLineEdit:
+        return self._edit
+
     # ── API pública ──────────────────────────────────────────────────────────
 
     @property
@@ -54,9 +58,10 @@ class DSTextInput(DSInputBase):
         return self._edit.text()
 
     def set_text(self, text: str) -> None:
-        self._edit.setText(text)
+        self._edit.setText(self._format_through_mask(text))
 
     def set_placeholder(self, placeholder: str) -> None:
+        self._release_mask_placeholder()
         self._edit.setPlaceholderText(placeholder)
 
     # ── Internos ─────────────────────────────────────────────────────────────
