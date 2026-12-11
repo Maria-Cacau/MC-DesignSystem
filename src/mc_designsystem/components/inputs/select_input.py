@@ -7,8 +7,8 @@ from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 from maria_cacau.design_system.v6.tokens import COLORS, TYPOGRAPHY, qss_color
 
 from ._chevron import DROP_DOWN_W, paint_chevron
-from ._search import (CODE_ROLE, EMPTY_ROLE, ROW_ROLE, SEARCH_ROLE, _DSCompleter,
-                      _DSSearchDelegate)
+from ._search import (CODE_ROLE, EMPTY_ROLE, ROW_ROLE, SEARCH_ROLE,
+                      _DSCompleter, _DSSearchDelegate)
 from .base import _RING, DSInputBase
 from .style import DSInputStyle
 from .types import DSSelectOption

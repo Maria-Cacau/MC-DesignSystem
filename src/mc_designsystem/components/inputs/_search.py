@@ -1,6 +1,7 @@
 from PyQt6.QtCore import QModelIndex, QRect, QSize, Qt
 from PyQt6.QtGui import QFontMetrics, QPainter
-from PyQt6.QtWidgets import QCompleter, QStyle, QStyledItemDelegate, QStyleOptionViewItem
+from PyQt6.QtWidgets import (QCompleter, QStyle, QStyledItemDelegate,
+                             QStyleOptionViewItem)
 
 from maria_cacau.design_system.v6.tokens import COLORS, TYPOGRAPHY
 
