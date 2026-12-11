@@ -20,6 +20,8 @@ class DSPaletteRole(StrEnum):
 
     SURFACE        = "surface"
     SURFACE_SUBTLE = "surface_subtle"
+    CANVAS         = "canvas"
+    SURFACE_HOVER  = "surface_hover"
     FILL           = "fill"
     FILL_HOVER     = "fill_hover"
     ON_FILL        = "on_fill"
@@ -46,6 +48,8 @@ class DSPalette:
 
     surface:        QColor = _token(COLORS.bg_surface)
     surface_subtle: QColor = _token(COLORS.bg_surface_subtle)
+    canvas:         QColor = _token(COLORS.bg_canvas)
+    surface_hover:  QColor = _token(COLORS.border_subtle)
     fill:           QColor = _token(COLORS.bg_brand)
     fill_hover:     QColor = _token(COLORS.bg_brand_hovered)
     on_fill:        QColor = _token(COLORS.fg_inverse)

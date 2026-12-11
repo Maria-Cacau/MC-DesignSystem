@@ -1,7 +1,8 @@
 from collections.abc import Hashable, Sequence
 
 from PyQt6.QtCore import QRectF, Qt, pyqtSignal
-from PyQt6.QtGui import QFontMetricsF, QPainter
+from PyQt6.QtGui import (QFocusEvent, QFontMetricsF, QKeyEvent, QMouseEvent,
+                         QPainter, QPaintEvent)
 
 from maria_cacau.design_system.v6.components.types import DSOption
 from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY, DSPalette
@@ -17,6 +18,12 @@ _PADDING_H      = LAYOUT.space12
 _TRACK_RADIUS   = LAYOUT.radius8
 _TAB_RADIUS     = LAYOUT.radius6
 _SHADOW_OFFSET  = 1
+_RING_WIDTH     = 2
+_KEYBOARD_FOCUS = (
+    Qt.FocusReason.TabFocusReason,
+    Qt.FocusReason.BacktabFocusReason,
+    Qt.FocusReason.ShortcutFocusReason,
+)
 
 
 class DSTabs(DSPaletteable, DSSelectorBase):
@@ -35,6 +42,7 @@ class DSTabs(DSPaletteable, DSSelectorBase):
         self._setup_palette(palette)
         self._font = TYPOGRAPHY.caption_medium.to_qfont()
         self._font_active = TYPOGRAPHY.caption_strong.to_qfont()
+        self._keyboard_focus = False
         super().__init__(options, current, animated, animation_ms, parent)
 
     def _apply_palette(self) -> None:
@@ -109,6 +117,49 @@ class DSTabs(DSPaletteable, DSSelectorBase):
         painter.setFont(self._font_active if selected else self._font)
         painter.setPen(color)
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, option.text)
+
+    # ── Foco por teclado ─────────────────────────────────────────────────────
+
+    @property
+    def shows_focus_ring(self) -> bool:
+        """Anel de foco visível: só com foco vindo do teclado, nunca de clique."""
+        return self.hasFocus() and self._keyboard_focus
+
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        if self.shows_focus_ring and self._focus_index != -1:
+            self._paint_focus_ring()
+
+    def focusInEvent(self, event: QFocusEvent) -> None:
+        self._keyboard_focus = event.reason() in _KEYBOARD_FOCUS
+        super().focusInEvent(event)
+
+    def focusOutEvent(self, event: QFocusEvent) -> None:
+        self._keyboard_focus = False
+        super().focusOutEvent(event)
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
+        if not self._keyboard_focus:
+            self._keyboard_focus = True
+            self.update()
+        super().keyPressEvent(event)
+
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        self._keyboard_focus = False
+        self.update()
+        super().mousePressEvent(event)
+
+    def _paint_focus_ring(self) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        half = _RING_WIDTH / 2
+        rect = self._option_rect(self._focus_index).adjusted(-half, -half, half, half)
+        pen = painter.pen()
+        pen.setColor(self.palette.border_focus)
+        pen.setWidthF(_RING_WIDTH)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(rect, _TAB_RADIUS + half, _TAB_RADIUS + half)
 
     # ── Interno ──────────────────────────────────────────────────────────────
 

@@ -9,6 +9,8 @@ from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QHeaderView, QSizePolicy,
                              QStyledItemDelegate, QTableView, QVBoxLayout,
                              QWidget)
 
+from maria_cacau.design_system.v6.helpers.scrollbar import (
+    ds_scrollbar_setup, ds_scrollbar_style)
 from maria_cacau.design_system.v6.tokens import (LAYOUT, DSLabelStyle,
                                                  DSPalette, DSPaletteRole,
                                                  DSStatusType, DSTextStyle,
@@ -80,6 +82,10 @@ def _as_badge(value) -> DSTableBadge | None:
     if isinstance(value, DSTableBadge):
         return value
     return None
+
+
+def _view_qss(palette: DSPalette) -> str:
+    return f"#{_VIEW_NAME} {{ background-color: {qss_color(palette.surface)}; border: none; }}" + ds_scrollbar_style(palette)
 
 
 def _text_color(palette: DSPalette, style: DSTextStyle):
@@ -162,7 +168,7 @@ class _DSTableModel(QAbstractTableModel):
 
 
 class _DSRowDelegate(QStyledItemDelegate):
-    """Pinta fundo de destaque ou de hover por linha, separador inferior e texto com o padding do moodboard."""
+    """Pinta fundo de destaque, de hover ou da zebra (linhas pares, a partir da segunda) por linha, separador inferior e texto com o padding do moodboard."""
 
     def __init__(self, columns: list[DSTableColumn], palette: DSPalette, parent=None) -> None:
         super().__init__(parent)
@@ -181,7 +187,9 @@ class _DSRowDelegate(QStyledItemDelegate):
         if highlight is not None:
             painter.fillRect(rect, highlight)
         elif index.row() == self.hover_row:
-            painter.fillRect(rect, self.palette.surface_subtle)
+            painter.fillRect(rect, self.palette.surface_hover)
+        elif index.row() % 2:
+            painter.fillRect(rect, self.palette.canvas)
         if index.row() < model.rowCount() - 1:
             painter.fillRect(QRect(rect.left(), rect.bottom(), rect.width(), _ROW_BORDER), self.palette.border_subtle)
 
@@ -356,6 +364,7 @@ class DSTable(DSContainer):
     cada linha é uma tupla ou um `DSTableRow` (com `highlight`), misturáveis.
     Destaque: `set_row_highlight`/`set_column_highlight` pintam o fundo com o status; na
     interseção a linha vence, e o hover só vale para linhas sem destaque.
+    Zebra: as linhas pares (a partir da segunda) usam `palette.canvas`; o hover vence a zebra.
     Larguras: `width` fixa; sem `width`, o espaço livre é dividido entre as colunas
     proporcionalmente ao texto do título; `stretch=True` leva o espaço restante.
     Nenhuma coluna fica menor que o próprio título; as automáticas também acompanham o
@@ -401,9 +410,8 @@ class DSTable(DSContainer):
     def _build_view(self) -> _DSTableView:
         view = _DSTableView()
         view.setObjectName(_VIEW_NAME)
-        view.setStyleSheet(
-            f"#{_VIEW_NAME} {{ background-color: {qss_color(self.palette.surface)}; border: none; }}"
-        )
+        view.setStyleSheet(_view_qss(self.palette))
+        ds_scrollbar_setup(view)
         view.setModel(self._model)
         view.setHorizontalHeader(_DSHeader(self.palette, view))
         view.setItemDelegate(self._delegate)
@@ -534,9 +542,7 @@ class DSTable(DSContainer):
         palette = self.palette
         self._model.palette = palette
         self._delegate.palette = palette
-        self._view.setStyleSheet(
-            f"#{_VIEW_NAME} {{ background-color: {qss_color(palette.surface)}; border: none; }}"
-        )
+        self._view.setStyleSheet(_view_qss(palette))
         self._view.horizontalHeader().apply_palette(palette)
         for band in (self._header_band, self._footer_band):
             band.palette = palette
