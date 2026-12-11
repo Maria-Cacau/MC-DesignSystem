@@ -1,3 +1,5 @@
+from collections.abc import Hashable
+from dataclasses import dataclass
 from enum import Enum
 
 from maria_cacau.design_system.v6.helpers import DSInputValidator
@@ -17,3 +19,10 @@ _VALIDATORS = {
     DSInputType.INTEGER: DSInputValidator.INTEGER,
     DSInputType.DECIMAL: DSInputValidator.DECIMAL,
 }
+
+
+@dataclass(frozen=True)
+class DSSelectOption:
+    key:     Hashable
+    text:    str
+    enabled: bool = True

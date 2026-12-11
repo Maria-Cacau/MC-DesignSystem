@@ -1,21 +1,16 @@
 from datetime import date as Date
 
-from PyQt6.QtCore import QDate, QLocale, QPointF, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QPainter, QPen, QTextCharFormat
+from PyQt6.QtCore import QDate, QLocale, Qt, pyqtSignal
+from PyQt6.QtGui import QColor, QTextCharFormat
 from PyQt6.QtWidgets import QCalendarWidget, QDateEdit, QWidget
 
-from maria_cacau.design_system.v6.tokens import (COLORS, TYPOGRAPHY, qss_color,
-                                                 with_alpha)
+from maria_cacau.design_system.v6.tokens import COLORS, TYPOGRAPHY, qss_color
 
+from ._chevron import DROP_DOWN_W, paint_chevron
 from .base import DSInputBase
 from .style import DSInputStyle
 
 _DISPLAY_FORMAT = "dd/MM/yyyy"
-_DROP_DOWN_W    = 20
-_ARROW_HALF_W   = 4
-_ARROW_HALF_H   = 2.5
-_ARROW_PEN      = 1.4
-_ARROW_DISABLED_ALPHA = 0.6
 _BOLD           = 700
 
 
@@ -27,20 +22,7 @@ class _DateEdit(QDateEdit):
 
     def paintEvent(self, event) -> None:
         super().paintEvent(event)
-        x = self.width() - _DROP_DOWN_W / 2
-        y = self.height() / 2
-        color = self.arrow_color if self.isEnabled() else with_alpha(self.arrow_color, _ARROW_DISABLED_ALPHA)
-        pen = QPen(color, _ARROW_PEN)
-        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        painter.setPen(pen)
-        painter.drawPolyline([
-            QPointF(x - _ARROW_HALF_W, y - _ARROW_HALF_H),
-            QPointF(x, y + _ARROW_HALF_H),
-            QPointF(x + _ARROW_HALF_W, y - _ARROW_HALF_H),
-        ])
+        paint_chevron(self, self.arrow_color)
 
 
 class DSDateInput(DSInputBase):
@@ -78,7 +60,7 @@ class DSDateInput(DSInputBase):
     def _editor_qss(self, style: DSInputStyle) -> str:
         return (
             "QDateEdit::drop-down { subcontrol-origin: padding; subcontrol-position: center right; "
-            f"width: {_DROP_DOWN_W}px; border: none; background: transparent; }}"
+            f"width: {DROP_DOWN_W}px; border: none; background: transparent; }}"
             "QDateEdit::down-arrow { image: none; width: 0; height: 0; }"
         )
 

@@ -137,6 +137,7 @@ class DSInputBase(QWidget):
 
         self._editor = self._create_editor()
         self._editor.setObjectName("DSInputEditor")
+        self.setFocusProxy(self._editor)
         self._frame = _DSInputFrame(
             self._editor, self._style, self._editor_qss(self._style), self._supports_placeholder()
         )
