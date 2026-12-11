@@ -1,7 +1,7 @@
 from PyQt6.QtCore import QEvent, QRectF, Qt
 from PyQt6.QtGui import QPainter, QPaintEvent, QPalette, QPen
-from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QPlainTextEdit,
-                             QSizePolicy, QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QSizePolicy,
+                             QVBoxLayout, QWidget)
 
 from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
                                                  DSStatusType, qss_color,
@@ -21,9 +21,12 @@ _SPACING        = 1
 
 class _DSInputFrame(QWidget):
 
-    def __init__(self, editor: QWidget, style: DSInputStyle, extra_qss: str = "", parent=None) -> None:
+    def __init__(
+        self, editor: QWidget, style: DSInputStyle, extra_qss: str = "", placeholder: bool = False, parent=None
+    ) -> None:
         super().__init__(parent)
         self._style = style
+        self._placeholder = placeholder
         self._status: DSStatusType | None = None
         self._focused = False
 
@@ -48,12 +51,12 @@ class _DSInputFrame(QWidget):
     def apply_style(self, style: DSInputStyle, extra_qss: str = "") -> None:
         self._style = style
         self.edit.setStyleSheet(
-            "QLineEdit, QDateEdit, QPlainTextEdit { background: transparent; border: none; padding: 0; "
+            "#DSInputEditor { background: transparent; border: none; padding: 0; "
             f"color: {qss_color(style.text)}; }}"
-            f"QLineEdit:disabled, QDateEdit:disabled, QPlainTextEdit:disabled {{ color: {qss_color(style.text_disabled)}; }}"
+            f"#DSInputEditor:disabled {{ color: {qss_color(style.text_disabled)}; }}"
             f"{extra_qss}"
         )
-        if isinstance(self.edit, (QLineEdit, QPlainTextEdit)):
+        if self._placeholder:
             palette = self.edit.palette()
             palette.setColor(QPalette.ColorRole.PlaceholderText, style.placeholder)
             self.edit.setPalette(palette)
@@ -133,7 +136,10 @@ class DSInputBase(QWidget):
         row.addStretch(1)
 
         self._editor = self._create_editor()
-        self._frame = _DSInputFrame(self._editor, self._style, self._editor_qss(self._style))
+        self._editor.setObjectName("DSInputEditor")
+        self._frame = _DSInputFrame(
+            self._editor, self._style, self._editor_qss(self._style), self._supports_placeholder()
+        )
 
         self._message = QLabel()
         self._message.setFont(TYPOGRAPHY.caption_muted.to_qfont())
@@ -157,6 +163,9 @@ class DSInputBase(QWidget):
 
     def _create_editor(self) -> QWidget:
         raise NotImplementedError
+
+    def _supports_placeholder(self) -> bool:
+        return False
 
     def _editor_qss(self, style: DSInputStyle) -> str:
         return ""

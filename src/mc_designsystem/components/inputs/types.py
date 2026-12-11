@@ -17,8 +17,3 @@ _VALIDATORS = {
     DSInputType.INTEGER: DSInputValidator.INTEGER,
     DSInputType.DECIMAL: DSInputValidator.DECIMAL,
 }
-
-
-class DSAreaHeight(Enum):
-    AUTO  = "auto"
-    FIXED = "fixed"

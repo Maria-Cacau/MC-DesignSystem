@@ -1,11 +1,11 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QPlainTextEdit, QWidget
 
+from maria_cacau.design_system.v6.components.types import DSHeightMode
 from maria_cacau.design_system.v6.tokens import TYPOGRAPHY, qss_color
 
 from .base import DSInputBase
 from .style import DSInputStyle
-from .types import DSAreaHeight
 
 _DEFAULT_MIN_HEIGHT = 58
 _PADDING_V          = 7
@@ -32,7 +32,7 @@ class DSAreaInput(DSInputBase):
         placeholder: str = "",
         text: str = "",
         required: bool = False,
-        height_mode: DSAreaHeight = DSAreaHeight.AUTO,
+        height_mode: DSHeightMode = DSHeightMode.FIT,
         min_height: int = _DEFAULT_MIN_HEIGHT,
         max_height: int | None = None,
         style: DSInputStyle | None = None,
@@ -62,10 +62,13 @@ class DSAreaInput(DSInputBase):
         editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         return editor
 
+    def _supports_placeholder(self) -> bool:
+        return True
+
     def _editor_qss(self, style: DSInputStyle) -> str:
         handle = qss_color(style.border)
         return (
-            f"QPlainTextEdit {{ padding: {_PADDING_V}px 0; }}"
+            f"#DSInputEditor {{ padding: {_PADDING_V}px 0; }}"
             f"QScrollBar:vertical {{ background: transparent; width: {_SCROLLBAR_W}px; margin: 0; }}"
             f"QScrollBar::handle:vertical {{ background: {handle}; border-radius: {_SCROLLBAR_W // 2}px; min-height: 20px; }}"
             "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }"
@@ -85,10 +88,10 @@ class DSAreaInput(DSInputBase):
         self._edit.setPlaceholderText(placeholder)
 
     @property
-    def height_mode(self) -> DSAreaHeight:
+    def height_mode(self) -> DSHeightMode:
         return self._height_mode
 
-    def set_height_mode(self, mode: DSAreaHeight) -> None:
+    def set_height_mode(self, mode: DSHeightMode) -> None:
         self._height_mode = mode
         self._update_height()
 
@@ -114,7 +117,7 @@ class DSAreaInput(DSInputBase):
     def _update_height(self) -> None:
         field = self._min_height
         needs_scroll = False
-        if self._height_mode is DSAreaHeight.AUTO:
+        if self._height_mode is DSHeightMode.FIT:
             wanted = self._content_height() + 2 * (_PADDING_V + _BORDER)
             field = max(self._min_height, wanted)
             if self._max_height is not None and field > self._max_height:

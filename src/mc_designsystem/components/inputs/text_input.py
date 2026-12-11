@@ -44,6 +44,9 @@ class DSTextInput(DSInputBase):
         editor.setFrame(False)
         return editor
 
+    def _supports_placeholder(self) -> bool:
+        return True
+
     # ── API pública ──────────────────────────────────────────────────────────
 
     @property
