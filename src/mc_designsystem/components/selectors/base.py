@@ -9,7 +9,6 @@ from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from maria_cacau.design_system.v6.components.types import DSOption
 
-
 _DEFAULT_ANIMATION_MS = 150
 
 

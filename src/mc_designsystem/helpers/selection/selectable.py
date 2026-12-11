@@ -1,6 +1,5 @@
 from collections.abc import Hashable, Iterable, Sequence
 from dataclasses import replace
-
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
