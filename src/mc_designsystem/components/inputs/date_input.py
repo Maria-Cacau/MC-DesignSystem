@@ -7,8 +7,8 @@ from PyQt6.QtWidgets import QCalendarWidget, QDateEdit, QToolButton, QWidget
 from maria_cacau.design_system.v6.tokens import (COLORS, TYPOGRAPHY, DSIcon,
                                                  DSIconSize, qss_color)
 
-from ._drop_icon import DROP_DOWN_W, paint_drop_icon
 from ..images.image import DSImage
+from ._drop_icon import DROP_DOWN_W, paint_drop_icon
 from .base import DSInputBase
 from .style import DSInputStyle
 
