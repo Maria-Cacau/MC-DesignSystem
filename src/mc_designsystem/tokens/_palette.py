@@ -20,6 +20,8 @@ class DSPalette:
 
     surface:        QColor = field(default_factory=lambda: QColor(COLORS.bg_surface))
     surface_subtle: QColor = field(default_factory=lambda: QColor(COLORS.bg_surface_subtle))
+    canvas:         QColor = field(default_factory=lambda: QColor(COLORS.bg_canvas))
+    surface_hover:  QColor = field(default_factory=lambda: QColor(COLORS.border_subtle))
     fill:           QColor = field(default_factory=lambda: QColor(COLORS.bg_brand))
     fill_hover:     QColor = field(default_factory=lambda: QColor(COLORS.bg_brand_hovered))
     on_fill:        QColor = field(default_factory=lambda: QColor(COLORS.fg_inverse))

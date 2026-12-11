@@ -101,6 +101,10 @@ class DSImage:
         return self._icon_spec.color if self._icon_spec is not None else None
 
     @property
+    def icon_offset_y(self) -> float:
+        return self._icon_spec.offset_y if self._icon_spec is not None else 0.0
+
+    @property
     def pixmap(self) -> QPixmap | None:
         if self._cache is None:
             self._cache = self._build()
