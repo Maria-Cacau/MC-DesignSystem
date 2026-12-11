@@ -10,8 +10,9 @@ from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QHeaderView, QSizePolicy,
                              QWidget)
 
 from maria_cacau.design_system.v6.tokens import (LAYOUT, DSLabelStyle,
-                                                 DSPalette, DSPaletteRole, DSStatusType,
-                                                 DSTextStyle, qss_color)
+                                                 DSPalette, DSPaletteRole,
+                                                 DSStatusType, DSTextStyle,
+                                                 qss_color)
 
 from ..badges import DSBadge
 from ..containers import DSContainer, DSContainerStyle
