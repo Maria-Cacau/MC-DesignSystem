@@ -5,8 +5,8 @@ from PyQt6.QtGui import QFont, QPalette, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 
 from maria_cacau.design_system.v6.components.types import DSOption
-from maria_cacau.design_system.v6.helpers.scrollbar import (
-    ds_scrollbar_setup, ds_scrollbar_style)
+from maria_cacau.design_system.v6.helpers.scrollbar import (ds_scrollbar_setup,
+                                                            ds_scrollbar_style)
 from maria_cacau.design_system.v6.tokens import (TYPOGRAPHY, DSIcon, DSPalette,
                                                  qss_color)
 

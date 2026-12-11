@@ -2,8 +2,8 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QPlainTextEdit, QWidget
 
 from maria_cacau.design_system.v6.components.types import DSSizeMode
-from maria_cacau.design_system.v6.helpers.scrollbar import (
-    ds_scrollbar_setup, ds_scrollbar_style)
+from maria_cacau.design_system.v6.helpers.scrollbar import (ds_scrollbar_setup,
+                                                            ds_scrollbar_style)
 from maria_cacau.design_system.v6.tokens import TYPOGRAPHY, DSPalette
 
 from .base import DSInputBase

@@ -9,8 +9,8 @@ from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QHeaderView, QSizePolicy,
                              QStyledItemDelegate, QTableView, QVBoxLayout,
                              QWidget)
 
-from maria_cacau.design_system.v6.helpers.scrollbar import (
-    ds_scrollbar_setup, ds_scrollbar_style)
+from maria_cacau.design_system.v6.helpers.scrollbar import (ds_scrollbar_setup,
+                                                            ds_scrollbar_style)
 from maria_cacau.design_system.v6.tokens import (LAYOUT, DSLabelStyle,
                                                  DSPalette, DSPaletteRole,
                                                  DSStatusType, DSTextStyle,
