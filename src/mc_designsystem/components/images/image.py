@@ -67,6 +67,7 @@ class DSImage:
         return DSImage(self._loader, replace(self._config, tint=color))
 
     def sized(self, width: int, height: int, keep_aspect: bool = True) -> "DSImage":
+        """Redimensiona para a caixa lógica width×height; o resultado sai em 2x (alta resolução), mesmo para arquivos que entram em 1x."""
         return DSImage(self._loader, replace(self._config, width=width, height=height, keep_aspect=keep_aspect))
 
     @property
