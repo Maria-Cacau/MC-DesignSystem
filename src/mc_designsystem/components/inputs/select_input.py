@@ -298,9 +298,9 @@ class DSSelectInput(DSInputBase):
 
     def _paint_placeholder(self) -> None:
         line = self._combo.lineEdit()
-        qt_palette = line.palette()
-        qt_palette.setColor(QPalette.ColorRole.PlaceholderText, self.palette.text_subtle)
-        line.setPalette(qt_palette)
+        placeholder_palette = line.palette()
+        placeholder_palette.setColor(QPalette.ColorRole.PlaceholderText, self.palette.text_subtle)
+        line.setPalette(placeholder_palette)
 
     def _fill_search(self) -> None:
         self._search_model.clear()
