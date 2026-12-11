@@ -1,18 +1,20 @@
 from datetime import date as Date
 
-from PyQt6.QtCore import QDate, QLocale, Qt, pyqtSignal
+from PyQt6.QtCore import QDate, QLocale, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QTextCharFormat
-from PyQt6.QtWidgets import QCalendarWidget, QDateEdit, QWidget
+from PyQt6.QtWidgets import QCalendarWidget, QDateEdit, QToolButton, QWidget
 
 from maria_cacau.design_system.v6.tokens import (COLORS, TYPOGRAPHY, DSIcon,
-                                                 qss_color)
+                                                 DSIconSize, qss_color)
 
 from ._drop_icon import DROP_DOWN_W, paint_drop_icon
+from ..images.image import DSImage
 from .base import DSInputBase
 from .style import DSInputStyle
 
 _DISPLAY_FORMAT = "dd/MM/yyyy"
 _BOLD           = 700
+_NAV_BUTTONS    = (("qt_calendar_prevmonth", DSIcon.CHEVRON_LEFT), ("qt_calendar_nextmonth", DSIcon.CHEVRON_RIGHT))
 
 
 class _DSDateEdit(QDateEdit):
@@ -89,6 +91,10 @@ class DSDateInput(DSInputBase):
         calendar.setGridVisible(False)
         calendar.setFont(TYPOGRAPHY.body.to_qfont())
         calendar.setStyleSheet(_calendar_qss())
+        for name, glyph in _NAV_BUTTONS:
+            button = calendar.findChild(QToolButton, name)
+            button.setIcon(DSImage.from_icon(glyph, DSIconSize.MD, COLORS.fg_default).icon)
+            button.setIconSize(QSize(DSIconSize.MD, DSIconSize.MD))
 
         weekday = QTextCharFormat()
         weekday.setForeground(COLORS.fg_default)
