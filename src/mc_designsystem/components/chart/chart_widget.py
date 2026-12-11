@@ -183,7 +183,7 @@ class DSChart(QWidget):
             values,
             labels=None if many else labels,
             autopct=lambda p: (
-                f"{p:.0f}%" if many else f"{p:.0f}%\n({int(round(p * total / 100))})"
+                f"{p:.0f}%" if many else f"{p:.0f}%\n({round(p * total / 100)})"
             ),
             pctdistance=0.82,
             colors=colors,

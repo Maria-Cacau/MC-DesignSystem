@@ -37,4 +37,8 @@ packages = ["src/mc_designsystem"]
 testpaths = ["tests"]
 
 [tool.isort]
+profile = "black"
 known_first_party = ["mc_designsystem"]
+
+[tool.ruff.lint.per-file-ignores]
+"__init__.py" = ["F401"]
