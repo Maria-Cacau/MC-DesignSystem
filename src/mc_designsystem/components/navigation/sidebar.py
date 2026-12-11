@@ -5,7 +5,7 @@ from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QButtonGroup, QFrame, QVBoxLayout, QWidget
 
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, LabelStyle,
-                                                 with_alpha)
+                                                 qss_color, with_alpha)
 
 from ..label import DSLabel
 from .nav_item import _NavItemButton
@@ -135,8 +135,6 @@ def _make_divider() -> QFrame:
     divider = QFrame()
     divider.setObjectName("DSSidebarDivider")
     divider.setFixedHeight(1)
-    c = with_alpha(COLORS.fg_inverse, _DIVIDER_ALPHA)
-    divider.setStyleSheet(
-        f"#DSSidebarDivider {{ background-color: rgba({c.red()}, {c.green()}, {c.blue()}, {c.alpha()}); border: none; }}"
-    )
+    color = qss_color(with_alpha(COLORS.fg_inverse, _DIVIDER_ALPHA))
+    divider.setStyleSheet(f"#DSSidebarDivider {{ background-color: {color}; border: none; }}")
     return divider

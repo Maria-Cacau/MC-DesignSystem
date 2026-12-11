@@ -1,8 +1,8 @@
 from PyQt6.QtCore import QPointF, Qt
-from PyQt6.QtGui import QColor, QFontMetricsF, QPainter, QPalette
+from PyQt6.QtGui import QFontMetricsF, QPainter, QPalette
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
-from maria_cacau.design_system.v6.tokens import LAYOUT
+from maria_cacau.design_system.v6.tokens import LAYOUT, qss_color
 
 from ..indicators.dot import DSDot
 from .style import DSBadgeStyle
@@ -54,7 +54,7 @@ class DSBadge(QFrame):
         self._label.setText(style.text or "")
         self._apply_container_style()
         self._dot.set_color(style.color)
-        self._label.setStyleSheet(f"color: {_rgba(style.color)};")
+        self._label.setStyleSheet(f"color: {qss_color(style.color)};")
 
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
@@ -71,12 +71,8 @@ class DSBadge(QFrame):
         self._radius = self._pill_radius()
         self.setStyleSheet(
             "DSBadge {"
-            f"  background-color: {_rgba(self._style.background)};"
+            f"  background-color: {qss_color(self._style.background)};"
             f"  border-radius: {self._radius}px;"
             "  border: none;"
             "}"
         )
-
-
-def _rgba(color: QColor) -> str:
-    return f"rgba({color.red()}, {color.green()}, {color.blue()}, {color.alpha()})"

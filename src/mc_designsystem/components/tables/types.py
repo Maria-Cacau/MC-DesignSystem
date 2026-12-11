@@ -23,11 +23,6 @@ class DSCellKind(Enum):
                 return LabelStyle.body
 
 
-class DSTableHeight(Enum):
-    FIT   = "fit"
-    FIXED = "fixed"
-
-
 @dataclass(frozen=True)
 class DSTableCell:
     """Célula de faixa (header_row/footer_row) com estilo próprio; sem `style`, vale o da coluna."""

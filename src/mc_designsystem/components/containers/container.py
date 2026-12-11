@@ -1,20 +1,13 @@
 from PyQt6.QtCore import QRectF, Qt
-from PyQt6.QtGui import QColor, QPainterPath, QRegion, QResizeEvent
+from PyQt6.QtGui import QPainterPath, QRegion, QResizeEvent
 from PyQt6.QtWidgets import QFrame
 
-from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, Shadows
+from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, Shadows, qss_color
 
 from .style import DSContainerStyle
 
 _DEFAULT_PADDING = LAYOUT.space16
 _OBJECT_NAME     = "DSContainer"
-
-
-def _css_color(color: QColor) -> str:
-    # name() descarta o alpha: um fundo transparente viraria preto.
-    if color.alpha() == 0:
-        return "transparent"
-    return color.name()
 
 
 class DSContainer(QFrame):
@@ -59,7 +52,7 @@ class DSContainer(QFrame):
         # cascateia borda e fundo para os filhos.
         self.setStyleSheet(
             f"#{_OBJECT_NAME} {{"
-            f"  background-color: {_css_color(background)};"
+            f"  background-color: {qss_color(background)};"
             f"  border: {border};"
             f"  border-radius: {LAYOUT.radius8}px;"
             "}"

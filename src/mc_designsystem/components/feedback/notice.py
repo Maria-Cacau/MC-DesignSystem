@@ -4,7 +4,7 @@ from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, TYPOGRAPHY,
                                                  DSStatusType, Icon, IconSize,
-                                                 with_alpha)
+                                                 qss_color, with_alpha)
 
 from ..icons._icon_label import IconLabel
 
@@ -121,15 +121,11 @@ class DSNotice(QFrame):
 
         self.setStyleSheet(
             f"#{_OBJECT_NAME} {{"
-            f"  background-color: {_rgba(background)};"
-            f"  border: 1px solid {_rgba(border)};"
+            f"  background-color: {qss_color(background)};"
+            f"  border: 1px solid {qss_color(border)};"
             f"  border-radius: {LAYOUT.radius8}px;"
             "}"
             f"#DSNoticeText {{ color: {text.name()}; background: transparent; border: none; }}"
         )
         if self._icon_label is not None:
             self._icon_label.set_color(text)
-
-
-def _rgba(color: QColor) -> str:
-    return f"rgba({color.red()}, {color.green()}, {color.blue()}, {color.alpha()})"

@@ -14,5 +14,5 @@ from .selectors import (DSSegmented, DSSegmentedStyle, DSSelectorBase,
                         DSSelectorOption, DSTabs, DSTabsStyle)
 from .status_bar import DSStatusBar
 from .tables import (DSCellKind, DSTable, DSTableCell, DSTableColumn,
-                     DSTableHeight, DSTableRow)
+                     DSTableRow)
 from .types import DSSizeMode

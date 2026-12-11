@@ -14,8 +14,14 @@ from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSStatusType,
 
 from ..badges import DSBadge, DSBadgeStyle
 from ..containers import DSContainer, DSContainerStyle
-from .types import (DSCellKind, DSTableCell, DSTableColumn, DSTableHeight,
-                    DSTableRow)
+from ..types import DSSizeMode
+from .types import DSCellKind, DSTableCell, DSTableColumn, DSTableRow
+
+
+def _check_mode(mode: DSSizeMode) -> None:
+    if mode is DSSizeMode.FILL:
+        raise ValueError("DSTable does not support DSSizeMode.FILL; use FIT or FIXED")
+
 
 _VIEW_NAME   = "DSTableView"
 _HEADER_NAME = "DSTableHeader"
@@ -339,7 +345,7 @@ class DSTable(DSContainer):
         super().__init__(DSContainerStyle.PLAIN, shadow=True, parent=parent)
         self._columns      = [replace(column) for column in columns]
         self._show_header  = True
-        self._height_mode  = DSTableHeight.FIT
+        self._height_mode  = DSSizeMode.FIT
         self._fixed_height = _DEFAULT_FIXED_HEIGHT
         self._content_widths = [0] * len(columns)
 
@@ -460,11 +466,12 @@ class DSTable(DSContainer):
         self._footer_slot.set_widget(widget)
 
     @property
-    def height_mode(self) -> DSTableHeight:
+    def height_mode(self) -> DSSizeMode:
         return self._height_mode
 
     @height_mode.setter
-    def height_mode(self, mode: DSTableHeight) -> None:
+    def height_mode(self, mode: DSSizeMode) -> None:
+        _check_mode(mode)
         self._height_mode = mode
         self._apply_height()
 
@@ -507,13 +514,13 @@ class DSTable(DSContainer):
             self._view.viewport().update()
 
     def _apply_height(self) -> None:
-        policy = (Qt.ScrollBarPolicy.ScrollBarAlwaysOff if self._height_mode is DSTableHeight.FIT
+        policy = (Qt.ScrollBarPolicy.ScrollBarAlwaysOff if self._height_mode is DSSizeMode.FIT
                   else Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self._view.setVerticalScrollBarPolicy(policy)
         self._apply_widths()
 
     def _fit_view_height(self) -> None:
-        if self._height_mode is DSTableHeight.FIT:
+        if self._height_mode is DSSizeMode.FIT:
             header = _header_height() if self._show_header else 0
             vertical = self._view.verticalHeader()
             self._view.setFixedHeight(header + sum(vertical.sectionSize(r) for r in range(self._model.rowCount())))
