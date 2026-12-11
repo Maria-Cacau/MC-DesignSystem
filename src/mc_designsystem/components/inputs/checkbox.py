@@ -22,6 +22,7 @@ class DSCheckbox(DSPaletteable, DSSelectable, QWidget):
     def __init__(self, options: Sequence[DSOption], palette: DSPalette | None = None, parent=None) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
+        self._init_selectable((), True, True)
         self._label_clickable = True
         self._boxes: dict[Hashable, _DSCheckboxItem] = {}
         self._layout = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)

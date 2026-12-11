@@ -33,8 +33,7 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
     ) -> None:
         self._setup_palette(palette)
         self._font = TYPOGRAPHY.label.to_qfont()
-        self._ds_multiple = multiple
-        self._ds_allow_empty = allow_empty
+        self._init_selectable(options, multiple, allow_empty)
         super().__init__(options, None, animated, animation_ms, parent)
         initial = self._initial_selection(selected)
         if initial:
@@ -144,14 +143,6 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, option.text)
 
     # ── Interno ──────────────────────────────────────────────────────────────
-
-    @property
-    def _options(self) -> list[DSOption]:
-        return self._ds_options
-
-    @_options.setter
-    def _options(self, options: Sequence[DSOption]) -> None:
-        self._ds_options = list(options)
 
     def _initial_index(self, current: Hashable | None) -> int:
         return -1

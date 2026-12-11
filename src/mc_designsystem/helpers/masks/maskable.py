@@ -5,6 +5,13 @@ from .types import DSInputMask
 
 
 class DSMaskable:
+    """Mixin de campos com máscara: o host chama `_init_maskable` no `__init__`."""
+
+    def _init_maskable(self) -> None:
+        self._mask_handler: DSMaskHandler | None = None
+        self._saved_validator = None
+        self._saved_placeholder = ""
+        self._placeholder_from_mask = False
 
     def _mask_target(self) -> QLineEdit:
         raise NotImplementedError
@@ -16,7 +23,7 @@ class DSMaskable:
 
     @property
     def mask_handler(self) -> DSMaskHandler | None:
-        return getattr(self, "_ds_mask_handler", None)
+        return self._mask_handler
 
     @property
     def raw_text(self) -> str:
@@ -38,24 +45,24 @@ class DSMaskable:
         if handler is not None:
             handler.detach()
             handler.deleteLater()
-            self._ds_mask_handler = None
-            edit.setValidator(self._ds_saved_validator)
-            if getattr(self, "_ds_placeholder_from_mask", False):
-                edit.setPlaceholderText(self._ds_saved_placeholder)
-            self._ds_placeholder_from_mask = False
+            self._mask_handler = None
+            edit.setValidator(self._saved_validator)
+            if self._placeholder_from_mask:
+                edit.setPlaceholderText(self._saved_placeholder)
+            self._placeholder_from_mask = False
         if mask is None:
             return
-        self._ds_saved_validator = edit.validator()
+        self._saved_validator = edit.validator()
         edit.setValidator(None)
-        self._ds_saved_placeholder = edit.placeholderText()
-        self._ds_mask_handler = DSMaskHandler(mask, edit)
-        if not self._ds_saved_placeholder:
-            edit.setPlaceholderText(self._ds_mask_handler.placeholder)
-            self._ds_placeholder_from_mask = True
+        self._saved_placeholder = edit.placeholderText()
+        self._mask_handler = DSMaskHandler(mask, edit)
+        if not self._saved_placeholder:
+            edit.setPlaceholderText(self._mask_handler.placeholder)
+            self._placeholder_from_mask = True
 
     def _format_through_mask(self, text: str) -> str:
         handler = self.mask_handler
         return handler.format(text) if handler else text
 
     def _release_mask_placeholder(self) -> None:
-        self._ds_placeholder_from_mask = False
+        self._placeholder_from_mask = False

@@ -111,7 +111,7 @@ class DSBadge(DSPaletteable, QFrame):
 
     def _refresh_palette(self) -> None:
         if not self._custom_palette:
-            self._ds_palette = self._derived_palette()
+            self._palette = self._derived_palette()
         self._apply_palette()
 
     def _apply_palette(self) -> None:

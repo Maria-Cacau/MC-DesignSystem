@@ -40,6 +40,7 @@ class DSEmptyState(DSImageable, DSContainer):
         super().__init__(
             _style_for(bordered), shadow=False, bordered=bordered, palette=palette, parent=parent
         )
+        self._init_imageable(image)
         self._icon_label = DSImageLabel(
             image or DSImage.from_icon(DSIcon.MONITOR), DSIconSize.LG, self.palette.text_subtle
         )
@@ -58,7 +59,7 @@ class DSEmptyState(DSImageable, DSContainer):
         layout.addSpacing(_MESSAGE_GAP)
         layout.addWidget(self._message_label)
 
-        self.set_image(image)
+        self._apply_image()
 
     # ── API pública ──────────────────────────────────────────────────────────
 
