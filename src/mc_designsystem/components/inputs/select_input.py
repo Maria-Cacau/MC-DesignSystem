@@ -4,8 +4,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QListView, QWidget
 
-from maria_cacau.design_system.v6.tokens import (COLORS, TYPOGRAPHY,
-                                                 qss_color)
+from maria_cacau.design_system.v6.tokens import COLORS, TYPOGRAPHY, qss_color
 
 from ._chevron import DROP_DOWN_W, paint_chevron
 from .base import DSInputBase
