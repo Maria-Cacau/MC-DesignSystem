@@ -5,9 +5,10 @@ from maria_cacau.design_system.v6.tokens import DSIcon, DSIconSize
 from ..icons._icon_label import DSIconLabel
 from ..icons._icon_paint import glyph, icon_font
 from .image import DSImage
+from .imageable import DSImageable
 
 
-class DSImageLabel(DSIconLabel):
+class DSImageLabel(DSImageable, DSIconLabel):
     """Mostra um DSImage: ícone como texto na fonte, qualquer outra imagem como pixmap. Tamanho e cor definidos no próprio ícone prevalecem sobre os padrões do componente."""
 
     _explicit_color: QColor | None = None
@@ -18,7 +19,8 @@ class DSImageLabel(DSIconLabel):
         self._default_color = color
         self.set_image(image)
 
-    def set_image(self, image: DSImage) -> None:
+    def _apply_image(self) -> None:
+        image = self.image
         size = image.icon_size or self._default_size
         self._explicit_color = image.icon_color
         self.setFixedSize(size, size)

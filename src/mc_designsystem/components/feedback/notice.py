@@ -9,6 +9,7 @@ from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, TYPOGRAPHY,
 
 from ..images._image_label import DSImageLabel
 from ..images.image import DSImage
+from ..images.imageable import DSImageable
 
 _PADDING_V    = LAYOUT.space8
 _PADDING_H    = LAYOUT.space14
@@ -18,7 +19,7 @@ _ACCENT_BG_ALPHA = 0.04
 _OBJECT_NAME  = "DSNotice"
 
 
-class DSNotice(QFrame):
+class DSNotice(DSImageable, QFrame):
     """Aviso inline com texto e ícone opcional.
 
     Cores, por precedência: `accent` > `status` > neutro. A imagem não tem padrão
@@ -50,8 +51,7 @@ class DSNotice(QFrame):
         self._layout.setSpacing(_GAP)
         self._layout.addWidget(self._text_label, 1)
 
-        self._image = image
-        self._sync_icon()
+        self.set_image(image)
         self._apply_colors()
 
     # ── API pública ──────────────────────────────────────────────────────────
@@ -59,10 +59,6 @@ class DSNotice(QFrame):
     @property
     def text(self) -> str:
         return self._text_label.text()
-
-    @property
-    def image(self) -> DSImage | None:
-        return self._image
 
     @property
     def status(self) -> DSStatusType | None:
@@ -75,11 +71,6 @@ class DSNotice(QFrame):
     def set_text(self, text: str) -> None:
         self._text_label.setText(text)
 
-    def set_image(self, image: DSImage | None) -> None:
-        """`None` remove a imagem."""
-        self._image = image
-        self._sync_icon()
-
     def set_status(self, status: DSStatusType | None) -> None:
         self._status = status
         self._apply_colors()
@@ -90,17 +81,17 @@ class DSNotice(QFrame):
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
-    def _sync_icon(self) -> None:
-        if self._image is None:
+    def _apply_image(self) -> None:
+        if self.image is None:
             if self._icon_label is not None:
                 self._icon_label.deleteLater()
                 self._icon_label = None
             return
         if self._icon_label is None:
-            self._icon_label = DSImageLabel(self._image, DSIconSize.MD, self._text_color())
+            self._icon_label = DSImageLabel(self.image, DSIconSize.MD, self._text_color())
             self._layout.insertWidget(0, self._icon_label)
         else:
-            self._icon_label.set_image(self._image)
+            self._icon_label.set_image(self.image)
 
     def _text_color(self) -> QColor:
         if self._accent is not None:

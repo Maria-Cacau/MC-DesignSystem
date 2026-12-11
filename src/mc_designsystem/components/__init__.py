@@ -5,7 +5,7 @@ from .containers import DSContainer, DSContainerStyle
 from .feedback import DSEmptyState, DSNotice
 from .headers import DSSectionHeader
 from .icons import DSIconLabel
-from .images import DSImage, DSImageAsset
+from .images import DSImage, DSImageable, DSImageAsset
 from .indicators import DSDot
 from .inputs import (DSAreaInput, DSCheckbox, DSCheckboxOption,
                      DSCheckboxStyle, DSDateInput, DSInputBase, DSInputGroup,

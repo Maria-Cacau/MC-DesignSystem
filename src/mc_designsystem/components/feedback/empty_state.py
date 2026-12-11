@@ -8,6 +8,7 @@ from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, TYPOGRAPHY,
 from ..containers import DSContainer, DSContainerStyle
 from ..images._image_label import DSImageLabel
 from ..images.image import DSImage
+from ..images.imageable import DSImageable
 
 _PADDING_V    = 2 * LAYOUT.space20
 _PADDING_H    = LAYOUT.space20
@@ -19,7 +20,7 @@ _TITLE_FONT = TYPOGRAPHY.subtitle
 _CENTER = Qt.AlignmentFlag.AlignHCenter
 
 
-class DSEmptyState(DSContainer):
+class DSEmptyState(DSImageable, DSContainer):
     """Estado vazio centralizado: ícone, título e mensagem opcionais.
 
     Por padrão não tem borda nem fundo, como nas telas reais; `bordered=True`
@@ -37,9 +38,7 @@ class DSEmptyState(DSContainer):
         super().__init__(
             _style_for(bordered), shadow=False, bordered=bordered, parent=parent
         )
-        self._image = image
         self._icon_label = DSImageLabel(image or DSImage.from_icon(DSIcon.MONITOR), DSIconSize.LG, COLORS.fg_subtle)
-        self._icon_label.setVisible(image is not None)
 
         self._title_label   = self._build_label(title, _TITLE_FONT.to_qfont(), "DSEmptyStateTitle", COLORS.fg_muted)
         self._message_label = self._build_label(message or "", TYPOGRAPHY.caption.to_qfont(), "DSEmptyStateMessage", COLORS.fg_subtle)
@@ -54,13 +53,9 @@ class DSEmptyState(DSContainer):
         layout.addSpacing(_MESSAGE_GAP)
         layout.addWidget(self._message_label)
 
-        self._sync_icon_gap()
+        self.set_image(image)
 
     # ── API pública ──────────────────────────────────────────────────────────
-
-    @property
-    def image(self) -> DSImage | None:
-        return self._image
 
     def set_title(self, title: str) -> None:
         self._title_label.setText(title)
@@ -70,19 +65,18 @@ class DSEmptyState(DSContainer):
         self._message_label.setText(message or "")
         self._message_label.setVisible(message is not None)
 
-    def set_image(self, image: DSImage | None) -> None:
-        """`None` remove a imagem."""
-        self._image = image
-        if image is not None:
-            self._icon_label.set_image(image)
-        self._icon_label.setVisible(image is not None)
-        self._sync_icon_gap()
-
     def set_bordered(self, bordered: bool) -> None:
         self._style = _style_for(bordered)
         super().set_bordered(bordered)
 
     # ── Interno ──────────────────────────────────────────────────────────────
+
+    def _apply_image(self) -> None:
+        image = self.image
+        if image is not None:
+            self._icon_label.set_image(image)
+        self._icon_label.setVisible(image is not None)
+        self._sync_icon_gap()
 
     def _build_label(self, text: str, font: QFont, name: str, color) -> QLabel:
         label = QLabel(text)
@@ -98,7 +92,7 @@ class DSEmptyState(DSContainer):
         # O espaço fixo entre ícone e título só existe com ícone visível.
         layout = self.layout()
         item = layout.itemAt(1)
-        item.spacerItem().changeSize(0, _ICON_GAP if self._image is not None else 0)
+        item.spacerItem().changeSize(0, _ICON_GAP if self.image is not None else 0)
         layout.invalidate()
 
 
