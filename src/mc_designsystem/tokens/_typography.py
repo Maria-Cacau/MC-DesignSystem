@@ -42,8 +42,6 @@ class DSTypographyTokens:
     nav_item       = DSTypographyToken(DSFontFamily.SANS, 11, QFont.Weight.Normal)
     nav_group      = DSTypographyToken(DSFontFamily.SANS, 9,  QFont.Weight.Bold)
     avatar_initials  = DSTypographyToken(DSFontFamily.SANS, 14, QFont.Weight.ExtraBold)
-    profile_title    = DSTypographyToken(DSFontFamily.SANS, 13, QFont.Weight.Bold)
-    profile_subtitle = DSTypographyToken(DSFontFamily.SANS, 10, QFont.Weight.Normal)
 
     # ── Mono — Cascadia Code ─────────────────────────────────────────────────
     mono_lg     = DSTypographyToken(DSFontFamily.MONO, 13, QFont.Weight.DemiBold)

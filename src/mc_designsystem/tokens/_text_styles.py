@@ -46,8 +46,7 @@ _TEXT_STYLES: dict[str, DSTextStyle] = {
     "nav_item":       DSTextStyle(TYPOGRAPHY.nav_item,       DSPaletteRole.TEXT),
     "nav_group":      DSTextStyle(TYPOGRAPHY.nav_group,      DSPaletteRole.TEXT_SUBTLE, uppercase=True),
     "avatar_initials":  DSTextStyle(TYPOGRAPHY.avatar_initials,  DSPaletteRole.ON_ACCENT,   -0.02),
-    "profile_title":    DSTextStyle(TYPOGRAPHY.profile_title,    DSPaletteRole.TEXT),
-    "profile_subtitle": DSTextStyle(TYPOGRAPHY.profile_subtitle, DSPaletteRole.TEXT_SUBTLE, 0.05, uppercase=True),
+    "overline_sm_subtle": DSTextStyle(TYPOGRAPHY.overline_sm, DSPaletteRole.TEXT_SUBTLE, uppercase=True),
 
     # ── Mono ──────────────────────────────────────────────────────────────
     "mono_lg":     DSTextStyle(TYPOGRAPHY.mono_lg,     DSPaletteRole.TEXT),
@@ -78,8 +77,7 @@ class DSLabelStyle(Enum):
     nav_item       = "nav_item"
     nav_group      = "nav_group"
     avatar_initials  = "avatar_initials"
-    profile_title    = "profile_title"
-    profile_subtitle = "profile_subtitle"
+    overline_sm_subtle = "overline_sm_subtle"
 
     mono_lg     = "mono_lg"
     mono_bold   = "mono_bold"

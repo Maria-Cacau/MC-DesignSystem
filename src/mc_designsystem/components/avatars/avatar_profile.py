@@ -35,8 +35,8 @@ class DSAvatarProfile(DSPaletteable, DSImageable, QWidget):
         self._subtitle = subtitle
 
         self._avatar = DSAvatar(initials=initials, name=title, image=image, palette=self.palette)
-        self._title_label = DSLabel(title, DSLabelStyle.profile_title, palette=self.palette)
-        self._subtitle_label = DSLabel(subtitle or "", DSLabelStyle.profile_subtitle, palette=self.palette)
+        self._title_label = DSLabel(title, DSLabelStyle.body_strong, palette=self.palette)
+        self._subtitle_label = DSLabel(subtitle or "", DSLabelStyle.overline_sm_subtle, palette=self.palette)
         self._subtitle_label.setVisible(subtitle is not None)
 
         texts = QVBoxLayout()
