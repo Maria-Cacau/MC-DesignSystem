@@ -179,13 +179,15 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
 
         border_css = f"1px solid {qss_color(border)}" if border else "none"
         rules = [
-            "QPushButton {"
-            f"  background-color: {qss_color(bg)};"
-            f"  color: {qss_color(text)};"
-            f"  border-radius: {LAYOUT.radius4}px;"
-            f"  border: {border_css};"
-            f"  padding: 0 {LAYOUT.space14}px;"
-            "}",
+            (
+                "QPushButton {"
+                f"  background-color: {qss_color(bg)};"
+                f"  color: {qss_color(text)};"
+                f"  border-radius: {LAYOUT.radius4}px;"
+                f"  border: {border_css};"
+                f"  padding: 0 {LAYOUT.space14}px;"
+                "}"
+            ),
             f"QPushButton:hover {{ background-color: {qss_color(bg_hover)}; }}",
         ]
         self.setStyleSheet(" ".join(rules))

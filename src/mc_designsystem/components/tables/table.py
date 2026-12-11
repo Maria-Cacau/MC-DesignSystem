@@ -164,10 +164,10 @@ class _DSTableModel(QAbstractTableModel):
         # Linha vence a coluna na interseção.
         return self._highlights[row] or self._columns[column].highlight
 
-    def rowCount(self, parent=QModelIndex()) -> int:
+    def rowCount(self, parent=QModelIndex()) -> int:  # noqa: B008
         return 0 if parent.isValid() else len(self._rows)
 
-    def columnCount(self, parent=QModelIndex()) -> int:
+    def columnCount(self, parent=QModelIndex()) -> int:  # noqa: B008
         return 0 if parent.isValid() else len(self._columns)
 
     def headerData(

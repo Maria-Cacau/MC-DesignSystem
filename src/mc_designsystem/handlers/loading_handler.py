@@ -4,7 +4,7 @@ from PyQt6.QtCore import QTimer
 class DSLoadingHandler:
     """Mixin que adiciona comportamento de loading animado a qualquer componente QObject."""
 
-    _SPINNER_FRAMES = ["⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏"]
+    _SPINNER_FRAMES = ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏")
 
     def _setup_loading(self) -> None:
         """Deve ser chamado no __init__ do componente, após o super().__init__()."""

@@ -40,3 +40,4 @@ known_first_party = ["mc_designsystem"]
 
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
+"src/mc_designsystem/tokens/_palette.py" = ["RUF009"]

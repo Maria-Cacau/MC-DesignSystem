@@ -1,10 +1,8 @@
-from dataclasses import replace
-
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt
-from PyQt6.QtGui import QColor, QFontMetrics, QPainter, QPaintEvent, QPen
-from PyQt6.QtWidgets import QCheckBox, QSizePolicy, QStyleOptionButton
+from PyQt6.QtGui import QFontMetrics, QPainter, QPaintEvent, QPen
+from PyQt6.QtWidgets import QCheckBox, QSizePolicy
 
-from mc_designsystem.tokens import LAYOUT, TYPOGRAPHY, DSIcon, DSPalette, with_alpha
+from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSPalette
 
 from ..icons._icon_paint import paint_icon
 from ..palette import DSPaletteable

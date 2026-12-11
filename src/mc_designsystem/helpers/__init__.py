@@ -5,11 +5,11 @@ from .validators import DSInputValidator
 
 __all__ = [
     "DSInputMask",
-    "DSMaskable",
-    "DSMaskHandler",
     "DSInputValidator",
-    "DSSelectable",
+    "DSMaskHandler",
+    "DSMaskable",
     "DSScrollBar",
+    "DSSelectable",
     "ds_scrollbar_setup",
     "ds_scrollbar_style",
 ]

@@ -1,10 +1,10 @@
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from enum import Enum
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 
-from mc_designsystem.tokens import DSLabelStyle, DSPalette, DSStatusType
+from mc_designsystem.tokens import DSLabelStyle, DSStatusType
 
 
 class DSCellKind(Enum):

@@ -117,9 +117,7 @@ class DSTabs(DSPaletteable, DSSelectorBase):
     ) -> None:
         if not option.enabled:
             color = self.palette.text_disabled
-        elif selected:
-            color = self.palette.text
-        elif hovered:
+        elif selected or hovered:
             color = self.palette.text
         else:
             color = self.palette.text_muted
