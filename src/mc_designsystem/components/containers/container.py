@@ -2,7 +2,8 @@ from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QPainterPath, QRegion, QResizeEvent
 from PyQt6.QtWidgets import QFrame
 
-from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, Shadows, qss_color
+from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, Shadows,
+                                                 qss_color)
 
 from .style import DSContainerStyle
 
