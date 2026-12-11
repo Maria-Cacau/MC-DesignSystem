@@ -5,10 +5,10 @@ from PyQt6.QtGui import QColor, QFontMetrics, QPainter, QPaintEvent, QPen
 from PyQt6.QtWidgets import QCheckBox, QSizePolicy, QStyleOptionButton
 
 from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY, DSIcon,
-                                                 with_alpha)
+                                                 DSPalette, with_alpha)
 
 from ..icons._icon_paint import paint_icon
-from .checkbox_style import DSCheckboxStyle
+from ..palette import DSPaletteable
 
 _BOX_SIZE      = 14
 _BOX_RADIUS    = 3.5
@@ -19,12 +19,14 @@ _CHECK_SIZE    = 14
 _DISABLED_ALPHA = 0.6
 
 
-class _DSCheckboxItem(QCheckBox):
+class _DSCheckboxItem(DSPaletteable, QCheckBox):
     """Caixa de seleção com o visual do DS. Item interno do `DSCheckbox`."""
 
-    def __init__(self, text: str = "", checked: bool = False, parent=None) -> None:
+    def __init__(
+        self, text: str = "", checked: bool = False, palette: DSPalette | None = None, parent=None
+    ) -> None:
         super().__init__(text, parent)
-        self._style = DSCheckboxStyle()
+        self._setup_palette(palette)
         self._label_clickable = True
         self.setChecked(checked)
         self.setFont(TYPOGRAPHY.caption.to_qfont())
@@ -33,12 +35,7 @@ class _DSCheckboxItem(QCheckBox):
 
     # ── API pública ──────────────────────────────────────────────────────────
 
-    @property
-    def style(self) -> DSCheckboxStyle:
-        return self._style
-
-    def set_style(self, style: DSCheckboxStyle) -> None:
-        self._style = style
+    def _apply_palette(self) -> None:
         self.update()
 
     def set_label_clickable(self, clickable: bool) -> None:
@@ -94,26 +91,26 @@ class _DSCheckboxItem(QCheckBox):
 
     def _paint_ring(self, painter: QPainter, box: QRectF) -> None:
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(self._style.focus_ring)
+        painter.setBrush(self.palette.focus_ring)
         outer = box.adjusted(-_RING_WIDTH, -_RING_WIDTH, _RING_WIDTH, _RING_WIDTH)
         painter.drawRoundedRect(outer, _BOX_RADIUS + _RING_WIDTH, _BOX_RADIUS + _RING_WIDTH)
 
     def _paint_box(self, painter: QPainter, box: QRectF, hovered: bool) -> None:
         if self.isChecked():
-            fill, border = self._style.checked_background, self._style.checked_background
+            fill, border = self.palette.fill, self.palette.fill
         else:
-            fill = self._style.box_background
-            border = self._style.box_border_hover if hovered else self._style.box_border
+            fill = self.palette.surface
+            border = self.palette.border_strong if hovered else self.palette.border
         half = _BOX_BORDER / 2
         painter.setPen(QPen(border, _BOX_BORDER))
         painter.setBrush(fill)
         painter.drawRoundedRect(box.adjusted(half, half, -half, -half), _BOX_RADIUS, _BOX_RADIUS)
 
     def _paint_mark(self, painter: QPainter, box: QRectF) -> None:
-        paint_icon(painter, box, DSIcon.CHECK, _CHECK_SIZE, self._style.check_mark)
+        paint_icon(painter, box, DSIcon.CHECK, _CHECK_SIZE, self.palette.on_fill)
 
     def _paint_label(self, painter: QPainter, box: QRectF) -> None:
-        color = self._style.label if self.isEnabled() else self._style.label_disabled
+        color = self.palette.text_muted if self.isEnabled() else self.palette.text_disabled
         painter.setPen(color)
         painter.setFont(self.font())
         text_rect = QRectF(box.right() + _LABEL_GAP, 0, self.width() - box.right() - _LABEL_GAP, self.height())

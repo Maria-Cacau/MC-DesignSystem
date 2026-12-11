@@ -1,16 +1,18 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
-from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, DSLabelStyle
+from maria_cacau.design_system.v6.tokens import (LAYOUT, DSLabelStyle,
+                                                 DSPalette, qss_color)
 
 from ..label import DSLabel
+from ..palette import DSPaletteable
 
 _OBJECT_NAME    = "DSSectionHeader"
 _PADDING_BOTTOM = LAYOUT.space8
 _ACTIONS_GAP    = LAYOUT.space8
 
 
-class DSSectionHeader(QWidget):
+class DSSectionHeader(DSPaletteable, QWidget):
     """Cabeçalho de seção: título em overline à esquerda e ações à direita, com linha na base.
 
     `title` pode ser alterado depois de criado. As ações entram por `add_action`,
@@ -18,18 +20,15 @@ class DSSectionHeader(QWidget):
     do cabeçalho é espaçamento do layout de quem consome.
     """
 
-    def __init__(self, title: str, parent=None) -> None:
+    def __init__(self, title: str, palette: DSPalette | None = None, parent=None) -> None:
         super().__init__(parent)
+        self._setup_palette(palette)
         self.setObjectName(_OBJECT_NAME)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        # Seletor por objectName: um seletor de tipo cascateia a borda para os
-        # filhos (QLabel herda de QFrame).
-        self.setStyleSheet(
-            f"#{_OBJECT_NAME} {{ border-bottom: 1px solid {COLORS.border_subtle.name()}; }}"
-        )
+        self._apply_border()
 
         self._title       = title
-        self._title_label = DSLabel(title, DSLabelStyle.overline)
+        self._title_label = DSLabel(title, DSLabelStyle.overline, palette=self.palette)
         self._actions     = QHBoxLayout()
         self._actions.setContentsMargins(0, 0, 0, 0)
         self._actions.setSpacing(_ACTIONS_GAP)
@@ -51,6 +50,17 @@ class DSSectionHeader(QWidget):
     def title(self, title: str) -> None:
         self._title = title
         self._title_label.setText(title)
+
+    def _apply_palette(self) -> None:
+        self._apply_border()
+        self._title_label.set_palette(self.palette)
+
+    def _apply_border(self) -> None:
+        # Seletor por objectName: um seletor de tipo cascateia a borda para os
+        # filhos (QLabel herda de QFrame).
+        self.setStyleSheet(
+            f"#{_OBJECT_NAME} {{ border-bottom: 1px solid {qss_color(self.palette.border_subtle)}; }}"
+        )
 
     def add_action(self, widget: QWidget) -> None:
         """Acrescenta um widget (tipicamente um `DSButton`) à direita das ações existentes."""

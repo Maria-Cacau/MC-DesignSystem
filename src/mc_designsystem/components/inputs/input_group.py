@@ -4,7 +4,7 @@ from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QHBoxLayout, QLineEdit,
                              QPlainTextEdit, QSizePolicy, QVBoxLayout, QWidget)
 
-from maria_cacau.design_system.v6.tokens import LAYOUT
+from maria_cacau.design_system.v6.tokens import LAYOUT, DSPalette
 
 from ..buttons import DSButton, DSButtonWidth
 from ..containers import DSContainer
@@ -26,9 +26,10 @@ class DSInputGroup(DSContainer):
         inputs: Sequence[DSInputBase],
         actions: Sequence[DSButton],
         trailing: Sequence[DSButton] = (),
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
-        super().__init__(parent=parent)
+        super().__init__(palette=palette, parent=parent)
         self._inputs = list(inputs)
         self._actions = tuple(actions)
         self._trailing = tuple(trailing)

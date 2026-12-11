@@ -1,15 +1,18 @@
+from dataclasses import replace
+
 from PyQt6.QtCore import QEvent, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QSizePolicy
 
-from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, TYPOGRAPHY,
-                                                 DSIconSize, DSLabelStyle,
-                                                 with_alpha)
+from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
+                                                 DSIconSize, DSPalette,
+                                                 qss_color, with_alpha)
 
-from ..badges import DSBadge, DSBadgeSize, DSBadgeStyle
+from ..badges import DSBadge, DSBadgeSize
 from ..images._image_label import DSImageLabel
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
+from ..palette import DSPaletteable
 
 _OBJECT_NAME = "DSNavItem"
 _TEXT_NAME   = "DSNavItemText"
@@ -27,7 +30,7 @@ _BAR_HEIGHT = 14
 _BAR_RADIUS = 2
 
 
-class _DSNavItemButton(DSImageable, QAbstractButton):
+class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
     """Botão de item da sidebar (privado do pacote; a API pública é `DSNavItem` + `DSSidebar`): ícone, texto e tag opcional.
 
     É um botão checkable: `setChecked(True)` marca o item ativo, e vários itens
@@ -41,9 +44,11 @@ class _DSNavItemButton(DSImageable, QAbstractButton):
         image: DSImage | None = None,
         tag: str | None = None,
         tag_color: QColor | None = None,
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
+        self._setup_palette(palette or DSPalette.dark_brand())
         self.setObjectName(_OBJECT_NAME)
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -57,7 +62,7 @@ class _DSNavItemButton(DSImageable, QAbstractButton):
         self._text_label = QLabel(text)
         self._text_label.setObjectName(_TEXT_NAME)
         self._text_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        self._tag_badge = DSBadge(DSBadgeStyle(COLORS.bg_brand, COLORS.bg_accent, dot=False), DSBadgeSize.SM)
+        self._tag_badge = DSBadge("", dot=False, size=DSBadgeSize.SM, palette=self.palette)
         self._tag_badge.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         self._tag_badge.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
 
@@ -87,6 +92,9 @@ class _DSNavItemButton(DSImageable, QAbstractButton):
     @property
     def tag_color(self) -> QColor | None:
         return self._tag_color
+
+    def _apply_palette(self) -> None:
+        self._apply_state()
 
     def set_tag(self, text: str | None, color: QColor | None = None) -> None:
         """Pílula à direita. `color` é o fundo; `None` usa o acento (ou o cinza, se desabilitado).
@@ -127,9 +135,9 @@ class _DSNavItemButton(DSImageable, QAbstractButton):
         overlay = None
         if self.isEnabled():
             if self.isChecked():
-                overlay = with_alpha(COLORS.fg_inverse, _ACTIVE_ALPHA)
+                overlay = with_alpha(self.palette.fill, _ACTIVE_ALPHA)
             elif self._hovered:
-                overlay = with_alpha(COLORS.fg_inverse, _HOVER_ALPHA)
+                overlay = with_alpha(self.palette.fill, _HOVER_ALPHA)
         if overlay is not None:
             painter.setPen(Qt.PenStyle.NoPen)
             painter.setBrush(overlay)
@@ -142,15 +150,13 @@ class _DSNavItemButton(DSImageable, QAbstractButton):
                 QRectF(-_BAR_RADIUS, top, _BAR_WIDTH + _BAR_RADIUS, _BAR_HEIGHT),
                 _BAR_RADIUS, _BAR_RADIUS,
             )
-            painter.setBrush(COLORS.bg_accent)
+            painter.setBrush(self.palette.accent)
             painter.drawPath(bar)
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
     def _foreground(self) -> QColor:
-        if not self.isEnabled():
-            return COLORS.fg_on_brand_muted
-        return DSLabelStyle.nav_item.text_style.color
+        return self.palette.text if self.isEnabled() else self.palette.text_disabled
 
     def _apply_image(self) -> None:
         self._sync_icon()
@@ -173,14 +179,15 @@ class _DSNavItemButton(DSImageable, QAbstractButton):
         self._tag_badge.setVisible(self._tag is not None)
         if self._tag is None:
             return
+        palette = self.palette
         if self._tag_color is not None:
-            background, foreground = self._tag_color, COLORS.bg_brand
+            tint, on_tint = self._tag_color, palette.on_tint
         elif self.isEnabled():
-            background, foreground = COLORS.bg_accent, COLORS.bg_brand
+            tint, on_tint = palette.tint, palette.on_tint
         else:
-            background = with_alpha(COLORS.fg_inverse, _TAG_GRAY_ALPHA)
-            foreground = COLORS.fg_on_brand_muted
-        self._tag_badge.apply(DSBadgeStyle(foreground, background, self._tag, dot=False))
+            tint, on_tint = with_alpha(palette.fill, _TAG_GRAY_ALPHA), palette.text_disabled
+        self._tag_badge.set_palette(replace(palette, tint=tint, on_tint=on_tint))
+        self._tag_badge.set_text(self._tag)
 
     def _apply_state(self) -> None:
         color = self._foreground()
@@ -189,7 +196,7 @@ class _DSNavItemButton(DSImageable, QAbstractButton):
             font.setWeight(QFont.Weight.DemiBold)
         self._text_label.setFont(font)
         self._text_label.setStyleSheet(
-            f"#{_TEXT_NAME} {{ color: {color.name()}; background: transparent; border: none; }}"
+            f"#{_TEXT_NAME} {{ color: {qss_color(color)}; background: transparent; border: none; }}"
         )
         if self._icon_label is not None:
             self._icon_label.set_color(color)

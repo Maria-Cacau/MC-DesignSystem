@@ -1,17 +1,18 @@
 from PyQt6.QtCore import QRectF, Qt
-from PyQt6.QtGui import QPainterPath, QRegion, QResizeEvent
+from PyQt6.QtGui import QColor, QPainterPath, QRegion, QResizeEvent
 from PyQt6.QtWidgets import QFrame
 
-from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSShadows,
+from maria_cacau.design_system.v6.tokens import (LAYOUT, DSPalette, DSShadows,
                                                  qss_color)
 
+from ..palette import DSPaletteable
 from .style import DSContainerStyle
 
 _DEFAULT_PADDING = LAYOUT.space16
 _OBJECT_NAME     = "DSContainer"
 
 
-class DSContainer(QFrame):
+class DSContainer(DSPaletteable, QFrame):
 
     def __init__(
         self,
@@ -19,9 +20,11 @@ class DSContainer(QFrame):
         shadow: bool = True,
         padding: int = _DEFAULT_PADDING,
         bordered: bool = True,
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
+        self._setup_palette(palette)
         self._style = style
         self.padding = padding
         self._bordered = bordered
@@ -46,9 +49,21 @@ class DSContainer(QFrame):
 
     # ── Estilo ───────────────────────────────────────────────────────────────
 
+    def _apply_palette(self) -> None:
+        self._apply_style()
+
+    def _background(self) -> QColor:
+        match self._style:
+            case DSContainerStyle.PLAIN:
+                return self.palette.surface
+            case DSContainerStyle.SOFT:
+                return self.palette.surface_subtle
+            case DSContainerStyle.TRANSPARENT:
+                return QColor(Qt.GlobalColor.transparent)
+
     def _apply_style(self) -> None:
-        background = self._style.background
-        border = f"1px solid {COLORS.border_subtle.name()}" if self._bordered else "none"
+        background = self._background()
+        border = f"1px solid {qss_color(self.palette.border_subtle)}" if self._bordered else "none"
         # Seletor por objectName: QLabel herda de QFrame, então "QFrame { }"
         # cascateia borda e fundo para os filhos.
         self.setStyleSheet(

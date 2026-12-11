@@ -5,10 +5,10 @@ from PyQt6.QtGui import QFontMetricsF, QPainter, QPainterPath
 
 from maria_cacau.design_system.v6.components.types import DSOption
 from maria_cacau.design_system.v6.helpers.selection import DSSelectable
-from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY
+from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY, DSPalette
 
+from ..palette import DSPaletteable
 from .base import _DEFAULT_ANIMATION_MS, DSSelectorBase
-from .style import DSSegmentedStyle
 
 _HEIGHT    = 30
 _BORDER    = 1
@@ -16,7 +16,7 @@ _PADDING_H = 6
 _RADIUS    = LAYOUT.radius4
 
 
-class DSSegmented(DSSelectable, DSSelectorBase):
+class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
 
     selection_changed = pyqtSignal(tuple)
 
@@ -28,10 +28,10 @@ class DSSegmented(DSSelectable, DSSelectorBase):
         allow_empty: bool = True,
         animated: bool = True,
         animation_ms: int = _DEFAULT_ANIMATION_MS,
-        style: DSSegmentedStyle | None = None,
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
-        self._style = style or DSSegmentedStyle()
+        self._setup_palette(palette)
         self._font = TYPOGRAPHY.label.to_qfont()
         self._ds_multiple = multiple
         self._ds_allow_empty = allow_empty
@@ -40,12 +40,7 @@ class DSSegmented(DSSelectable, DSSelectorBase):
         if initial:
             self.set_selected(initial)
 
-    @property
-    def style(self) -> DSSegmentedStyle:
-        return self._style
-
-    def set_style(self, style: DSSegmentedStyle) -> None:
-        self._style = style
+    def _apply_palette(self) -> None:
         self.update()
 
     def set_multiple(self, multiple: bool) -> None:
@@ -104,9 +99,9 @@ class DSSegmented(DSSelectable, DSSelectorBase):
         outer.addRoundedRect(rect, _RADIUS, _RADIUS)
         painter.setClipPath(outer)
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(self._style.background)
+        painter.setBrush(self.palette.surface)
         painter.drawRect(rect)
-        painter.setBrush(self._style.border)
+        painter.setBrush(self.palette.border)
         for index in range(1, len(self._options)):
             painter.drawRect(QRectF(self._option_rect(index).left() - _BORDER, 0, _BORDER, rect.height()))
         inner = QPainterPath()
@@ -116,7 +111,7 @@ class DSSegmented(DSSelectable, DSSelectorBase):
 
     def _paint_indicator(self, painter: QPainter, rect: QRectF) -> None:
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(self._style.selected)
+        painter.setBrush(self.palette.fill)
         painter.drawRect(self._bled(rect))
 
     def _paint_option(
@@ -131,19 +126,19 @@ class DSSegmented(DSSelectable, DSSelectorBase):
         if self.multiple:
             filled = selected
             if filled:
-                painter.setBrush(self._style.selected)
+                painter.setBrush(self.palette.fill)
                 painter.drawRect(self._bled(rect))
         else:
             filled = self._indicator_rect.contains(rect.center())
         if hovered and not filled:
-            painter.setBrush(self._style.background_hover)
+            painter.setBrush(self.palette.surface_subtle)
             painter.drawRect(rect)
         if not option.enabled:
-            color = self._style.text_disabled
+            color = self.palette.text_disabled
         elif filled:
-            color = self._style.text_selected
+            color = self.palette.on_fill
         else:
-            color = self._style.text
+            color = self.palette.text_muted
         painter.setFont(self._font)
         painter.setPen(color)
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, option.text)

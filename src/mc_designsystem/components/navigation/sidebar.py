@@ -4,10 +4,12 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QButtonGroup, QFrame, QVBoxLayout, QWidget
 
-from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSLabelStyle,
-                                                 qss_color, with_alpha)
+from maria_cacau.design_system.v6.tokens import (LAYOUT, DSLabelStyle,
+                                                 DSPalette, qss_color,
+                                                 with_alpha)
 
 from ..label import DSLabel
+from ..palette import DSPaletteable
 from .nav_item import _DSNavItemButton
 from .types import DSNavGroup, DSNavItem
 
@@ -17,11 +19,12 @@ _WIDTH         = 220
 _DIVIDER_ALPHA = 0.08
 
 
-class DSSidebar(QFrame):
+class DSSidebar(DSPaletteable, QFrame):
     """Barra lateral de navegação: header opcional, grupos e itens de seleção exclusiva.
 
     Os itens empilham no topo; o espaço restante fica vazio. `item_selected`
     emite a chave do item (qualquer hashável) só em clique do usuário, nunca em `set_current`.
+    A paleta padrão é `DSPalette.dark_brand()`: superfície escura com texto claro.
     """
 
     item_selected = pyqtSignal(object)
@@ -31,15 +34,15 @@ class DSSidebar(QFrame):
         header: QWidget | None = None,
         groups: Sequence[DSNavGroup] = (),
         group_spacing: int = LAYOUT.space12,
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
+        self._setup_palette(palette or DSPalette.dark_brand())
         self.setObjectName(_OBJECT_NAME)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFixedWidth(_WIDTH)
-        self.setStyleSheet(
-            f"#{_OBJECT_NAME} {{ background-color: {COLORS.bg_brand.name()}; border: none; }}"
-        )
+        self._apply_background()
 
         self._buttons: dict[Hashable, _DSNavItemButton] = {}
         self._group_labels: list[DSLabel] = []
@@ -80,7 +83,7 @@ class DSSidebar(QFrame):
 
     def add_group(self, title: str | None, items: Sequence[DSNavItem]) -> None:
         if title is not None:
-            label = DSLabel(title, DSLabelStyle.nav_group)
+            label = DSLabel(title, DSLabelStyle.nav_group, palette=self.palette)
             self._apply_group_margins(label)
             self._group_labels.append(label)
             self._layout.addWidget(label)
@@ -96,6 +99,20 @@ class DSSidebar(QFrame):
     def set_item_enabled(self, key: Hashable, enabled: bool) -> None:
         self._buttons[key].setEnabled(enabled)
 
+    def _apply_palette(self) -> None:
+        self._apply_background()
+        for button in self._buttons.values():
+            button.set_palette(self.palette)
+        for label in self._group_labels:
+            label.set_palette(self.palette)
+        if self._divider is not None:
+            _style_divider(self._divider, self.palette)
+
+    def _apply_background(self) -> None:
+        self.setStyleSheet(
+            f"#{_OBJECT_NAME} {{ background-color: {qss_color(self.palette.surface)}; border: none; }}"
+        )
+
     def set_item_tag(self, key: Hashable, text: str | None, color: QColor | None = None) -> None:
         """`text=None` remove a tag; `color` é o fundo da pílula."""
         self._buttons[key].set_tag(text, color)
@@ -105,7 +122,7 @@ class DSSidebar(QFrame):
     def _add_item(self, item: DSNavItem) -> None:
         if item.key in self._buttons:
             raise ValueError(f"Chave duplicada na sidebar: {item.key!r}")
-        button = _DSNavItemButton(item.text, item.image, item.tag, item.tag_color)
+        button = _DSNavItemButton(item.text, item.image, item.tag, item.tag_color, self.palette)
         button.setEnabled(item.enabled)
         self._buttons[item.key] = button
         self._group.addButton(button)
@@ -126,15 +143,19 @@ class DSSidebar(QFrame):
         self._divider = None
         if header is None:
             return
-        self._divider = _make_divider()
+        self._divider = _make_divider(self.palette)
         self._layout.insertWidget(0, header)
         self._layout.insertWidget(1, self._divider)
 
 
-def _make_divider() -> QFrame:
+def _make_divider(palette: DSPalette) -> QFrame:
     divider = QFrame()
     divider.setObjectName("DSSidebarDivider")
     divider.setFixedHeight(1)
-    color = qss_color(with_alpha(COLORS.fg_inverse, _DIVIDER_ALPHA))
-    divider.setStyleSheet(f"#DSSidebarDivider {{ background-color: {color}; border: none; }}")
+    _style_divider(divider, palette)
     return divider
+
+
+def _style_divider(divider: QFrame, palette: DSPalette) -> None:
+    color = qss_color(with_alpha(palette.fill, _DIVIDER_ALPHA))
+    divider.setStyleSheet(f"#DSSidebarDivider {{ background-color: {color}; border: none; }}")

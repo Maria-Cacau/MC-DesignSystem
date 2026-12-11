@@ -1,16 +1,16 @@
 from dataclasses import dataclass
 from enum import Enum
 
-from PyQt6.QtGui import QColor
-
-from ._colors import COLORS
+from ._palette import DSPaletteRole
 from ._typography import TYPOGRAPHY, DSTypographyToken
 
 
 @dataclass(frozen=True)
 class DSTextStyle:
+    """Tipografia + papel de cor. `role` é o papel da `DSPalette` que dá a cor do texto."""
+
     token:          DSTypographyToken
-    color:          QColor
+    role:           DSPaletteRole
     letter_spacing: float = 0.0   # em (ex: 0.06 = 6%)
     uppercase:      bool  = False
 
@@ -20,29 +20,29 @@ class DSTextStyle:
 # Resolver o DSTextStyle à parte, por uma chave string única, evita isso.
 _TEXT_STYLES: dict[str, DSTextStyle] = {
     # ── Sans ──────────────────────────────────────────────────────────────
-    "title":          DSTextStyle(TYPOGRAPHY.title,          COLORS.fg_default,          -0.01),
-    "numeric":        DSTextStyle(TYPOGRAPHY.numeric,        COLORS.fg_default,          -0.02),
-    "body":           DSTextStyle(TYPOGRAPHY.body,           COLORS.fg_default),
-    "body_strong":    DSTextStyle(TYPOGRAPHY.body_strong,    COLORS.fg_default),
-    "body_muted":     DSTextStyle(TYPOGRAPHY.body_muted,     COLORS.fg_subtle),
-    "caption":        DSTextStyle(TYPOGRAPHY.caption,        COLORS.fg_muted),
-    "caption_medium": DSTextStyle(TYPOGRAPHY.caption_medium, COLORS.fg_muted),
-    "caption_strong": DSTextStyle(TYPOGRAPHY.caption_strong, COLORS.fg_default),
-    "caption_muted":  DSTextStyle(TYPOGRAPHY.caption_muted,  COLORS.fg_subtle),
-    "label":          DSTextStyle(TYPOGRAPHY.label,          COLORS.fg_muted,  0.01),
-    "overline":       DSTextStyle(TYPOGRAPHY.overline,       COLORS.fg_muted,  0.06, uppercase=True),
-    "overline_sm":    DSTextStyle(TYPOGRAPHY.overline_sm,    COLORS.fg_muted,  0.06, uppercase=True),
-    "nav_title":      DSTextStyle(TYPOGRAPHY.nav_title,      COLORS.fg_on_brand),
-    "nav_name":       DSTextStyle(TYPOGRAPHY.nav_name,       COLORS.fg_on_brand),
-    "nav_item":       DSTextStyle(TYPOGRAPHY.nav_item,       COLORS.fg_on_brand),
-    "nav_group":      DSTextStyle(TYPOGRAPHY.nav_group,      COLORS.fg_on_brand_muted, 0.07, uppercase=True),
+    "title":          DSTextStyle(TYPOGRAPHY.title,          DSPaletteRole.TEXT,          -0.01),
+    "numeric":        DSTextStyle(TYPOGRAPHY.numeric,        DSPaletteRole.TEXT,          -0.02),
+    "body":           DSTextStyle(TYPOGRAPHY.body,           DSPaletteRole.TEXT),
+    "body_strong":    DSTextStyle(TYPOGRAPHY.body_strong,    DSPaletteRole.TEXT),
+    "body_muted":     DSTextStyle(TYPOGRAPHY.body_muted,     DSPaletteRole.TEXT_SUBTLE),
+    "caption":        DSTextStyle(TYPOGRAPHY.caption,        DSPaletteRole.TEXT_MUTED),
+    "caption_medium": DSTextStyle(TYPOGRAPHY.caption_medium, DSPaletteRole.TEXT_MUTED),
+    "caption_strong": DSTextStyle(TYPOGRAPHY.caption_strong, DSPaletteRole.TEXT),
+    "caption_muted":  DSTextStyle(TYPOGRAPHY.caption_muted,  DSPaletteRole.TEXT_SUBTLE),
+    "label":          DSTextStyle(TYPOGRAPHY.label,          DSPaletteRole.TEXT_MUTED,  0.01),
+    "overline":       DSTextStyle(TYPOGRAPHY.overline,       DSPaletteRole.TEXT_MUTED,  0.06, uppercase=True),
+    "overline_sm":    DSTextStyle(TYPOGRAPHY.overline_sm,    DSPaletteRole.TEXT_MUTED,  0.06, uppercase=True),
+    "nav_title":      DSTextStyle(TYPOGRAPHY.nav_title,      DSPaletteRole.TEXT),
+    "nav_name":       DSTextStyle(TYPOGRAPHY.nav_name,       DSPaletteRole.TEXT),
+    "nav_item":       DSTextStyle(TYPOGRAPHY.nav_item,       DSPaletteRole.TEXT),
+    "nav_group":      DSTextStyle(TYPOGRAPHY.nav_group,      DSPaletteRole.TEXT_SUBTLE, 0.07, uppercase=True),
 
     # ── Mono ──────────────────────────────────────────────────────────────
-    "mono_lg":     DSTextStyle(TYPOGRAPHY.mono_lg,     COLORS.fg_default),
-    "mono_bold":   DSTextStyle(TYPOGRAPHY.mono_bold,   COLORS.fg_default),
-    "mono":        DSTextStyle(TYPOGRAPHY.mono,        COLORS.fg_muted),
-    "mono_strong": DSTextStyle(TYPOGRAPHY.mono_strong, COLORS.fg_default),
-    "mono_muted":  DSTextStyle(TYPOGRAPHY.mono_muted,  COLORS.fg_subtle),
+    "mono_lg":     DSTextStyle(TYPOGRAPHY.mono_lg,     DSPaletteRole.TEXT),
+    "mono_bold":   DSTextStyle(TYPOGRAPHY.mono_bold,   DSPaletteRole.TEXT),
+    "mono":        DSTextStyle(TYPOGRAPHY.mono,        DSPaletteRole.TEXT_MUTED),
+    "mono_strong": DSTextStyle(TYPOGRAPHY.mono_strong, DSPaletteRole.TEXT),
+    "mono_muted":  DSTextStyle(TYPOGRAPHY.mono_muted,  DSPaletteRole.TEXT_SUBTLE),
 }
 
 

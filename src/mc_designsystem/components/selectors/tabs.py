@@ -4,10 +4,10 @@ from PyQt6.QtCore import QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QFontMetricsF, QPainter
 
 from maria_cacau.design_system.v6.components.types import DSOption
-from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY
+from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY, DSPalette
 
+from ..palette import DSPaletteable
 from .base import _DEFAULT_ANIMATION_MS, DSSelectorBase
-from .style import DSTabsStyle
 
 _TAB_HEIGHT     = 28
 _PADDING        = 3
@@ -19,7 +19,7 @@ _TAB_RADIUS     = LAYOUT.radius6
 _SHADOW_OFFSET  = 1
 
 
-class DSTabs(DSSelectorBase):
+class DSTabs(DSPaletteable, DSSelectorBase):
 
     current_changed = pyqtSignal(object)
 
@@ -29,20 +29,15 @@ class DSTabs(DSSelectorBase):
         current: Hashable | None = None,
         animated: bool = True,
         animation_ms: int = _DEFAULT_ANIMATION_MS,
-        style: DSTabsStyle | None = None,
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
-        self._style = style or DSTabsStyle()
+        self._setup_palette(palette)
         self._font = TYPOGRAPHY.caption_medium.to_qfont()
         self._font_active = TYPOGRAPHY.caption_strong.to_qfont()
         super().__init__(options, current, animated, animation_ms, parent)
 
-    @property
-    def style(self) -> DSTabsStyle:
-        return self._style
-
-    def set_style(self, style: DSTabsStyle) -> None:
-        self._style = style
+    def _apply_palette(self) -> None:
         self.update()
 
     @property
@@ -84,15 +79,15 @@ class DSTabs(DSSelectorBase):
 
     def _paint_track(self, painter: QPainter, rect: QRectF) -> None:
         half = _BORDER / 2
-        painter.setPen(self._style.track_border)
-        painter.setBrush(self._style.track)
+        painter.setPen(self.palette.border_subtle)
+        painter.setBrush(self.palette.surface_subtle)
         painter.drawRoundedRect(rect.adjusted(half, half, -half, -half), _TRACK_RADIUS, _TRACK_RADIUS)
 
     def _paint_indicator(self, painter: QPainter, rect: QRectF) -> None:
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(self._style.indicator_shadow)
+        painter.setBrush(self.palette.shadow)
         painter.drawRoundedRect(rect.translated(0, _SHADOW_OFFSET), _TAB_RADIUS, _TAB_RADIUS)
-        painter.setBrush(self._style.indicator)
+        painter.setBrush(self.palette.surface)
         painter.drawRoundedRect(rect, _TAB_RADIUS, _TAB_RADIUS)
 
     def _paint_option(
@@ -104,13 +99,13 @@ class DSTabs(DSSelectorBase):
         hovered: bool,
     ) -> None:
         if not option.enabled:
-            color = self._style.text_disabled
+            color = self.palette.text_disabled
         elif selected:
-            color = self._style.text_active
+            color = self.palette.text
         elif hovered:
-            color = self._style.text_hover
+            color = self.palette.text
         else:
-            color = self._style.text
+            color = self.palette.text_muted
         painter.setFont(self._font_active if selected else self._font)
         painter.setPen(color)
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, option.text)

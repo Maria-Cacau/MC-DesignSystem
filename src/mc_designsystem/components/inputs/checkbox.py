@@ -5,23 +5,23 @@ from PyQt6.QtWidgets import QBoxLayout, QWidget
 
 from maria_cacau.design_system.v6.components.types import DSOption
 from maria_cacau.design_system.v6.helpers.selection import DSSelectable
-from maria_cacau.design_system.v6.tokens import LAYOUT
+from maria_cacau.design_system.v6.tokens import LAYOUT, DSPalette
 
+from ..palette import DSPaletteable
 from ._checkbox_item import _DSCheckboxItem
-from .checkbox_style import DSCheckboxStyle
 
 _VERTICAL_SPACING   = LAYOUT.space8
 _HORIZONTAL_SPACING = LAYOUT.space16
 
 
-class DSCheckbox(DSSelectable, QWidget):
+class DSCheckbox(DSPaletteable, DSSelectable, QWidget):
     """Lista de caixas de seleção que cuida da seleção: única ou múltipla, com ou sem estado vazio."""
 
     selection_changed = pyqtSignal(tuple)
 
-    def __init__(self, options: Sequence[DSOption], parent=None) -> None:
+    def __init__(self, options: Sequence[DSOption], palette: DSPalette | None = None, parent=None) -> None:
         super().__init__(parent)
-        self._style = DSCheckboxStyle()
+        self._setup_palette(palette)
         self._label_clickable = True
         self._boxes: dict[Hashable, _DSCheckboxItem] = {}
         self._layout = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
@@ -31,17 +31,12 @@ class DSCheckbox(DSSelectable, QWidget):
 
     # ── API pública ──────────────────────────────────────────────────────────
 
-    @property
-    def style(self) -> DSCheckboxStyle:
-        return self._style
-
     def set_checked(self, options: Iterable[DSOption | Hashable]) -> None:
         self.set_selected(options)
 
-    def set_style(self, style: DSCheckboxStyle) -> None:
-        self._style = style
+    def _apply_palette(self) -> None:
         for box in self._boxes.values():
-            box.set_style(style)
+            box.set_palette(self.palette)
 
     def set_label_clickable(self, clickable: bool) -> None:
         self._label_clickable = clickable
@@ -77,8 +72,7 @@ class DSCheckbox(DSSelectable, QWidget):
                 item.widget().deleteLater()
         self._boxes = {}
         for option in self.options:
-            box = _DSCheckboxItem(option.text)
-            box.set_style(self._style)
+            box = _DSCheckboxItem(option.text, palette=self.palette)
             box.set_label_clickable(self._label_clickable)
             box.clicked.connect(lambda _checked=False, k=option.key: self._on_clicked(k))
             self._boxes[option.key] = box

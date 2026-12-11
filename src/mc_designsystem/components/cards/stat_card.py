@@ -1,8 +1,11 @@
+from dataclasses import replace
+
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QFrame, QSizePolicy, QVBoxLayout,
                              QWidget)
 
-from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, DSLabelStyle
+from maria_cacau.design_system.v6.tokens import (LAYOUT, DSLabelStyle,
+                                                 DSPalette, qss_color)
 
 from ..containers import DSContainer, DSContainerStyle
 from ..label import DSLabel
@@ -19,7 +22,8 @@ class DSStatCard(DSContainer):
     """Card de indicador: título, valor em destaque e subtítulo opcional, com barra de acento no topo.
 
     Por padrão `width` é a largura mínima e o card cresce com a linha em que está.
-    Com `fixed=True` a largura trava em `width`. `accent` aceita qualquer QColor.
+    Com `fixed=True` a largura trava em `width`. A barra usa `palette.accent`; `accent`,
+    quando informado, aceita qualquer QColor e vale sobre a paleta.
     `accent`, `card_width` e `fixed` também podem ser alterados depois de criado.
     O valor é sempre `str` — a formatação numérica é responsabilidade de quem consome.
     """
@@ -29,23 +33,28 @@ class DSStatCard(DSContainer):
         title: str,
         value: str,
         subtitle: str | None = None,
-        accent: QColor = COLORS.bg_accent,
+        accent: QColor | None = None,
         width: int = _DEFAULT_WIDTH,
         fixed: bool = False,
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
-        super().__init__(DSContainerStyle.PLAIN, shadow=True, parent=parent)
-        self._accent = accent
+        palette = palette or DSPalette()
+        super().__init__(
+            DSContainerStyle.PLAIN, shadow=True,
+            palette=replace(palette, accent=accent) if accent is not None else palette,
+            parent=parent,
+        )
         self._width  = width
         self._fixed  = fixed
         self._accent_bar = QFrame()
         self._accent_bar.setFixedHeight(_ACCENT_BAR_HEIGHT)
 
-        self._title_label    = DSLabel(title, DSLabelStyle.overline_sm)
-        self._value_label    = DSLabel(value, DSLabelStyle.numeric)
+        self._title_label    = DSLabel(title, DSLabelStyle.overline_sm, palette=self.palette)
+        self._value_label    = DSLabel(value, DSLabelStyle.numeric, palette=self.palette)
         # Valor vazio não pode colapsar a linha e desalinhar o card dos vizinhos.
         self._value_label.setMinimumHeight(self._value_label.fontMetrics().height())
-        self._subtitle_label = DSLabel(subtitle or "", DSLabelStyle.caption_muted)
+        self._subtitle_label = DSLabel(subtitle or "", DSLabelStyle.caption_muted, palette=self.palette)
         self._subtitle_label.setVisible(subtitle is not None)
 
         self._build_layout()
@@ -56,12 +65,17 @@ class DSStatCard(DSContainer):
 
     @property
     def accent(self) -> QColor:
-        return self._accent
+        return self.palette.accent
 
     @accent.setter
     def accent(self, color: QColor) -> None:
-        self._accent = color
+        self.set_palette(replace(self.palette, accent=color))
+
+    def _apply_palette(self) -> None:
+        super()._apply_palette()
         self._apply_accent()
+        for label in (self._title_label, self._value_label, self._subtitle_label):
+            label.set_palette(self.palette)
 
     @property
     def card_width(self) -> int:
@@ -98,7 +112,7 @@ class DSStatCard(DSContainer):
         outer.addWidget(self._build_content())
 
     def _apply_accent(self) -> None:
-        self._accent_bar.setStyleSheet(f"background-color: {self._accent.name()}; border: none;")
+        self._accent_bar.setStyleSheet(f"background-color: {qss_color(self.palette.accent)}; border: none;")
 
     def _apply_width(self) -> None:
         # Limpa o estado anterior: setFixedWidth trava mínimo e máximo, e voltar

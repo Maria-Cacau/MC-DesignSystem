@@ -2,21 +2,26 @@ from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QColor, QResizeEvent
 from PyQt6.QtWidgets import QLabel
 
-from maria_cacau.design_system.v6.tokens import DSLabelStyle
+from maria_cacau.design_system.v6.tokens import (DSLabelStyle, DSPalette,
+                                                 qss_color)
+
+from ..palette import DSPaletteable
 
 _DEFAULT_ALIGNMENT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 
 
-class DSLabel(QLabel):
+class DSLabel(DSPaletteable, QLabel):
 
     def __init__(
         self,
         text: str,
         style: DSLabelStyle = DSLabelStyle.body,
         number_of_lines: int = 1,
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
+        self._setup_palette(palette)
         self._full_text      = text
         self._style           = style
         self._number_of_lines = number_of_lines
@@ -44,9 +49,12 @@ class DSLabel(QLabel):
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
+    def _apply_palette(self) -> None:
+        self._apply_color()
+
     def _apply_color(self) -> None:
-        color = self.color or self._style.text_style.color
-        self.setStyleSheet(f"color: {color.name()};")
+        color = self.color or self.palette.color(self._style.text_style.role)
+        self.setStyleSheet(f"color: {qss_color(color)};")
 
     def _update_text(self) -> None:
         text = self._full_text.upper() if self._style.text_style.uppercase else self._full_text

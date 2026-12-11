@@ -1,9 +1,11 @@
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QColor
 
-from maria_cacau.design_system.v6.tokens import DSLabelStyle, DSStatusType
+from maria_cacau.design_system.v6.tokens import (DSLabelStyle, DSPalette,
+                                                 DSStatusType)
 
 
 class DSCellKind(Enum):
@@ -29,6 +31,16 @@ class DSTableCell:
 
     text:  str
     style: DSLabelStyle | None = None
+
+
+@dataclass(frozen=True)
+class DSTableBadge:
+    """Valor de célula em coluna BADGE: os mesmos parâmetros de conteúdo e cor do `DSBadge`."""
+
+    text:   str
+    status: DSStatusType | None = None
+    accent: QColor | None = None
+    dot:    bool = True
 
 
 @dataclass(frozen=True)

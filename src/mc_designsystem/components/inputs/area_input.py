@@ -2,10 +2,10 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QPlainTextEdit, QWidget
 
 from maria_cacau.design_system.v6.components.types import DSSizeMode
-from maria_cacau.design_system.v6.tokens import TYPOGRAPHY, qss_color
+from maria_cacau.design_system.v6.tokens import (TYPOGRAPHY, DSPalette,
+                                                 qss_color)
 
 from .base import DSInputBase
-from .style import DSInputStyle
 
 _DEFAULT_MIN_HEIGHT = 58
 _PADDING_V          = 7
@@ -40,11 +40,11 @@ class DSAreaInput(DSInputBase):
         height_mode: DSSizeMode = DSSizeMode.FIT,
         min_height: int = _DEFAULT_MIN_HEIGHT,
         max_height: int | None = None,
-        style: DSInputStyle | None = None,
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
         _check_mode(height_mode)
-        super().__init__(label, required, style, parent)
+        super().__init__(label, required, palette, parent)
         self._edit = self._editor
         self._height_mode = height_mode
         self._min_height = min_height
@@ -71,8 +71,8 @@ class DSAreaInput(DSInputBase):
     def _supports_placeholder(self) -> bool:
         return True
 
-    def _editor_qss(self, style: DSInputStyle) -> str:
-        handle = qss_color(style.border)
+    def _editor_qss(self, palette: DSPalette) -> str:
+        handle = qss_color(palette.border)
         return (
             f"#DSInputEditor {{ padding: {_PADDING_V}px 0; }}"
             f"QScrollBar:vertical {{ background: transparent; width: {_SCROLLBAR_W}px; margin: 0; }}"

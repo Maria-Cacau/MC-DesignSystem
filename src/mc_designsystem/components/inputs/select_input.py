@@ -5,14 +5,13 @@ from PyQt6.QtGui import QFont, QPalette, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 
 from maria_cacau.design_system.v6.components.types import DSOption
-from maria_cacau.design_system.v6.tokens import (COLORS, TYPOGRAPHY, DSIcon,
+from maria_cacau.design_system.v6.tokens import (TYPOGRAPHY, DSIcon, DSPalette,
                                                  qss_color)
 
 from ._drop_icon import DROP_DOWN_W, paint_drop_icon
 from ._search import (CODE_ROLE, EMPTY_ROLE, ROW_ROLE, SEARCH_ROLE,
                       _DSCompleter, _DSSearchDelegate)
 from .base import _RING, DSInputBase
-from .style import DSInputStyle
 
 _PLACEHOLDER = "— Selecione —"
 _ITEM_PADDING = "6px 9px"
@@ -60,10 +59,10 @@ class DSSelectInput(DSInputBase):
         placeholder: str = _PLACEHOLDER,
         current: Hashable | None = None,
         required: bool = False,
-        style: DSInputStyle | None = None,
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
-        super().__init__(label, required, style, parent)
+        super().__init__(label, required, palette, parent)
         self._combo: _DSCombo = self._editor
         self._combo.setFont(TYPOGRAPHY.body.to_qfont())
         self._combo.setPlaceholderText(placeholder)
@@ -84,7 +83,7 @@ class DSSelectInput(DSInputBase):
         self._combo.currentIndexChanged.connect(self._on_index_changed)
 
     def _create_editor(self) -> QWidget:
-        combo = _DSCombo(self._style.text)
+        combo = _DSCombo(self.palette.text)
         combo.setView(QListView())
         combo.setFrame(False)
         return combo
@@ -92,23 +91,23 @@ class DSSelectInput(DSInputBase):
     def _supports_placeholder(self) -> bool:
         return True
 
-    def _editor_qss(self, style: DSInputStyle) -> str:
+    def _editor_qss(self, palette: DSPalette) -> str:
         return (
             "QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; "
             f"width: {DROP_DOWN_W}px; border: none; background: transparent; }}"
             "QComboBox::down-arrow { image: none; width: 0; height: 0; }"
-            f"#DSInputEditor[empty=\"true\"]:enabled {{ color: {qss_color(style.placeholder)}; }}"
-            f"QComboBox QAbstractItemView {{ background: {qss_color(COLORS.bg_surface)}; "
-            f"border: 1px solid {qss_color(COLORS.border_default)}; outline: 0; "
-            f"color: {qss_color(COLORS.fg_default)}; }}"
+            f"#DSInputEditor[empty=\"true\"]:enabled {{ color: {qss_color(palette.text_subtle)}; }}"
+            f"QComboBox QAbstractItemView {{ background: {qss_color(palette.surface)}; "
+            f"border: 1px solid {qss_color(palette.border)}; outline: 0; "
+            f"color: {qss_color(palette.text)}; }}"
             f"QComboBox QAbstractItemView::item {{ padding: {_ITEM_PADDING}; "
-            f"color: {qss_color(COLORS.fg_default)}; background: transparent; }}"
-            f"QComboBox QAbstractItemView::item:selected {{ background: {qss_color(COLORS.bg_surface_subtle)}; "
-            f"color: {qss_color(COLORS.fg_default)}; }}"
-            f"QComboBox QAbstractItemView::item:disabled {{ color: {qss_color(COLORS.fg_subtle)}; }}"
+            f"color: {qss_color(palette.text)}; background: transparent; }}"
+            f"QComboBox QAbstractItemView::item:selected {{ background: {qss_color(palette.surface_subtle)}; "
+            f"color: {qss_color(palette.text)}; }}"
+            f"QComboBox QAbstractItemView::item:disabled {{ color: {qss_color(palette.text_subtle)}; }}"
             "#DSInputEditor QLineEdit { background: transparent; border: none; padding: 0; "
-            f"color: {qss_color(style.text)}; }}"
-            f"#DSInputEditor QLineEdit:disabled {{ color: {qss_color(style.text_disabled)}; }}"
+            f"color: {qss_color(palette.text)}; }}"
+            f"#DSInputEditor QLineEdit:disabled {{ color: {qss_color(palette.text_disabled)}; }}"
         )
 
     # ── API pública ──────────────────────────────────────────────────────────
@@ -172,11 +171,13 @@ class DSSelectInput(DSInputBase):
     def set_empty_message(self, message: str | None) -> None:
         self._empty_message = message
 
-    def set_style(self, style: DSInputStyle) -> None:
-        super().set_style(style)
-        self._combo.arrow_color = style.text
+    def _apply_palette(self) -> None:
+        super()._apply_palette()
+        self._combo.arrow_color = self.palette.text
         if self._searchable:
             self._paint_placeholder()
+            self._style_search_popup()
+            self._delegate.set_palette(self.palette)
         self._combo.update()
 
     def eventFilter(self, watched, event) -> bool:
@@ -258,20 +259,12 @@ class DSSelectInput(DSInputBase):
         completer.activated[QModelIndex].connect(self._on_suggestion_activated)
         popup = completer.popup()
         popup.installEventFilter(self)
-        self._delegate = _DSSearchDelegate(popup)
+        self._delegate = _DSSearchDelegate(self.palette, popup)
         popup.setItemDelegate(self._delegate)
-        popup.setStyleSheet(
-            f"QListView {{ background: {qss_color(COLORS.bg_surface)}; "
-            f"border: 1px solid {qss_color(COLORS.border_default)}; outline: 0; }}"
-            f"QScrollBar:vertical {{ width: {_SCROLLBAR_W}px; background: transparent; margin: 0; }}"
-            f"QScrollBar::handle:vertical {{ background: {qss_color(COLORS.border_default)}; "
-            f"border-radius: {_SCROLLBAR_W // 2}px; min-height: 20px; }}"
-            "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }"
-            "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: none; }"
-        )
+        self._completer = completer
+        self._style_search_popup()
         line.setCompleter(completer)
         completer.highlighted[str].connect(self._restore_typed)
-        self._completer = completer
 
         self._fill_search()
         combo.setCurrentIndex(current)
@@ -293,11 +286,23 @@ class DSSelectInput(DSInputBase):
         self._frame.sync_focus()
         self._mark_current()
 
+    def _style_search_popup(self) -> None:
+        palette = self.palette
+        self._completer.popup().setStyleSheet(
+            f"QListView {{ background: {qss_color(palette.surface)}; "
+            f"border: 1px solid {qss_color(palette.border)}; outline: 0; }}"
+            f"QScrollBar:vertical {{ width: {_SCROLLBAR_W}px; background: transparent; margin: 0; }}"
+            f"QScrollBar::handle:vertical {{ background: {qss_color(palette.border)}; "
+            f"border-radius: {_SCROLLBAR_W // 2}px; min-height: 20px; }}"
+            "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }"
+            "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: none; }"
+        )
+
     def _paint_placeholder(self) -> None:
         line = self._combo.lineEdit()
-        palette = line.palette()
-        palette.setColor(QPalette.ColorRole.PlaceholderText, self._style.placeholder)
-        line.setPalette(palette)
+        qt_palette = line.palette()
+        qt_palette.setColor(QPalette.ColorRole.PlaceholderText, self.palette.text_subtle)
+        line.setPalette(qt_palette)
 
     def _fill_search(self) -> None:
         self._search_model.clear()
