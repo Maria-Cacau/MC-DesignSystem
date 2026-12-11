@@ -41,16 +41,37 @@ class CurrencySpec:
         return f"{self.symbol} 0{self.decimal}{'0' * self.decimals}"
 
 
+@dataclass(frozen=True)
+class ComposedSpec:
+    members: tuple[str, ...]
+
+
 class DSInputMask(Enum):
     CPF          = DigitSpec(("000.000.000-00",), "000.000.000-00")
     CNPJ         = DigitSpec(("00.000.000/0000-00",), "00.000.000/0000-00")
     CEP          = DigitSpec(("00000-000",), "00000-000")
     PHONE        = DigitSpec(("(00) 0000-0000", "(00) 00000-0000"), "(00) 00000-0000")
     CURRENCY_BRL = CurrencySpec("R$", ".", ",", 2)
+    CPF_CNPJ     = ComposedSpec(("CPF", "CNPJ"))
 
     @property
-    def spec(self) -> DigitSpec | CurrencySpec:
+    def spec(self) -> DigitSpec | CurrencySpec | ComposedSpec:
         return self.value
+
+    @property
+    def is_composed(self) -> bool:
+        return isinstance(self.value, ComposedSpec)
+
+    @property
+    def members(self) -> tuple["DSInputMask", ...]:
+        return tuple(DSInputMask[name] for name in self.value.members)
+
+    def _member_for(self, digit_count: int) -> "DSInputMask":
+        members = self.members
+        for member in members:
+            if digit_count <= member.max_digits:
+                return member
+        return members[-1]
 
     @property
     def is_currency(self) -> bool:
@@ -58,10 +79,14 @@ class DSInputMask(Enum):
 
     @property
     def placeholder(self) -> str:
+        if self.is_composed:
+            return self.members[0].placeholder
         return self.value.placeholder
 
     @property
     def max_digits(self) -> int:
+        if self.is_composed:
+            return max(member.max_digits for member in self.members)
         return self.value.max_digits
 
     def digits(self, text: str) -> str:
@@ -69,12 +94,16 @@ class DSInputMask(Enum):
 
     def format(self, text: str) -> str:
         digits = self.digits(text)
+        if self.is_composed:
+            return self._member_for(len(digits)).format(digits)
         if self.is_currency:
             return _format_currency(digits, self.value)
         return _format_pattern(digits, self.value.pattern_for(len(digits)))
 
     def is_complete(self, text: str) -> bool:
         digits = self.digits(text)
+        if self.is_composed:
+            return self._member_for(len(digits)).is_complete(digits)
         if self.is_currency:
             return bool(digits.lstrip("0"))
         return len(digits) in self.value.capacities
