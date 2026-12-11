@@ -11,7 +11,7 @@ from .types import DSBadgeSize
 _GAP = LAYOUT.space4
 
 
-class _CapCenteredLabel(QLabel):
+class _DSCapCenteredLabel(QLabel):
 
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
@@ -27,7 +27,7 @@ class DSBadge(QFrame):
         super().__init__(parent)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
-        self._label = _CapCenteredLabel()
+        self._label = _DSCapCenteredLabel()
         self._size = size
         self._label.setFont(size.font.to_qfont())
 

@@ -3,10 +3,10 @@ from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLabel, QVBoxLayout
 
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, TYPOGRAPHY,
-                                                 Icon, IconSize)
+                                                 DSIcon, DSIconSize)
 
 from ..containers import DSContainer, DSContainerStyle
-from ..icons._icon_label import IconLabel
+from ..icons._icon_label import DSIconLabel
 
 _PADDING_V    = 2 * LAYOUT.space20
 _PADDING_H    = LAYOUT.space20
@@ -29,7 +29,7 @@ class DSEmptyState(DSContainer):
         self,
         title: str,
         message: str | None = None,
-        icon: Icon | None = None,
+        icon: DSIcon | None = None,
         bordered: bool = False,
         parent=None,
     ) -> None:
@@ -37,7 +37,7 @@ class DSEmptyState(DSContainer):
             _style_for(bordered), shadow=False, bordered=bordered, parent=parent
         )
         self._icon = icon
-        self._icon_label = IconLabel(icon or Icon.MONITOR, IconSize.LG, COLORS.fg_subtle)
+        self._icon_label = DSIconLabel(icon or DSIcon.MONITOR, DSIconSize.LG, COLORS.fg_subtle)
         self._icon_label.setVisible(icon is not None)
 
         self._title_label   = self._build_label(title, _TITLE_FONT.to_qfont(), "DSEmptyStateTitle", COLORS.fg_muted)
@@ -58,7 +58,7 @@ class DSEmptyState(DSContainer):
     # ── API pública ──────────────────────────────────────────────────────────
 
     @property
-    def icon(self) -> Icon | None:
+    def icon(self) -> DSIcon | None:
         return self._icon
 
     def set_title(self, title: str) -> None:
@@ -69,7 +69,7 @@ class DSEmptyState(DSContainer):
         self._message_label.setText(message or "")
         self._message_label.setVisible(message is not None)
 
-    def set_icon(self, icon: Icon | None) -> None:
+    def set_icon(self, icon: DSIcon | None) -> None:
         """`None` remove o ícone."""
         self._icon = icon
         if icon is not None:

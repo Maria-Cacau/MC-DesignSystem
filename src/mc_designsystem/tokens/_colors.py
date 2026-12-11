@@ -6,7 +6,7 @@ from PyQt6.QtGui import QColor
 
 
 @unique
-class _Palette(StrEnum):
+class _DSPalette(StrEnum):
     BROWN_900 = "#391B10"
     BROWN_800 = "#471800"
     ORANGE_300 = "#F9A879"
@@ -32,7 +32,7 @@ class _Palette(StrEnum):
 
 
 @dataclass(frozen=True)
-class ColorTokens:
+class DSColorTokens:
     """Único ponto de acesso a cores no app. Instanciado uma vez como COLORS."""
 
     bg_canvas: QColor
@@ -60,30 +60,30 @@ class ColorTokens:
     status_info_bg: QColor
 
 
-COLORS = ColorTokens(
-    bg_canvas=QColor(_Palette.WARM_50),
-    bg_surface=QColor(_Palette.WARM_0),
-    bg_surface_subtle=QColor(_Palette.WARM_100),
-    bg_brand=QColor(_Palette.BROWN_900),
-    bg_brand_hovered=QColor(_Palette.BROWN_800),
-    bg_accent=QColor(_Palette.ORANGE_300),
-    fg_default=QColor(_Palette.WARM_900),
-    fg_muted=QColor(_Palette.WARM_700),
-    fg_subtle=QColor(_Palette.WARM_500),
-    fg_on_brand=QColor(_Palette.WARM_200),
-    fg_inverse=QColor(_Palette.WARM_0),
-    fg_on_brand_muted=QColor(_Palette.WARM_600),
-    border_default=QColor(_Palette.WARM_300),
-    border_subtle=QColor(_Palette.WARM_150),
-    border_focus=QColor(_Palette.ORANGE_500),
-    status_success_fg=QColor(_Palette.GREEN_600),
-    status_success_bg=QColor(_Palette.GREEN_50),
-    status_warning_fg=QColor(_Palette.AMBER_500),
-    status_warning_bg=QColor(_Palette.AMBER_50),
-    status_error_fg=QColor(_Palette.RED_600),
-    status_error_bg=QColor(_Palette.RED_50),
-    status_info_fg=QColor(_Palette.BLUE_600),
-    status_info_bg=QColor(_Palette.BLUE_50),
+COLORS = DSColorTokens(
+    bg_canvas=QColor(_DSPalette.WARM_50),
+    bg_surface=QColor(_DSPalette.WARM_0),
+    bg_surface_subtle=QColor(_DSPalette.WARM_100),
+    bg_brand=QColor(_DSPalette.BROWN_900),
+    bg_brand_hovered=QColor(_DSPalette.BROWN_800),
+    bg_accent=QColor(_DSPalette.ORANGE_300),
+    fg_default=QColor(_DSPalette.WARM_900),
+    fg_muted=QColor(_DSPalette.WARM_700),
+    fg_subtle=QColor(_DSPalette.WARM_500),
+    fg_on_brand=QColor(_DSPalette.WARM_200),
+    fg_inverse=QColor(_DSPalette.WARM_0),
+    fg_on_brand_muted=QColor(_DSPalette.WARM_600),
+    border_default=QColor(_DSPalette.WARM_300),
+    border_subtle=QColor(_DSPalette.WARM_150),
+    border_focus=QColor(_DSPalette.ORANGE_500),
+    status_success_fg=QColor(_DSPalette.GREEN_600),
+    status_success_bg=QColor(_DSPalette.GREEN_50),
+    status_warning_fg=QColor(_DSPalette.AMBER_500),
+    status_warning_bg=QColor(_DSPalette.AMBER_50),
+    status_error_fg=QColor(_DSPalette.RED_600),
+    status_error_bg=QColor(_DSPalette.RED_50),
+    status_info_fg=QColor(_DSPalette.BLUE_600),
+    status_info_bg=QColor(_DSPalette.BLUE_50),
 )
 
 

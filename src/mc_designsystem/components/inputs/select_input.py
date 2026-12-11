@@ -16,7 +16,7 @@ _ITEM_PADDING = "6px 9px"
 _BOLD = 700
 
 
-class _Combo(QComboBox):
+class _DSCombo(QComboBox):
 
     def __init__(self, arrow_color, parent=None) -> None:
         super().__init__(parent)
@@ -42,7 +42,7 @@ class DSSelectInput(DSInputBase):
         parent=None,
     ) -> None:
         super().__init__(label, required, style, parent)
-        self._combo: _Combo = self._editor
+        self._combo: _DSCombo = self._editor
         self._combo.setFont(TYPOGRAPHY.body.to_qfont())
         self._combo.setPlaceholderText(placeholder)
         self._model = QStandardItemModel(self._combo)
@@ -53,7 +53,7 @@ class DSSelectInput(DSInputBase):
         self._combo.currentIndexChanged.connect(self._on_index_changed)
 
     def _create_editor(self) -> QWidget:
-        combo = _Combo(self._style.text)
+        combo = _DSCombo(self._style.text)
         combo.setView(QListView())
         combo.setFrame(False)
         return combo

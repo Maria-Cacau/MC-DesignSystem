@@ -3,7 +3,7 @@ from enum import Enum
 from PyQt6.QtGui import QFont
 
 from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
-                                                 FontFamily, TypographyToken)
+                                                 DSFontFamily, DSTypographyToken)
 
 
 class DSBadgeSize(Enum):
@@ -11,12 +11,12 @@ class DSBadgeSize(Enum):
     SM = "sm"
 
     @property
-    def font(self) -> TypographyToken:
+    def font(self) -> DSTypographyToken:
         match self:
             case DSBadgeSize.SM:
                 return TYPOGRAPHY.nav_group
             case _:
-                return TypographyToken(FontFamily.SANS, 11, QFont.Weight.Medium)
+                return DSTypographyToken(DSFontFamily.SANS, 11, QFont.Weight.Medium)
 
     @property
     def padding_h(self) -> int:

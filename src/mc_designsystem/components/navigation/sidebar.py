@@ -4,11 +4,11 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QButtonGroup, QFrame, QVBoxLayout, QWidget
 
-from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, LabelStyle,
+from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSLabelStyle,
                                                  qss_color, with_alpha)
 
 from ..label import DSLabel
-from .nav_item import _NavItemButton
+from .nav_item import _DSNavItemButton
 from .types import DSNavGroup, DSNavItem
 
 _OBJECT_NAME = "DSSidebar"
@@ -41,7 +41,7 @@ class DSSidebar(QFrame):
             f"#{_OBJECT_NAME} {{ background-color: {COLORS.bg_brand.name()}; border: none; }}"
         )
 
-        self._buttons: dict[Hashable, _NavItemButton] = {}
+        self._buttons: dict[Hashable, _DSNavItemButton] = {}
         self._group_labels: list[DSLabel] = []
         self._group_spacing = group_spacing
         self._header: QWidget | None = None
@@ -80,7 +80,7 @@ class DSSidebar(QFrame):
 
     def add_group(self, title: str | None, items: Sequence[DSNavItem]) -> None:
         if title is not None:
-            label = DSLabel(title, LabelStyle.nav_group)
+            label = DSLabel(title, DSLabelStyle.nav_group)
             self._apply_group_margins(label)
             self._group_labels.append(label)
             self._layout.addWidget(label)
@@ -105,7 +105,7 @@ class DSSidebar(QFrame):
     def _add_item(self, item: DSNavItem) -> None:
         if item.key in self._buttons:
             raise ValueError(f"Chave duplicada na sidebar: {item.key!r}")
-        button = _NavItemButton(item.text, item.icon, item.tag, item.tag_color)
+        button = _DSNavItemButton(item.text, item.icon, item.tag, item.tag_color)
         button.setEnabled(item.enabled)
         self._buttons[item.key] = button
         self._group.addButton(button)

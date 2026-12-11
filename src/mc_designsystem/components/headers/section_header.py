@@ -1,7 +1,7 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
-from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, LabelStyle
+from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, DSLabelStyle
 
 from ..label import DSLabel
 
@@ -29,7 +29,7 @@ class DSSectionHeader(QWidget):
         )
 
         self._title       = title
-        self._title_label = DSLabel(title, LabelStyle.overline)
+        self._title_label = DSLabel(title, DSLabelStyle.overline)
         self._actions     = QHBoxLayout()
         self._actions.setContentsMargins(0, 0, 0, 0)
         self._actions.setSpacing(_ACTIONS_GAP)

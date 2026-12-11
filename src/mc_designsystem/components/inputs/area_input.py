@@ -18,7 +18,7 @@ def _check_mode(mode: DSSizeMode) -> None:
         raise ValueError("DSAreaInput does not support DSSizeMode.FILL; use FIT or FIXED")
 
 
-class _AreaEdit(QPlainTextEdit):
+class _DSAreaEdit(QPlainTextEdit):
 
     resized = pyqtSignal()
 
@@ -62,7 +62,7 @@ class DSAreaInput(DSInputBase):
         self._update_height()
 
     def _create_editor(self) -> QWidget:
-        editor = _AreaEdit()
+        editor = _DSAreaEdit()
         editor.setFrameShape(QPlainTextEdit.Shape.NoFrame)
         editor.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)

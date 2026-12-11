@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 from PyQt6.QtGui import QColor
 
-from maria_cacau.design_system.v6.tokens import Icon
+from maria_cacau.design_system.v6.tokens import DSIcon
 
 
 @dataclass(frozen=True)
@@ -12,7 +12,7 @@ class DSNavItem:
 
     key:       Hashable
     text:      str
-    icon:      Icon | None = None
+    icon:      DSIcon | None = None
     tag:       str | None = None
     tag_color: QColor | None = None
     enabled:   bool = True

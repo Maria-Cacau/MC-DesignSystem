@@ -2,7 +2,7 @@ from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QColor, QResizeEvent
 from PyQt6.QtWidgets import QLabel
 
-from maria_cacau.design_system.v6.tokens import LabelStyle
+from maria_cacau.design_system.v6.tokens import DSLabelStyle
 
 _DEFAULT_ALIGNMENT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 
@@ -12,7 +12,7 @@ class DSLabel(QLabel):
     def __init__(
         self,
         text: str,
-        style: LabelStyle = LabelStyle.body,
+        style: DSLabelStyle = DSLabelStyle.body,
         number_of_lines: int = 1,
         parent=None,
     ) -> None:

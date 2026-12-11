@@ -6,19 +6,19 @@ from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QGraphicsOpacityEffect,
                              QPushButton, QSizePolicy)
 
 from maria_cacau.design_system.handlers import DSLoadingHandler
-from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, FontFamily,
-                                                 TypographyToken)
+from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSFontFamily,
+                                                 DSTypographyToken)
 
 from .states import DSButtonState
 from .types import DSButtonType, DSButtonWidth
 
 _DISABLED_OPACITY = 0.35
 
-_BUTTON_FONT = TypographyToken(FontFamily.SANS, 13, QFont.Weight.Medium)
+_BUTTON_FONT = DSTypographyToken(DSFontFamily.SANS, 13, QFont.Weight.Medium)
 
 
 @dataclass(frozen=True)
-class _ButtonPalette:
+class _DSButtonPalette:
     bg:       QColor
     bg_hover: QColor
     text:     QColor
@@ -130,18 +130,18 @@ class DSButton(QPushButton, DSLoadingHandler):
         ]
         self.setStyleSheet(" ".join(rules))
 
-    def _resolve_palette(self) -> _ButtonPalette:
+    def _resolve_palette(self) -> _DSButtonPalette:
         match self._type:
             case DSButtonType.PRIMARY:
-                palette = _ButtonPalette(bg=COLORS.bg_brand, bg_hover=COLORS.bg_brand_hovered, text=COLORS.fg_inverse)
+                palette = _DSButtonPalette(bg=COLORS.bg_brand, bg_hover=COLORS.bg_brand_hovered, text=COLORS.fg_inverse)
             case DSButtonType.SECONDARY:
-                palette = _ButtonPalette(
+                palette = _DSButtonPalette(
                     bg=COLORS.bg_surface_subtle, bg_hover=COLORS.border_subtle,
                     text=COLORS.fg_default, border=COLORS.border_default,
                 )
             case DSButtonType.ICON:
                 # TODO: paleta default ainda não definida
-                palette = _ButtonPalette(bg=COLORS.bg_surface, bg_hover=COLORS.bg_surface_subtle, text=COLORS.fg_muted)
+                palette = _DSButtonPalette(bg=COLORS.bg_surface, bg_hover=COLORS.bg_surface_subtle, text=COLORS.fg_muted)
 
         if self.color is not None:
             palette = replace(palette, bg=self.color)

@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QHeaderView, QSizePolicy,
                              QWidget)
 
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSStatusType,
-                                                 LabelStyle)
+                                                 DSLabelStyle)
 
 from ..badges import DSBadge, DSBadgeStyle
 from ..containers import DSContainer, DSContainerStyle
@@ -34,7 +34,7 @@ _HEADER_BORDER      = 1
 _FOOTER_BORDER      = 2
 _DEFAULT_FIXED_HEIGHT = 240
 
-_HEADER_STYLE = LabelStyle.overline_sm.text_style
+_HEADER_STYLE = DSLabelStyle.overline_sm.text_style
 
 
 def _header_font() -> QFont:
@@ -43,8 +43,8 @@ def _header_font() -> QFont:
     font.setWeight(QFont.Weight.Bold)
     return font
 
-_BODY_STYLE   = LabelStyle.body.text_style
-_BAND_HEIGHT_STYLE = LabelStyle.body_strong.text_style
+_BODY_STYLE   = DSLabelStyle.body.text_style
+_BAND_HEIGHT_STYLE = DSLabelStyle.body_strong.text_style
 
 _ALIGN_V = Qt.AlignmentFlag.AlignVCenter
 _WRAP    = Qt.TextFlag.TextWordWrap
@@ -89,7 +89,7 @@ def _text_width(font: QFont, text: str) -> int:
     return math.ceil(QFontMetricsF(font).horizontalAdvance(text))
 
 
-class _TableModel(QAbstractTableModel):
+class _DSTableModel(QAbstractTableModel):
     def __init__(self, columns: list[DSTableColumn]) -> None:
         super().__init__()
         self._columns = columns
@@ -147,7 +147,7 @@ class _TableModel(QAbstractTableModel):
         return None
 
 
-class _RowDelegate(QStyledItemDelegate):
+class _DSRowDelegate(QStyledItemDelegate):
     """Pinta fundo de destaque ou de hover por linha, separador inferior e texto com o padding do moodboard."""
 
     def __init__(self, columns: list[DSTableColumn], parent=None) -> None:
@@ -185,7 +185,7 @@ class _RowDelegate(QStyledItemDelegate):
         painter.restore()
 
 
-class _Header(QHeaderView):
+class _DSHeader(QHeaderView):
     def __init__(self, parent=None) -> None:
         super().__init__(Qt.Orientation.Horizontal, parent)
         self.setSectionsClickable(False)
@@ -215,7 +215,7 @@ class _Header(QHeaderView):
         painter.restore()
 
 
-class _TableView(QTableView):
+class _DSTableView(QTableView):
     resized = pyqtSignal()
     left    = pyqtSignal()
 
@@ -228,7 +228,7 @@ class _TableView(QTableView):
         self.left.emit()
 
 
-class _Band(QWidget):
+class _DSBand(QWidget):
     """Faixa alinhada às colunas (cabeçalho agrupador ou rodapé), pintada à mão a partir das larguras da tabela."""
 
     def __init__(self, columns: list[DSTableColumn], border_top: int, border_bottom: int, border_color) -> None:
@@ -290,7 +290,7 @@ class _Band(QWidget):
             left += width
 
 
-class _Slot(QFrame):
+class _DSSlot(QFrame):
     """Moldura de um widget livre (faixa acima ou abaixo da tabela) com o separador voltado para a tabela."""
 
     def __init__(self, name: str, border_side: str) -> None:
@@ -349,14 +349,14 @@ class DSTable(DSContainer):
         self._fixed_height = _DEFAULT_FIXED_HEIGHT
         self._content_widths = [0] * len(columns)
 
-        self._model    = _TableModel(self._columns)
-        self._delegate = _RowDelegate(self._columns)
+        self._model    = _DSTableModel(self._columns)
+        self._delegate = _DSRowDelegate(self._columns)
         self._view     = self._build_view()
 
-        self._header_slot = _Slot("DSTableHeaderSlot", "border-bottom")
-        self._header_band = _Band(self._columns, 0, _HEADER_BORDER, COLORS.border_subtle)
-        self._footer_band = _Band(self._columns, _FOOTER_BORDER, 0, COLORS.border_default)
-        self._footer_slot = _Slot("DSTableFooterSlot", "border-top")
+        self._header_slot = _DSSlot("DSTableHeaderSlot", "border-bottom")
+        self._header_band = _DSBand(self._columns, 0, _HEADER_BORDER, COLORS.border_subtle)
+        self._footer_band = _DSBand(self._columns, _FOOTER_BORDER, 0, COLORS.border_default)
+        self._footer_slot = _DSSlot("DSTableFooterSlot", "border-top")
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -368,14 +368,14 @@ class DSTable(DSContainer):
         self._view.horizontalHeader().sectionResized.connect(self._sync_bands)
         self._apply_height()
 
-    def _build_view(self) -> _TableView:
-        view = _TableView()
+    def _build_view(self) -> _DSTableView:
+        view = _DSTableView()
         view.setObjectName(_VIEW_NAME)
         view.setStyleSheet(
             f"#{_VIEW_NAME} {{ background-color: {COLORS.bg_surface.name()}; border: none; }}"
         )
         view.setModel(self._model)
-        view.setHorizontalHeader(_Header(view))
+        view.setHorizontalHeader(_DSHeader(view))
         view.setItemDelegate(self._delegate)
         view.verticalHeader().hide()
         view.verticalHeader().setDefaultSectionSize(_row_height())

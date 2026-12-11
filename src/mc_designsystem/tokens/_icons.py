@@ -4,10 +4,10 @@ from enum import IntEnum, StrEnum
 from PyQt6.QtGui import QColor
 
 
-class Icon(StrEnum):
+class DSIcon(StrEnum):
     """
     Catálogo de glifos da fonte mc-icons. Os valores são codepoints reservados
-    (área privada) para a mc-icons.ttf futura; até a fonte existir, o IconLabel
+    (área privada) para a mc-icons.ttf futura; até a fonte existir, o DSIconLabel
     exibe um glifo provisório no lugar.
     """
 
@@ -24,13 +24,13 @@ class Icon(StrEnum):
     CALENDAR     = "\ue00a"   # calendário      — date picker (filter bar)
 
 
-class IconSize(IntEnum):
+class DSIconSize(IntEnum):
     SM = 13   # botões
     MD = 15   # nav items, notice, status
     LG = 36   # empty state
 
 
 @dataclass(frozen=True)
-class IconStyle:
+class DSIconStyle:
     size:  int
     color: QColor | None = None   # None = herda cor do contexto (texto adjacente)
