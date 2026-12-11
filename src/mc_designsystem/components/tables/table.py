@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QHeaderView, QSizePolicy,
                              QWidget)
 
 from maria_cacau.design_system.v6.helpers.scrollbar import (
-    ds_install_scrollbars, ds_scrollbar_qss)
+    ds_scrollbar_setup, ds_scrollbar_style)
 from maria_cacau.design_system.v6.tokens import (LAYOUT, DSLabelStyle,
                                                  DSPalette, DSPaletteRole, DSStatusType,
                                                  DSTextStyle, qss_color)
@@ -84,7 +84,7 @@ def _as_badge(value) -> DSTableBadge | None:
 
 
 def _view_qss(palette: DSPalette) -> str:
-    return f"#{_VIEW_NAME} {{ background-color: {qss_color(palette.surface)}; border: none; }}" + ds_scrollbar_qss(palette)
+    return f"#{_VIEW_NAME} {{ background-color: {qss_color(palette.surface)}; border: none; }}" + ds_scrollbar_style(palette)
 
 
 def _text_color(palette: DSPalette, style: DSTextStyle):
@@ -410,7 +410,7 @@ class DSTable(DSContainer):
         view = _DSTableView()
         view.setObjectName(_VIEW_NAME)
         view.setStyleSheet(_view_qss(self.palette))
-        ds_install_scrollbars(view)
+        ds_scrollbar_setup(view)
         view.setModel(self._model)
         view.setHorizontalHeader(_DSHeader(self.palette, view))
         view.setItemDelegate(self._delegate)

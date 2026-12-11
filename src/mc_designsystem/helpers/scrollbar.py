@@ -14,7 +14,7 @@ _HOVER_PROPERTY = "dsHover"
 class DSScrollBar(QScrollBar):
     """Barra de rolagem do DS: expõe o hover da trilha como propriedade `dsHover` para o QSS.
 
-    O estilo vem de `ds_scrollbar_qss`, aplicado no widget que contém a barra.
+    O estilo vem de `ds_scrollbar_style`, aplicado no widget que contém a barra.
     """
 
     def __init__(self, orientation: Qt.Orientation, parent=None) -> None:
@@ -37,7 +37,7 @@ class DSScrollBar(QScrollBar):
         self.update()
 
 
-def ds_install_scrollbars(area: QAbstractScrollArea) -> None:
+def ds_scrollbar_setup(area: QAbstractScrollArea) -> None:
     """Troca as barras da área por `DSScrollBar`, vertical e horizontal; repetir a chamada não faz nada."""
     if not isinstance(area.verticalScrollBar(), DSScrollBar):
         area.setVerticalScrollBar(DSScrollBar(Qt.Orientation.Vertical))
@@ -45,7 +45,7 @@ def ds_install_scrollbars(area: QAbstractScrollArea) -> None:
         area.setHorizontalScrollBar(DSScrollBar(Qt.Orientation.Horizontal))
 
 
-def _orientation_qss(palette: DSPalette, name: str, thickness: str, length: str, inset: str, inset_hot: str) -> str:
+def _orientation_style(palette: DSPalette, name: str, thickness: str, length: str, inset: str, inset_hot: str) -> str:
     rest, hot = _THUMB_REST // 2, _THUMB_ACTIVE // 2
     bar = f"QScrollBar:{name}"
     handle = f"QScrollBar::handle:{name}"
@@ -63,10 +63,10 @@ def _orientation_qss(palette: DSPalette, name: str, thickness: str, length: str,
     )
 
 
-def ds_scrollbar_qss(palette: DSPalette) -> str:
+def ds_scrollbar_style(palette: DSPalette) -> str:
     """QSS das barras vertical e horizontal sem setas: haste de 6px (8px no hover e no arrasto) numa barra de 10px."""
     inset, inset_hot = (_BAR_THICKNESS - _THUMB_REST) // 2, (_BAR_THICKNESS - _THUMB_ACTIVE) // 2
     return (
-        _orientation_qss(palette, "vertical", "width", "min-height", f"0 {inset}px", f"0 {inset_hot}px")
-        + _orientation_qss(palette, "horizontal", "height", "min-width", f"{inset}px 0", f"{inset_hot}px 0")
+        _orientation_style(palette, "vertical", "width", "min-height", f"0 {inset}px", f"0 {inset_hot}px")
+        + _orientation_style(palette, "horizontal", "height", "min-width", f"{inset}px 0", f"{inset_hot}px 0")
     )

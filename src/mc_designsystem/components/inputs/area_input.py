@@ -3,7 +3,7 @@ from PyQt6.QtWidgets import QPlainTextEdit, QWidget
 
 from maria_cacau.design_system.v6.components.types import DSSizeMode
 from maria_cacau.design_system.v6.helpers.scrollbar import (
-    ds_install_scrollbars, ds_scrollbar_qss)
+    ds_scrollbar_setup, ds_scrollbar_style)
 from maria_cacau.design_system.v6.tokens import TYPOGRAPHY, DSPalette
 
 from .base import DSInputBase
@@ -64,7 +64,7 @@ class DSAreaInput(DSInputBase):
     def _create_editor(self) -> QWidget:
         editor = _DSAreaEdit()
         editor.setFrameShape(QPlainTextEdit.Shape.NoFrame)
-        ds_install_scrollbars(editor)
+        ds_scrollbar_setup(editor)
         editor.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         return editor
@@ -73,7 +73,7 @@ class DSAreaInput(DSInputBase):
         return True
 
     def _editor_qss(self, palette: DSPalette) -> str:
-        return f"#DSInputEditor {{ padding: {_PADDING_V}px 0; }}" + ds_scrollbar_qss(palette)
+        return f"#DSInputEditor {{ padding: {_PADDING_V}px 0; }}" + ds_scrollbar_style(palette)
 
     # ── API pública ──────────────────────────────────────────────────────────
 

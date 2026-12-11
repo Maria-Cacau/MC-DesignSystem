@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 
 from maria_cacau.design_system.v6.components.types import DSOption
 from maria_cacau.design_system.v6.helpers.scrollbar import (
-    ds_install_scrollbars, ds_scrollbar_qss)
+    ds_scrollbar_setup, ds_scrollbar_style)
 from maria_cacau.design_system.v6.tokens import (TYPOGRAPHY, DSIcon, DSPalette,
                                                  qss_color)
 
@@ -289,11 +289,11 @@ class DSSelectInput(DSInputBase):
 
     def _style_search_popup(self) -> None:
         palette = self.palette
-        ds_install_scrollbars(self._completer.popup())
+        ds_scrollbar_setup(self._completer.popup())
         self._completer.popup().setStyleSheet(
             f"QListView {{ background: {qss_color(palette.surface)}; "
             f"border: 1px solid {qss_color(palette.border)}; outline: 0; }}"
-            + ds_scrollbar_qss(palette)
+            + ds_scrollbar_style(palette)
         )
 
     def _paint_placeholder(self) -> None:
