@@ -1,17 +1,20 @@
 from collections.abc import Hashable, Iterable, Sequence
 from dataclasses import replace
 
-from .types import DSSelectableOption
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from maria_cacau.design_system.v6.components.types import DSOption
 
 
 class DSSelectable:
 
     @property
-    def options(self) -> tuple[DSSelectableOption, ...]:
+    def options(self) -> tuple["DSOption", ...]:
         return tuple(getattr(self, "_ds_options", ()))
 
     @property
-    def selected_options(self) -> tuple[DSSelectableOption, ...]:
+    def selected_options(self) -> tuple["DSOption", ...]:
         chosen = getattr(self, "_ds_selected", set())
         return tuple(option for option in self.options if option.key in chosen)
 
@@ -23,7 +26,7 @@ class DSSelectable:
     def allow_empty(self) -> bool:
         return getattr(self, "_ds_allow_empty", True)
 
-    def set_options(self, options: Sequence[DSSelectableOption]) -> None:
+    def set_options(self, options: Sequence["DSOption"]) -> None:
         keys = [option.key for option in options]
         if len(set(keys)) != len(keys):
             raise ValueError(f"Duplicate option keys: {keys!r}")
@@ -34,16 +37,16 @@ class DSSelectable:
         if previous:
             self.selection_changed.emit(())
 
-    def is_selected(self, option: DSSelectableOption | Hashable) -> bool:
+    def is_selected(self, option: "DSOption | Hashable") -> bool:
         key = self._ds_key(option)
         self._ds_index_of(key)
         return key in getattr(self, "_ds_selected", set())
 
-    def is_enabled(self, option: DSSelectableOption | Hashable) -> bool:
+    def is_enabled(self, option: "DSOption | Hashable") -> bool:
         key = self._ds_key(option)
         return self._ds_options[self._ds_index_of(key)].enabled
 
-    def toggle(self, option: DSSelectableOption | Hashable) -> None:
+    def toggle(self, option: "DSOption | Hashable") -> None:
         key = self._ds_key(option)
         if not self.is_enabled(key):
             return
@@ -55,13 +58,13 @@ class DSSelectable:
         else:
             self._ds_apply({key})
 
-    def set_selected(self, options: Iterable[DSSelectableOption | Hashable]) -> None:
+    def set_selected(self, options: Iterable["DSOption | Hashable"]) -> None:
         requested = [key for key in map(self._ds_key, options) if self.is_enabled(key)]
         if not self.multiple:
             requested = requested[:1]
         self._ds_apply(set(requested))
 
-    def set_option_enabled(self, option: DSSelectableOption | Hashable, enabled: bool) -> None:
+    def set_option_enabled(self, option: "DSOption | Hashable", enabled: bool) -> None:
         index = self._ds_index_of(self._ds_key(option))
         self._ds_options[index] = replace(self._ds_options[index], enabled=enabled)
         self._on_options_changed()
@@ -81,7 +84,7 @@ class DSSelectable:
         pass
 
     @staticmethod
-    def _ds_key(option: DSSelectableOption | Hashable) -> Hashable:
+    def _ds_key(option: "DSOption | Hashable") -> Hashable:
         return getattr(option, "key", option)
 
     def _ds_selected_set(self) -> set[Hashable]:

@@ -3,12 +3,12 @@ from collections.abc import Hashable, Iterable, Sequence
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QBoxLayout, QWidget
 
+from maria_cacau.design_system.v6.components.types import DSOption
 from maria_cacau.design_system.v6.helpers.selection import DSSelectable
 from maria_cacau.design_system.v6.tokens import LAYOUT
 
 from ._checkbox_item import _DSCheckboxItem
 from .checkbox_style import DSCheckboxStyle
-from .types import DSCheckboxOption
 
 _VERTICAL_SPACING   = LAYOUT.space8
 _HORIZONTAL_SPACING = LAYOUT.space16
@@ -19,7 +19,7 @@ class DSCheckbox(DSSelectable, QWidget):
 
     selection_changed = pyqtSignal(tuple)
 
-    def __init__(self, options: Sequence[DSCheckboxOption], parent=None) -> None:
+    def __init__(self, options: Sequence[DSOption], parent=None) -> None:
         super().__init__(parent)
         self._style = DSCheckboxStyle()
         self._label_clickable = True
@@ -35,7 +35,7 @@ class DSCheckbox(DSSelectable, QWidget):
     def style(self) -> DSCheckboxStyle:
         return self._style
 
-    def set_checked(self, options: Iterable[DSCheckboxOption | Hashable]) -> None:
+    def set_checked(self, options: Iterable[DSOption | Hashable]) -> None:
         self.set_selected(options)
 
     def set_style(self, style: DSCheckboxStyle) -> None:

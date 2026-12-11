@@ -7,7 +7,8 @@ from PyQt6.QtGui import (QFocusEvent, QKeyEvent, QMouseEvent, QPainter,
                          QPaintEvent)
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
-from .types import DSSelectorOption
+from maria_cacau.design_system.v6.components.types import DSOption
+
 
 _DEFAULT_ANIMATION_MS = 150
 
@@ -16,7 +17,7 @@ class DSSelectorBase(QWidget):
 
     def __init__(
         self,
-        options: Sequence[DSSelectorOption],
+        options: Sequence[DSOption],
         current: Hashable | None = None,
         animated: bool = True,
         animation_ms: int = _DEFAULT_ANIMATION_MS,
@@ -115,7 +116,7 @@ class DSSelectorBase(QWidget):
         self,
         painter: QPainter,
         rect: QRectF,
-        option: DSSelectorOption,
+        option: DSOption,
         selected: bool,
         hovered: bool,
     ) -> None:

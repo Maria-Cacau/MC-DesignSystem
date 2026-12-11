@@ -3,12 +3,12 @@ from collections.abc import Hashable, Iterable, Sequence
 from PyQt6.QtCore import QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QFontMetricsF, QPainter, QPainterPath
 
+from maria_cacau.design_system.v6.components.types import DSOption
 from maria_cacau.design_system.v6.helpers.selection import DSSelectable
 from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY
 
 from .base import _DEFAULT_ANIMATION_MS, DSSelectorBase
 from .style import DSSegmentedStyle
-from .types import DSSegmentedOption
 
 _HEIGHT    = 30
 _BORDER    = 1
@@ -22,8 +22,8 @@ class DSSegmented(DSSelectable, DSSelectorBase):
 
     def __init__(
         self,
-        options: Sequence[DSSegmentedOption],
-        selected: DSSegmentedOption | Hashable | Iterable[DSSegmentedOption | Hashable] | None = None,
+        options: Sequence[DSOption],
+        selected: DSOption | Hashable | Iterable[DSOption | Hashable] | None = None,
         multiple: bool = False,
         allow_empty: bool = True,
         animated: bool = True,
@@ -123,7 +123,7 @@ class DSSegmented(DSSelectable, DSSelectorBase):
         self,
         painter: QPainter,
         rect: QRectF,
-        option: DSSegmentedOption,
+        option: DSOption,
         selected: bool,
         hovered: bool,
     ) -> None:
@@ -151,11 +151,11 @@ class DSSegmented(DSSelectable, DSSelectorBase):
     # ── Interno ──────────────────────────────────────────────────────────────
 
     @property
-    def _options(self) -> list[DSSegmentedOption]:
+    def _options(self) -> list[DSOption]:
         return self._ds_options
 
     @_options.setter
-    def _options(self, options: Sequence[DSSegmentedOption]) -> None:
+    def _options(self, options: Sequence[DSOption]) -> None:
         self._ds_options = list(options)
 
     def _initial_index(self, current: Hashable | None) -> int:
@@ -164,7 +164,7 @@ class DSSegmented(DSSelectable, DSSelectorBase):
     def _initial_selection(self, selected) -> list:
         if selected is None:
             chosen = []
-        elif isinstance(selected, (str, DSSegmentedOption)) or not isinstance(selected, Iterable):
+        elif isinstance(selected, (str, DSOption)) or not isinstance(selected, Iterable):
             chosen = [selected]
         else:
             chosen = list(selected)

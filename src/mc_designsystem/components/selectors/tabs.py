@@ -3,11 +3,11 @@ from collections.abc import Hashable, Sequence
 from PyQt6.QtCore import QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QFontMetricsF, QPainter
 
+from maria_cacau.design_system.v6.components.types import DSOption
 from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY
 
 from .base import _DEFAULT_ANIMATION_MS, DSSelectorBase
 from .style import DSTabsStyle
-from .types import DSSelectorOption
 
 _TAB_HEIGHT     = 28
 _PADDING        = 3
@@ -25,7 +25,7 @@ class DSTabs(DSSelectorBase):
 
     def __init__(
         self,
-        options: Sequence[DSSelectorOption],
+        options: Sequence[DSOption],
         current: Hashable | None = None,
         animated: bool = True,
         animation_ms: int = _DEFAULT_ANIMATION_MS,
@@ -99,7 +99,7 @@ class DSTabs(DSSelectorBase):
         self,
         painter: QPainter,
         rect: QRectF,
-        option: DSSelectorOption,
+        option: DSOption,
         selected: bool,
         hovered: bool,
     ) -> None:
