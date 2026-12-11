@@ -68,7 +68,13 @@ class DSButton(DSImageable, QPushButton, DSLoadingHandler):
         self._apply_width()
 
     def _apply_image(self) -> None:
-        self._apply_style()
+        color = self._apply_style()
+        if self.image is None:
+            self.setIcon(QIcon())
+            return
+        parity_dy = ((self.height() - DSIconSize.SM) % 2) / 2
+        self.setIcon(self.image.resolved(DSIconSize.SM, color, parity_dy).icon)
+        self.setIconSize(QSize(DSIconSize.SM, DSIconSize.SM))
 
     def update_state(self, state: DSButtonState) -> None:
         self._state = state
@@ -99,7 +105,7 @@ class DSButton(DSImageable, QPushButton, DSLoadingHandler):
 
     def refresh_style(self) -> None:
         """Reaplica o QSS — chamar após mudar `color`/`text_color` manualmente."""
-        self._apply_style()
+        self._apply_image()
 
     # ── Largura ──────────────────────────────────────────────────────────────
 
@@ -122,7 +128,7 @@ class DSButton(DSImageable, QPushButton, DSLoadingHandler):
 
     # ── Estilo ───────────────────────────────────────────────────────────────
 
-    def _apply_style(self) -> None:
+    def _apply_style(self) -> QColor:
         palette = self._resolve_palette()
 
         border_css = f"1px solid {palette.border.name()}" if palette.border else "none"
@@ -137,15 +143,7 @@ class DSButton(DSImageable, QPushButton, DSLoadingHandler):
             f"QPushButton:hover {{ background-color: {palette.bg_hover.name()}; }}",
         ]
         self.setStyleSheet(" ".join(rules))
-        self._apply_icon(palette.text)
-
-    def _apply_icon(self, color: QColor) -> None:
-        if self.image is None:
-            self.setIcon(QIcon())
-            return
-        parity_dy = ((self.height() - DSIconSize.SM) % 2) / 2
-        self.setIcon(self.image.resolved(DSIconSize.SM, color, parity_dy).icon)
-        self.setIconSize(QSize(DSIconSize.SM, DSIconSize.SM))
+        return palette.text
 
     def _resolve_palette(self) -> _DSButtonPalette:
         match self._type:
