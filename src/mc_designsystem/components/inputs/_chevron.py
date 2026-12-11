@@ -11,6 +11,7 @@ _ARROW_PEN      = 1.4
 _ARROW_DISABLED_ALPHA = 0.6
 
 
+# TODO: substituir pelo ícone da fonte de ícones do DS quando ela estiver disponível.
 def paint_chevron(widget: QWidget, color: QColor) -> None:
     x = widget.width() - DROP_DOWN_W / 2
     y = widget.height() / 2
