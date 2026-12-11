@@ -5,10 +5,11 @@ from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QButtonGroup, QFrame, QVBoxLayout, QWidget
 
 from maria_cacau.design_system.v6.tokens import (LAYOUT, DSLabelStyle,
-                                                 qss_color, with_alpha)
+                                                 DSPalette, qss_color,
+                                                 with_alpha)
 
 from ..label import DSLabel
-from ..palette import DSPalette, DSPaletteable
+from ..palette import DSPaletteable
 from .nav_item import _DSNavItemButton
 from .types import DSNavGroup, DSNavItem
 

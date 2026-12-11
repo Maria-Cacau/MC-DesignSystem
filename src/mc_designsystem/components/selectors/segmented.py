@@ -5,9 +5,9 @@ from PyQt6.QtGui import QFontMetricsF, QPainter, QPainterPath
 
 from maria_cacau.design_system.v6.components.types import DSOption
 from maria_cacau.design_system.v6.helpers.selection import DSSelectable
-from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY
+from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY, DSPalette
 
-from ..palette import DSPalette, DSPaletteable
+from ..palette import DSPaletteable
 from .base import _DEFAULT_ANIMATION_MS, DSSelectorBase
 
 _HEIGHT    = 30

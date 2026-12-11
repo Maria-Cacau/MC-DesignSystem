@@ -5,9 +5,9 @@ from PyQt6.QtGui import QFont, QPalette, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 
 from maria_cacau.design_system.v6.components.types import DSOption
-from maria_cacau.design_system.v6.tokens import TYPOGRAPHY, DSIcon, qss_color
+from maria_cacau.design_system.v6.tokens import (TYPOGRAPHY, DSIcon, DSPalette,
+                                                 qss_color)
 
-from ..palette import DSPalette
 from ._drop_icon import DROP_DOWN_W, paint_drop_icon
 from ._search import (CODE_ROLE, EMPTY_ROLE, ROW_ROLE, SEARCH_ROLE,
                       _DSCompleter, _DSSearchDelegate)

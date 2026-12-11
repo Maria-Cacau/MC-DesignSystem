@@ -3,11 +3,11 @@ from PyQt6.QtGui import QPainter, QPaintEvent, QPalette, QPen
 from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QSizePolicy,
                              QVBoxLayout, QWidget)
 
-from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
+from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY, DSPalette,
                                                  DSStatusType, qss_color,
                                                  with_alpha)
 
-from ..palette import DSPalette, DSPaletteable
+from ..palette import DSPaletteable
 
 _FIELD_HEIGHT   = 30
 _FIELD_MIN_W    = 138

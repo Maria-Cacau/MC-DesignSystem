@@ -3,13 +3,13 @@ from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLabel, QVBoxLayout
 
 from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY, DSIcon,
-                                                 DSIconSize, qss_color)
+                                                 DSIconSize, DSPalette,
+                                                 qss_color)
 
 from ..containers import DSContainer, DSContainerStyle
 from ..images._image_label import DSImageLabel
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
-from ..palette import DSPalette
 
 _PADDING_V    = 2 * LAYOUT.space20
 _PADDING_H    = LAYOUT.space20

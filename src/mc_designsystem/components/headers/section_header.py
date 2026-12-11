@@ -1,10 +1,11 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
-from maria_cacau.design_system.v6.tokens import LAYOUT, DSLabelStyle, qss_color
+from maria_cacau.design_system.v6.tokens import (LAYOUT, DSLabelStyle,
+                                                 DSPalette, qss_color)
 
 from ..label import DSLabel
-from ..palette import DSPalette, DSPaletteable
+from ..palette import DSPaletteable
 
 _OBJECT_NAME    = "DSSectionHeader"
 _PADDING_BOTTOM = LAYOUT.space8

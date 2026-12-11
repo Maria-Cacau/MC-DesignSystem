@@ -3,6 +3,7 @@ from enum import Enum
 from PyQt6.QtGui import QColor
 
 from ._colors import COLORS
+from ._palette import DSPalette
 
 
 class DSStatusType(Enum):
@@ -34,3 +35,13 @@ class DSStatusType(Enum):
                 return COLORS.status_error_bg
             case DSStatusType.INFO:
                 return COLORS.status_info_bg
+
+    @property
+    def palette(self) -> DSPalette:
+        """Paleta do status: `tint`/`on_tint` pintam badge e notice; `fill` serve a um botão de status."""
+        return DSPalette(
+            tint=QColor(self.background),
+            on_tint=QColor(self.color),
+            fill=QColor(self.color),
+            fill_hover=QColor(self.color),
+        )

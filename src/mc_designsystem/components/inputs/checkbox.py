@@ -5,9 +5,9 @@ from PyQt6.QtWidgets import QBoxLayout, QWidget
 
 from maria_cacau.design_system.v6.components.types import DSOption
 from maria_cacau.design_system.v6.helpers.selection import DSSelectable
-from maria_cacau.design_system.v6.tokens import LAYOUT
+from maria_cacau.design_system.v6.tokens import LAYOUT, DSPalette
 
-from ..palette import DSPalette, DSPaletteable
+from ..palette import DSPaletteable
 from ._checkbox_item import _DSCheckboxItem
 
 _VERTICAL_SPACING   = LAYOUT.space8

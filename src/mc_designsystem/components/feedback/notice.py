@@ -3,13 +3,14 @@ from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
 from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
-                                                 DSIconSize, DSStatusType,
-                                                 qss_color, with_alpha)
+                                                 DSIconSize, DSPalette,
+                                                 DSStatusType, qss_color,
+                                                 with_alpha)
 
 from ..images._image_label import DSImageLabel
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
-from ..palette import DSPalette, DSPaletteable
+from ..palette import DSPaletteable
 
 _PADDING_V    = LAYOUT.space8
 _PADDING_H    = LAYOUT.space14
@@ -23,7 +24,7 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
 
     `accent` e `status` (nessa precedência) escolhem a variante colorida; sem nenhum dos
     dois o aviso é neutro. Sem `palette`, as cores da variante vêm de `DSPalette.from_accent`
-    ou `DSPalette.status`. A imagem não tem padrão por status: quem consome escolhe.
+    ou `status.palette`. A imagem não tem padrão por status: quem consome escolhe.
     Tudo pode ser alterado depois de criado.
     """
 
@@ -108,7 +109,7 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
         if self._accent is not None:
             return DSPalette.from_accent(self._accent)
         if self._status is not None:
-            return DSPalette.status(self._status)
+            return self._status.palette
         return DSPalette()
 
     def _refresh_palette(self) -> None:

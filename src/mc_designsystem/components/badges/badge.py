@@ -1,12 +1,12 @@
 from PyQt6.QtCore import QPointF, Qt
-from PyQt6.QtGui import QFontMetricsF, QPainter, QPalette
+from PyQt6.QtGui import QColor, QFontMetricsF, QPainter, QPalette
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
-from maria_cacau.design_system.v6.tokens import LAYOUT, qss_color
+from maria_cacau.design_system.v6.tokens import (LAYOUT, DSPalette,
+                                                 DSStatusType, qss_color)
 
 from ..indicators.dot import DSDot
-from ..palette import DSPalette, DSPaletteable
-from .style import DSBadgeStyle
+from ..palette import DSPaletteable
 from .types import DSBadgeSize
 
 _GAP = LAYOUT.space4
@@ -23,17 +23,27 @@ class _DSCapCenteredLabel(QLabel):
 
 
 class DSBadge(DSPaletteable, QFrame):
+    """Etiqueta em pílula com texto e dot opcional.
+
+    A paleta vem, nesta precedência, de `palette`, de `status.palette`, de `DSPalette.from_accent(accent)`
+    ou da paleta padrão. Tudo pode ser alterado depois de criado.
+    """
 
     def __init__(
         self,
-        style: DSBadgeStyle | None = None,
+        text: str,
+        status: DSStatusType | None = None,
+        accent: QColor | None = None,
+        dot: bool = True,
         size: DSBadgeSize = DSBadgeSize.MD,
         palette: DSPalette | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
-        self._setup_palette(palette)
-        style = style or DSBadgeStyle()
+        self._status = status
+        self._accent = accent
+        self._custom_palette = palette is not None
+        self._setup_palette(palette or self._derived_palette())
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
 
         self._label = _DSCapCenteredLabel()
@@ -49,18 +59,59 @@ class DSBadge(DSPaletteable, QFrame):
         layout.addWidget(self._dot)
         layout.addWidget(self._label, 0, Qt.AlignmentFlag.AlignVCenter)
 
-        self._style = style
         self._radius = -1
-        self.apply(style)
+        self._label.setText(text)
+        self._dot.setVisible(dot)
+        self._apply_palette()
 
     @property
     def size(self) -> DSBadgeSize:
         return self._size
 
-    def apply(self, style: DSBadgeStyle) -> None:
-        self._style = style
-        self._dot.setVisible(style.dot)
-        self._label.setText(style.text or "")
+    @property
+    def text(self) -> str:
+        return self._label.text()
+
+    @property
+    def status(self) -> DSStatusType | None:
+        return self._status
+
+    @property
+    def accent(self) -> QColor | None:
+        return self._accent
+
+    @property
+    def dot(self) -> bool:
+        return not self._dot.isHidden()
+
+    def set_text(self, text: str) -> None:
+        self._label.setText(text)
+
+    def set_status(self, status: DSStatusType | None) -> None:
+        self._status = status
+        self._refresh_palette()
+
+    def set_accent(self, accent: QColor | None) -> None:
+        self._accent = accent
+        self._refresh_palette()
+
+    def set_dot(self, dot: bool) -> None:
+        self._dot.setVisible(dot)
+
+    def set_palette(self, palette: DSPalette | None) -> None:
+        self._custom_palette = palette is not None
+        super().set_palette(palette or self._derived_palette())
+
+    def _derived_palette(self) -> DSPalette:
+        if self._status is not None:
+            return self._status.palette
+        if self._accent is not None:
+            return DSPalette.from_accent(self._accent)
+        return DSPalette()
+
+    def _refresh_palette(self) -> None:
+        if not self._custom_palette:
+            self._ds_palette = self._derived_palette()
         self._apply_palette()
 
     def _apply_palette(self) -> None:

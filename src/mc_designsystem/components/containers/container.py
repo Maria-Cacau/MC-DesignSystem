@@ -2,9 +2,10 @@ from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QPainterPath, QRegion, QResizeEvent
 from PyQt6.QtWidgets import QFrame
 
-from maria_cacau.design_system.v6.tokens import LAYOUT, DSShadows, qss_color
+from maria_cacau.design_system.v6.tokens import (LAYOUT, DSPalette, DSShadows,
+                                                 qss_color)
 
-from ..palette import DSPalette, DSPaletteable
+from ..palette import DSPaletteable
 from .style import DSContainerStyle
 
 _DEFAULT_PADDING = LAYOUT.space16

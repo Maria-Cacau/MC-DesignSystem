@@ -5,10 +5,10 @@ from PyQt6.QtGui import QColor, QTextCharFormat
 from PyQt6.QtWidgets import QCalendarWidget, QDateEdit, QToolButton, QWidget
 
 from maria_cacau.design_system.v6.tokens import (TYPOGRAPHY, DSIcon,
-                                                 DSIconSize, qss_color)
+                                                 DSIconSize, DSPalette,
+                                                 qss_color)
 
 from ..images.image import DSImage
-from ..palette import DSPalette
 from ._drop_icon import DROP_DOWN_W, paint_drop_icon
 from .base import DSInputBase
 

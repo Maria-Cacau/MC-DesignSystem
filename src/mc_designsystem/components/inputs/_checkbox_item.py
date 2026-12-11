@@ -5,10 +5,10 @@ from PyQt6.QtGui import QColor, QFontMetrics, QPainter, QPaintEvent, QPen
 from PyQt6.QtWidgets import QCheckBox, QSizePolicy, QStyleOptionButton
 
 from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY, DSIcon,
-                                                 with_alpha)
+                                                 DSPalette, with_alpha)
 
 from ..icons._icon_paint import paint_icon
-from ..palette import DSPalette, DSPaletteable
+from ..palette import DSPaletteable
 
 _BOX_SIZE      = 14
 _BOX_RADIUS    = 3.5

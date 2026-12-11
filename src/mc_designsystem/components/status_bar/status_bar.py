@@ -2,10 +2,10 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
 from maria_cacau.design_system.v6.components.indicators import DSDot
-from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
+from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY, DSPalette,
                                                  DSStatusType, qss_color)
 
-from ..palette import DSPalette, DSPaletteable
+from ..palette import DSPaletteable
 
 _HEIGHT        = 28
 _PADDING_H     = LAYOUT.space14

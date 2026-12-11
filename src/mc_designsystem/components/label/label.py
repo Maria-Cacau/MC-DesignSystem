@@ -2,9 +2,10 @@ from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QColor, QResizeEvent
 from PyQt6.QtWidgets import QLabel
 
-from maria_cacau.design_system.v6.tokens import DSLabelStyle, qss_color
+from maria_cacau.design_system.v6.tokens import (DSLabelStyle, DSPalette,
+                                                 qss_color)
 
-from ..palette import DSPalette, DSPaletteable
+from ..palette import DSPaletteable
 
 _DEFAULT_ALIGNMENT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 

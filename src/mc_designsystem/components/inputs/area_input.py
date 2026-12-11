@@ -2,9 +2,9 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QPlainTextEdit, QWidget
 
 from maria_cacau.design_system.v6.components.types import DSSizeMode
-from maria_cacau.design_system.v6.tokens import TYPOGRAPHY, qss_color
+from maria_cacau.design_system.v6.tokens import (TYPOGRAPHY, DSPalette,
+                                                 qss_color)
 
-from ..palette import DSPalette
 from .base import DSInputBase
 
 _DEFAULT_MIN_HEIGHT = 58

@@ -10,12 +10,11 @@ from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QHeaderView, QSizePolicy,
                              QWidget)
 
 from maria_cacau.design_system.v6.tokens import (LAYOUT, DSLabelStyle,
-                                                 DSStatusType, DSTextStyle,
-                                                 qss_color)
+                                                 DSPalette, DSStatusType,
+                                                 DSTextStyle, qss_color)
 
-from ..badges import DSBadge, DSBadgeStyle
+from ..badges import DSBadge
 from ..containers import DSContainer, DSContainerStyle
-from ..palette import DSPalette
 from ..types import DSSizeMode
 from .types import (DSCellKind, DSTableBadge, DSTableCell, DSTableColumn,
                     DSTableRow)
@@ -71,7 +70,7 @@ def _header_height() -> int:
 
 
 def _cell_text(value) -> str:
-    if isinstance(value, (DSBadgeStyle, DSTableBadge, DSTableCell)):
+    if isinstance(value, (DSTableBadge, DSTableCell)):
         return value.text or ""
     return "" if value is None else str(value)
 
@@ -79,7 +78,7 @@ def _cell_text(value) -> str:
 def _as_badge(value) -> DSTableBadge | None:
     if isinstance(value, DSTableBadge):
         return value
-    return DSTableBadge(value) if isinstance(value, DSBadgeStyle) else None
+    return None
 
 
 def _text_color(palette: DSPalette, style: DSTextStyle):
@@ -352,7 +351,7 @@ class _DSSlot(QFrame):
 class DSTable(DSContainer):
     """Tabela genérica: cabeçalho de colunas, linhas, rodapé opcional e faixas livres acima e abaixo.
 
-    `set_rows` recebe um valor por coluna (`str`, ou `DSTableBadge`/`DSBadgeStyle` em colunas BADGE);
+    `set_rows` recebe um valor por coluna (`str`, ou `DSTableBadge` em colunas BADGE);
     cada linha é uma tupla ou um `DSTableRow` (com `highlight`), misturáveis.
     Destaque: `set_row_highlight`/`set_column_highlight` pintam o fundo com o status; na
     interseção a linha vence, e o hover só vale para linhas sem destaque.
@@ -549,7 +548,7 @@ class DSTable(DSContainer):
         cell   = QWidget()
         layout = QHBoxLayout(cell)
         layout.setContentsMargins(_pad_left(column_index), 0, _CELL_PADDING_H, _ROW_BORDER)
-        layout.addWidget(DSBadge(badge.style, palette=badge.palette), 0, column.align | _ALIGN_V)
+        layout.addWidget(DSBadge(badge.text, badge.status, badge.accent, badge.dot), 0, column.align | _ALIGN_V)
         # O hover da linha depende do mouse chegar à view; o widget da célula o interceptaria.
         cell.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         return cell
@@ -616,7 +615,7 @@ class DSTable(DSContainer):
 
     def _refresh_content_widths(self) -> None:
         """Maior texto de cada coluna (linhas, rodapé e faixa), sem padding: piso para colunas automáticas."""
-        badge_widths: dict[str, int] = {}
+        badge_widths: dict[tuple[str, bool], int] = {}
         widths = [0] * len(self._columns)
         for i, column in enumerate(self._columns):
             if column.wrap:
@@ -627,9 +626,9 @@ class DSTable(DSContainer):
                 value = row[i] if i < len(row) else None
                 badge = _as_badge(value) if column.kind is DSCellKind.BADGE else None
                 if badge is not None:
-                    if badge.text not in badge_widths:
-                        badge_widths[badge.text] = DSBadge(badge.style).sizeHint().width()
-                    widths[i] = max(widths[i], badge_widths[badge.text])
+                    if (badge.text, badge.dot) not in badge_widths:
+                        badge_widths[(badge.text, badge.dot)] = DSBadge(badge.text, dot=badge.dot).sizeHint().width()
+                    widths[i] = max(widths[i], badge_widths[(badge.text, badge.dot)])
                 else:
                     widths[i] = max(widths[i], _text_width(font, _cell_text(value)))
         for band in (self._header_band, self._footer_band):

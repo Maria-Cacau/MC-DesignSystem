@@ -4,9 +4,9 @@ from PyQt6.QtCore import QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QFontMetricsF, QPainter
 
 from maria_cacau.design_system.v6.components.types import DSOption
-from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY
+from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY, DSPalette
 
-from ..palette import DSPalette, DSPaletteable
+from ..palette import DSPaletteable
 from .base import _DEFAULT_ANIMATION_MS, DSSelectorBase
 
 _TAB_HEIGHT     = 28

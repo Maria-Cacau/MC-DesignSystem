@@ -5,14 +5,14 @@ from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QSizePolicy
 
 from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
-                                                 DSIconSize, qss_color,
-                                                 with_alpha)
+                                                 DSIconSize, DSPalette,
+                                                 qss_color, with_alpha)
 
-from ..badges import DSBadge, DSBadgeSize, DSBadgeStyle
+from ..badges import DSBadge, DSBadgeSize
 from ..images._image_label import DSImageLabel
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
-from ..palette import DSPalette, DSPaletteable
+from ..palette import DSPaletteable
 
 _OBJECT_NAME = "DSNavItem"
 _TEXT_NAME   = "DSNavItemText"
@@ -62,7 +62,7 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
         self._text_label = QLabel(text)
         self._text_label.setObjectName(_TEXT_NAME)
         self._text_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
-        self._tag_badge = DSBadge(DSBadgeStyle(dot=False), DSBadgeSize.SM, self.palette)
+        self._tag_badge = DSBadge("", dot=False, size=DSBadgeSize.SM, palette=self.palette)
         self._tag_badge.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         self._tag_badge.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
 
@@ -187,7 +187,7 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
         else:
             tint, on_tint = with_alpha(palette.fill, _TAG_GRAY_ALPHA), palette.text_disabled
         self._tag_badge.set_palette(replace(palette, tint=tint, on_tint=on_tint))
-        self._tag_badge.apply(DSBadgeStyle(self._tag, dot=False))
+        self._tag_badge.set_text(self._tag)
 
     def _apply_state(self) -> None:
         color = self._foreground()

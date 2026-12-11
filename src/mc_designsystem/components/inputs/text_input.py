@@ -3,9 +3,8 @@ from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLineEdit, QWidget
 
 from maria_cacau.design_system.v6.helpers import DSMaskable
-from maria_cacau.design_system.v6.tokens import TYPOGRAPHY
+from maria_cacau.design_system.v6.tokens import TYPOGRAPHY, DSPalette
 
-from ..palette import DSPalette
 from .base import DSInputBase
 from .types import DSInputType
 

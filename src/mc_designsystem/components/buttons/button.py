@@ -7,12 +7,12 @@ from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QGraphicsOpacityEffect,
 
 from maria_cacau.design_system.handlers import DSLoadingHandler
 from maria_cacau.design_system.v6.tokens import (LAYOUT, DSFontFamily,
-                                                 DSIconSize, DSTypographyToken,
-                                                 qss_color)
+                                                 DSIconSize, DSPalette,
+                                                 DSTypographyToken, qss_color)
 
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
-from ..palette import DSPalette, DSPaletteable
+from ..palette import DSPaletteable
 from .states import DSButtonState
 from .types import DSButtonType, DSButtonWidth
 
