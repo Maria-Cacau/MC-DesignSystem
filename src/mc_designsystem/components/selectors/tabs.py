@@ -4,8 +4,8 @@ from PyQt6.QtCore import QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import (QFocusEvent, QFontMetricsF, QKeyEvent, QMouseEvent,
                          QPainter, QPaintEvent)
 
-from maria_cacau.design_system.v6.components.types import DSOption
-from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY, DSPalette
+from mc_designsystem.components.types import DSOption
+from mc_designsystem.tokens import LAYOUT, TYPOGRAPHY, DSPalette
 
 from ..palette import DSPaletteable
 from .base import _DEFAULT_ANIMATION_MS, DSSelectorBase

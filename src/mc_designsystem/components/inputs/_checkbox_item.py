@@ -4,7 +4,7 @@ from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFontMetrics, QPainter, QPaintEvent, QPen
 from PyQt6.QtWidgets import QCheckBox, QSizePolicy, QStyleOptionButton
 
-from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY, DSIcon,
+from mc_designsystem.tokens import (LAYOUT, TYPOGRAPHY, DSIcon,
                                                  DSPalette, with_alpha)
 
 from ..icons._icon_paint import paint_icon

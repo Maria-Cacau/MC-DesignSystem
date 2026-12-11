@@ -3,9 +3,9 @@ from collections.abc import Hashable, Iterable, Sequence
 from PyQt6.QtCore import QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QFontMetricsF, QPainter, QPainterPath
 
-from maria_cacau.design_system.v6.components.types import DSOption
-from maria_cacau.design_system.v6.helpers.selection import DSSelectable
-from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY, DSPalette
+from mc_designsystem.components.types import DSOption
+from mc_designsystem.helpers.selection import DSSelectable
+from mc_designsystem.tokens import LAYOUT, TYPOGRAPHY, DSPalette
 
 from ..palette import DSPaletteable
 from .base import _DEFAULT_ANIMATION_MS, DSSelectorBase

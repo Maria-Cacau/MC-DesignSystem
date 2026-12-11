@@ -2,7 +2,7 @@ from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QColor, QFontMetricsF, QPainter, QPalette
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
-from maria_cacau.design_system.v6.tokens import (LAYOUT, DSPalette,
+from mc_designsystem.tokens import (LAYOUT, DSPalette,
                                                  DSStatusType, qss_color)
 
 from ..indicators.dot import DSDot

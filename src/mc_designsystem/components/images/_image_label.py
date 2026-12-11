@@ -1,6 +1,6 @@
 from PyQt6.QtGui import QColor, QPixmap
 
-from maria_cacau.design_system.v6.tokens import DSIcon, DSIconSize
+from mc_designsystem.tokens import DSIcon, DSIconSize
 
 from ..icons._icon_label import DSIconLabel
 from ..icons._icon_paint import glyph, icon_font

@@ -4,7 +4,7 @@ from PyQt6.QtCore import QEvent, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QSizePolicy
 
-from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
+from mc_designsystem.tokens import (LAYOUT, TYPOGRAPHY,
                                                  DSIconSize, DSPalette,
                                                  qss_color, with_alpha)
 

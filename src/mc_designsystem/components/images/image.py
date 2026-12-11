@@ -4,8 +4,8 @@ from dataclasses import dataclass, replace
 from PyQt6.QtCore import QByteArray, QRectF, Qt
 from PyQt6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap
 
-from maria_cacau import asset
-from maria_cacau.design_system.v6.tokens import DSIcon
+from mc_designsystem._assets import read_asset
+from mc_designsystem.tokens import DSIcon
 
 from ..icons._icon_paint import paint_icon
 from .assets import DSImageAsset
@@ -49,7 +49,7 @@ class DSImage:
 
     @classmethod
     def from_asset(cls, asset_file: DSImageAsset) -> "DSImage":
-        return cls.from_file(asset(asset_file.value))
+        return cls.from_bytes(read_asset(asset_file.value))
 
     @classmethod
     def from_file(cls, path: str) -> "DSImage":

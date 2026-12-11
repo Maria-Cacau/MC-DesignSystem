@@ -2,7 +2,7 @@ from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QColor, QResizeEvent
 from PyQt6.QtWidgets import QLabel
 
-from maria_cacau.design_system.v6.tokens import (DSLabelStyle, DSPalette,
+from mc_designsystem.tokens import (DSLabelStyle, DSPalette,
                                                  qss_color)
 
 from ..palette import DSPaletteable

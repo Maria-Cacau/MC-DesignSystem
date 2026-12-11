@@ -2,7 +2,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
-from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
+from mc_designsystem.tokens import (LAYOUT, TYPOGRAPHY,
                                                  DSIconSize, DSPalette,
                                                  DSStatusType, qss_color,
                                                  with_alpha)

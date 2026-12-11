@@ -1,7 +1,7 @@
 from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QFontDatabase, QPainter
 
-from maria_cacau.design_system.v6.tokens import DSFontFamily, DSIcon
+from mc_designsystem.tokens import DSFontFamily, DSIcon
 
 ICON_FONT_FAMILY = DSFontFamily.ICON.value.name
 _PLACEHOLDER_GLYPH = "⊠"

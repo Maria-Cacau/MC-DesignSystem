@@ -3,7 +3,7 @@ from PyQt6.QtGui import QFontMetrics, QPainter
 from PyQt6.QtWidgets import (QCompleter, QStyle, QStyledItemDelegate,
                              QStyleOptionViewItem)
 
-from maria_cacau.design_system.v6.tokens import TYPOGRAPHY, DSPalette
+from mc_designsystem.tokens import TYPOGRAPHY, DSPalette
 
 CODE_ROLE   = Qt.ItemDataRole.UserRole + 1
 SEARCH_ROLE = Qt.ItemDataRole.UserRole + 2

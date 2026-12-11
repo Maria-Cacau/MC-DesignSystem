@@ -2,7 +2,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QLabel
 
-from maria_cacau.design_system.v6.tokens import DSIcon, DSIconSize, qss_color
+from mc_designsystem.tokens import DSIcon, DSIconSize, qss_color
 
 from ._icon_paint import glyph, icon_font
 

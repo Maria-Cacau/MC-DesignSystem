@@ -2,8 +2,8 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLineEdit, QWidget
 
-from maria_cacau.design_system.v6.helpers import DSMaskable
-from maria_cacau.design_system.v6.tokens import TYPOGRAPHY, DSPalette
+from mc_designsystem.helpers import DSMaskable
+from mc_designsystem.tokens import TYPOGRAPHY, DSPalette
 
 from .base import DSInputBase
 from .types import DSInputType

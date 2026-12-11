@@ -4,7 +4,7 @@ from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QFrame, QSizePolicy, QVBoxLayout,
                              QWidget)
 
-from maria_cacau.design_system.v6.tokens import (LAYOUT, DSLabelStyle,
+from mc_designsystem.tokens import (LAYOUT, DSLabelStyle,
                                                  DSPalette, qss_color)
 
 from ..containers import DSContainer, DSContainerStyle

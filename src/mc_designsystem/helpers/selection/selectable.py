@@ -3,7 +3,7 @@ from dataclasses import replace
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from maria_cacau.design_system.v6.components.types import DSOption
+    from mc_designsystem.components.types import DSOption
 
 
 class DSSelectable:

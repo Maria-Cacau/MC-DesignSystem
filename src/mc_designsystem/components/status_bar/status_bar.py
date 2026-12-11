@@ -1,8 +1,8 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
-from maria_cacau.design_system.v6.components.indicators import DSDot
-from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY, DSPalette,
+from mc_designsystem.components.indicators import DSDot
+from mc_designsystem.tokens import (LAYOUT, TYPOGRAPHY, DSPalette,
                                                  DSStatusType, qss_color)
 
 from ..palette import DSPaletteable

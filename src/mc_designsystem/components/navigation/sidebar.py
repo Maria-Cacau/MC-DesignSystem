@@ -4,7 +4,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QButtonGroup, QFrame, QVBoxLayout, QWidget
 
-from maria_cacau.design_system.v6.tokens import (LAYOUT, DSLabelStyle,
+from mc_designsystem.tokens import (LAYOUT, DSLabelStyle,
                                                  DSPalette, qss_color,
                                                  with_alpha)
 

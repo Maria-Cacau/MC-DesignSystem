@@ -1,7 +1,7 @@
 from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtWidgets import QAbstractScrollArea, QScrollBar
 
-from maria_cacau.design_system.v6.tokens import DSPalette, qss_color
+from mc_designsystem.tokens import DSPalette, qss_color
 
 _BAR_THICKNESS = 10
 _THUMB_REST    = 6

@@ -4,7 +4,7 @@ from enum import Enum
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 
-from maria_cacau.design_system.v6.tokens import (DSLabelStyle, DSPalette,
+from mc_designsystem.tokens import (DSLabelStyle, DSPalette,
                                                  DSStatusType)
 
 

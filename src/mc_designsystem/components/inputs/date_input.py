@@ -4,7 +4,7 @@ from PyQt6.QtCore import QDate, QLocale, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QTextCharFormat
 from PyQt6.QtWidgets import QCalendarWidget, QDateEdit, QToolButton, QWidget
 
-from maria_cacau.design_system.v6.tokens import (TYPOGRAPHY, DSIcon,
+from mc_designsystem.tokens import (TYPOGRAPHY, DSIcon,
                                                  DSIconSize, DSPalette,
                                                  qss_color)
 

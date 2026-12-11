@@ -2,7 +2,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLabel, QVBoxLayout
 
-from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY, DSIcon,
+from mc_designsystem.tokens import (LAYOUT, TYPOGRAPHY, DSIcon,
                                                  DSIconSize, DSPalette,
                                                  qss_color)
 

@@ -3,9 +3,9 @@ from collections.abc import Hashable, Iterable, Sequence
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QBoxLayout, QWidget
 
-from maria_cacau.design_system.v6.components.types import DSOption
-from maria_cacau.design_system.v6.helpers.selection import DSSelectable
-from maria_cacau.design_system.v6.tokens import LAYOUT, DSPalette
+from mc_designsystem.components.types import DSOption
+from mc_designsystem.helpers.selection import DSSelectable
+from mc_designsystem.tokens import LAYOUT, DSPalette
 
 from ..palette import DSPaletteable
 from ._checkbox_item import _DSCheckboxItem

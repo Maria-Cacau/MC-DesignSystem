@@ -17,8 +17,6 @@ classifiers = [
 ]
 dependencies = [
     "PyQt6",
-    "matplotlib",
-    "seaborn",
 ]
 
 [project.urls]

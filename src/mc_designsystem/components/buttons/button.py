@@ -5,8 +5,8 @@ from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QGraphicsOpacityEffect,
                              QPushButton, QSizePolicy)
 
-from maria_cacau.design_system.handlers import DSLoadingHandler
-from maria_cacau.design_system.v6.tokens import (LAYOUT, DSFontFamily,
+from mc_designsystem.handlers import DSLoadingHandler
+from mc_designsystem.tokens import (LAYOUT, DSFontFamily,
                                                  DSIconSize, DSPalette,
                                                  DSTypographyToken, qss_color)
 

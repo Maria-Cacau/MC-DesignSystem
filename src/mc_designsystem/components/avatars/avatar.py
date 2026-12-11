@@ -2,7 +2,7 @@ from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QPainter, QPainterPath, QPaintEvent
 from PyQt6.QtWidgets import QWidget
 
-from maria_cacau.design_system.v6.tokens import LAYOUT, DSLabelStyle, DSPalette
+from mc_designsystem.tokens import LAYOUT, DSLabelStyle, DSPalette
 
 from ..images.image import DSImage
 from ..images.imageable import DSImageable

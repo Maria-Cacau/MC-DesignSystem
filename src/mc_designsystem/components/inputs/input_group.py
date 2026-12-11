@@ -4,7 +4,7 @@ from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QHBoxLayout, QLineEdit,
                              QPlainTextEdit, QSizePolicy, QVBoxLayout, QWidget)
 
-from maria_cacau.design_system.v6.tokens import LAYOUT, DSPalette
+from mc_designsystem.tokens import LAYOUT, DSPalette
 
 from ..buttons import DSButton, DSButtonWidth
 from ..containers import DSContainer

@@ -2,7 +2,7 @@ from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QPainterPath, QRegion, QResizeEvent
 from PyQt6.QtWidgets import QFrame
 
-from maria_cacau.design_system.v6.tokens import (LAYOUT, DSPalette, DSShadows,
+from mc_designsystem.tokens import (LAYOUT, DSPalette, DSShadows,
                                                  qss_color)
 
 from ..palette import DSPaletteable

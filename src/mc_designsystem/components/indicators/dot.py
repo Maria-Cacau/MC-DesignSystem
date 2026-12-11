@@ -2,8 +2,8 @@ from PyQt6.QtCore import QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
-from maria_cacau.design_system.v6.motion import DSBlinkAnimation
-from maria_cacau.design_system.v6.tokens import with_alpha
+from mc_designsystem.motion import DSBlinkAnimation
+from mc_designsystem.tokens import with_alpha
 
 _DEFAULT_DIAMETER = 6
 

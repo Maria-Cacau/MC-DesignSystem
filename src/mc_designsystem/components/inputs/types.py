@@ -1,6 +1,6 @@
 from enum import Enum
 
-from maria_cacau.design_system.v6.helpers import DSInputValidator
+from mc_designsystem.helpers import DSInputValidator
 
 
 class DSInputType(Enum):

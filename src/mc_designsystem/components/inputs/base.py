@@ -3,7 +3,7 @@ from PyQt6.QtGui import QPainter, QPaintEvent, QPalette, QPen
 from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QSizePolicy,
                              QVBoxLayout, QWidget)
 
-from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY, DSPalette,
+from mc_designsystem.tokens import (LAYOUT, TYPOGRAPHY, DSPalette,
                                                  DSStatusType, qss_color,
                                                  with_alpha)
 

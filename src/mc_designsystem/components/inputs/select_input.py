@@ -4,10 +4,10 @@ from PyQt6.QtCore import QEvent, QModelIndex, QPoint, Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QPalette, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 
-from maria_cacau.design_system.v6.components.types import DSOption
-from maria_cacau.design_system.v6.helpers.scrollbar import (ds_scrollbar_setup,
+from mc_designsystem.components.types import DSOption
+from mc_designsystem.helpers.scrollbar import (ds_scrollbar_setup,
                                                             ds_scrollbar_style)
-from maria_cacau.design_system.v6.tokens import (TYPOGRAPHY, DSIcon, DSPalette,
+from mc_designsystem.tokens import (TYPOGRAPHY, DSIcon, DSPalette,
                                                  qss_color)
 
 from ._drop_icon import DROP_DOWN_W, paint_drop_icon

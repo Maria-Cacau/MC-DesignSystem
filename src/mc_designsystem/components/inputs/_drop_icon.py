@@ -2,7 +2,7 @@ from PyQt6.QtCore import QRectF
 from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import QWidget
 
-from maria_cacau.design_system.v6.tokens import DSIcon, DSIconSize, with_alpha
+from mc_designsystem.tokens import DSIcon, DSIconSize, with_alpha
 
 from ..icons._icon_paint import paint_icon
 

@@ -1,4 +1,4 @@
-from maria_cacau.design_system.v6.tokens import DSPalette
+from mc_designsystem.tokens import DSPalette
 
 
 class DSPaletteable:
