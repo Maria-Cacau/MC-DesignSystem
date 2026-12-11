@@ -4,6 +4,7 @@ from .cards import DSStatCard
 from .containers import DSContainer, DSContainerStyle
 from .feedback import DSEmptyState, DSNotice
 from .headers import DSSectionHeader
+from .images import DSImage, DSImageAsset
 from .indicators import DSDot
 from .inputs import (DSAreaInput, DSCheckbox, DSCheckboxOption,
                      DSCheckboxStyle, DSDateInput, DSInputBase, DSInputGroup,

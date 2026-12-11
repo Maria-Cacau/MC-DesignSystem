@@ -11,8 +11,7 @@ from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSFontFamily,
                                                  DSIcon, DSIconSize,
                                                  DSTypographyToken)
 
-from ..icons._icon_paint import icon_pixmap
-
+from ..images.image import DSImage
 from .states import DSButtonState
 from .types import DSButtonType, DSButtonWidth
 
@@ -150,7 +149,7 @@ class DSButton(QPushButton, DSLoadingHandler):
             self.setIcon(QIcon())
             return
         parity_dy = ((self.height() - DSIconSize.SM) % 2) / 2
-        self.setIcon(QIcon(icon_pixmap(self._icon, DSIconSize.SM, color, parity_dy)))
+        self.setIcon(DSImage.from_icon(self._icon, DSIconSize.SM, color, parity_dy).icon)
         self.setIconSize(QSize(DSIconSize.SM, DSIconSize.SM))
 
     def _resolve_palette(self) -> _DSButtonPalette:
