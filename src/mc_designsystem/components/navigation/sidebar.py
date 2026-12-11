@@ -105,7 +105,7 @@ class DSSidebar(QFrame):
     def _add_item(self, item: DSNavItem) -> None:
         if item.key in self._buttons:
             raise ValueError(f"Chave duplicada na sidebar: {item.key!r}")
-        button = _DSNavItemButton(item.text, item.icon, item.tag, item.tag_color)
+        button = _DSNavItemButton(item.text, item.image, item.tag, item.tag_color)
         button.setEnabled(item.enabled)
         self._buttons[item.key] = button
         self._group.addButton(button)

@@ -21,26 +21,31 @@ class _DSImageConfig:
     keep_aspect: bool = True
 
 
+@dataclass(frozen=True)
+class _DSIconSpec:
+    icon: DSIcon
+    size: int | None = None
+    color: QColor | None = None
+    offset_y: float = 0.0
+
+
 class DSImage:
     """Origem + configuração de uma imagem. Ícones são fonte: só viram imagem onde o Qt exige um objeto (QIcon, QPixmap)."""
 
-    def __init__(self, loader: Callable[[], QPixmap | None] | None = None, config: _DSImageConfig | None = None) -> None:
+    def __init__(
+        self,
+        loader: Callable[[], QPixmap | None] | None = None,
+        config: _DSImageConfig | None = None,
+        icon_spec: _DSIconSpec | None = None,
+    ) -> None:
         self._loader = loader
         self._config = config or _DSImageConfig()
+        self._icon_spec = icon_spec
         self._cache: QPixmap | None = None
 
     @classmethod
-    def from_icon(cls, icon: DSIcon, size: int, color: QColor, offset_y: float = 0.0) -> "DSImage":
-        def load() -> QPixmap:
-            pixmap = QPixmap(int(size) * _PIXMAP_SCALE, int(size) * _PIXMAP_SCALE)
-            pixmap.setDevicePixelRatio(_PIXMAP_SCALE)
-            pixmap.fill(Qt.GlobalColor.transparent)
-            painter = QPainter(pixmap)
-            paint_icon(painter, QRectF(0, offset_y, size, size), icon, size, color)
-            painter.end()
-            return pixmap
-
-        return cls(load)
+    def from_icon(cls, icon: DSIcon, size: int | None = None, color: QColor | None = None, offset_y: float = 0.0) -> "DSImage":
+        return cls(icon_spec=_DSIconSpec(icon, size, color, offset_y))
 
     @classmethod
     def from_asset(cls, asset_file: DSImageAsset) -> "DSImage":
@@ -64,11 +69,36 @@ class DSImage:
         return cls(lambda: pixmap)
 
     def tinted(self, color: QColor) -> "DSImage":
-        return DSImage(self._loader, replace(self._config, tint=color))
+        return DSImage(self._loader, replace(self._config, tint=color), self._icon_spec)
 
     def sized(self, width: int, height: int, keep_aspect: bool = True) -> "DSImage":
         """Redimensiona para a caixa lógica width×height; o resultado sai em 2x (alta resolução), mesmo para arquivos que entram em 1x."""
-        return DSImage(self._loader, replace(self._config, width=width, height=height, keep_aspect=keep_aspect))
+        config = replace(self._config, width=width, height=height, keep_aspect=keep_aspect)
+        return DSImage(self._loader, config, self._icon_spec)
+
+    def resolved(self, size: int, color: QColor, offset_y: float = 0.0) -> "DSImage":
+        """Preenche tamanho e cor ausentes de um ícone com os padrões do componente; o que já foi definido em `from_icon` prevalece. Imagens que não são ícone voltam inalteradas."""
+        spec = self._icon_spec
+        if spec is None:
+            return self
+        spec = replace(spec, size=spec.size or size, color=spec.color or color, offset_y=spec.offset_y or offset_y)
+        return DSImage(self._loader, self._config, spec)
+
+    @property
+    def is_icon(self) -> bool:
+        return self._icon_spec is not None
+
+    @property
+    def icon_glyph(self) -> DSIcon | None:
+        return self._icon_spec.icon if self._icon_spec is not None else None
+
+    @property
+    def icon_size(self) -> int | None:
+        return self._icon_spec.size if self._icon_spec is not None else None
+
+    @property
+    def icon_color(self) -> QColor | None:
+        return self._icon_spec.color if self._icon_spec is not None else None
 
     @property
     def pixmap(self) -> QPixmap | None:
@@ -92,12 +122,29 @@ class DSImage:
 
     def clear(self) -> None:
         self._loader = None
+        self._icon_spec = None
         self._cache = None
 
+    @staticmethod
+    def _rasterize_icon(spec: _DSIconSpec) -> QPixmap:
+        if spec.size is None or spec.color is None:
+            raise ValueError("Imagem de ícone precisa de size e color para virar pixmap; use from_icon(icon, size, color) ou resolved().")
+        size = int(spec.size)
+        pixmap = QPixmap(size * _PIXMAP_SCALE, size * _PIXMAP_SCALE)
+        pixmap.setDevicePixelRatio(_PIXMAP_SCALE)
+        pixmap.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(pixmap)
+        paint_icon(painter, QRectF(0, spec.offset_y, size, size), spec.icon, size, spec.color)
+        painter.end()
+        return pixmap
+
     def _build(self) -> QPixmap | None:
-        if self._loader is None:
+        if self._icon_spec is not None:
+            pixmap = self._rasterize_icon(self._icon_spec)
+        elif self._loader is not None:
+            pixmap = self._loader()
+        else:
             return None
-        pixmap = self._loader()
         if pixmap is None or pixmap.isNull():
             return None
         config = self._config

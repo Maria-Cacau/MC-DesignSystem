@@ -3,11 +3,12 @@ from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QSizePolicy
 
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, TYPOGRAPHY,
-                                                 DSIcon, DSIconSize,
+                                                 DSIconSize,
                                                  DSLabelStyle, with_alpha)
 
 from ..badges import DSBadge, DSBadgeSize, DSBadgeStyle
-from ..icons._icon_label import DSIconLabel
+from ..images._image_label import DSImageLabel
+from ..images.image import DSImage
 
 _OBJECT_NAME = "DSNavItem"
 _TEXT_NAME   = "DSNavItemText"
@@ -36,7 +37,7 @@ class _DSNavItemButton(QAbstractButton):
     def __init__(
         self,
         text: str,
-        icon: DSIcon | None = None,
+        image: DSImage | None = None,
         tag: str | None = None,
         tag_color: QColor | None = None,
         parent=None,
@@ -48,8 +49,8 @@ class _DSNavItemButton(QAbstractButton):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
         self._hovered = False
-        self._icon = icon
-        self._icon_label: DSIconLabel | None = None
+        self._image = image
+        self._icon_label: DSImageLabel | None = None
         self._tag = tag
         self._tag_color = tag_color
 
@@ -80,12 +81,12 @@ class _DSNavItemButton(QAbstractButton):
         self._text_label.setText(text)
 
     @property
-    def icon_glyph(self) -> DSIcon | None:
-        return self._icon
+    def image(self) -> DSImage | None:
+        return self._image
 
-    def set_icon(self, icon: DSIcon | None) -> None:
-        """`None` remove o ícone."""
-        self._icon = icon
+    def set_image(self, image: DSImage | None) -> None:
+        """`None` remove a imagem."""
+        self._image = image
         self._sync_icon()
         self._apply_state()
 
@@ -162,18 +163,17 @@ class _DSNavItemButton(QAbstractButton):
         return DSLabelStyle.nav_item.text_style.color
 
     def _sync_icon(self) -> None:
-        if self._icon is None:
+        if self._image is None:
             if self._icon_label is not None:
                 self._icon_label.deleteLater()
                 self._icon_label = None
             return
         if self._icon_label is None:
-            self._icon_label = DSIconLabel(self._icon, DSIconSize.MD, self._foreground())
-            self._icon_label.setFixedSize(int(DSIconSize.MD), int(DSIconSize.MD))
+            self._icon_label = DSImageLabel(self._image, DSIconSize.MD, self._foreground())
             self._icon_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
             self._layout.insertWidget(0, self._icon_label)
         else:
-            self._icon_label.set_icon(self._icon)
+            self._icon_label.set_image(self._image)
 
     def _sync_tag(self) -> None:
         self._tag_badge.setVisible(self._tag is not None)

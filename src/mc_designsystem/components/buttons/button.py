@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QGraphicsOpacityEffect,
 
 from maria_cacau.design_system.handlers import DSLoadingHandler
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSFontFamily,
-                                                 DSIcon, DSIconSize,
+                                                 DSIconSize,
                                                  DSTypographyToken)
 
 from ..images.image import DSImage
@@ -35,7 +35,7 @@ class DSButton(QPushButton, DSLoadingHandler):
         text: str,
         type: DSButtonType = DSButtonType.PRIMARY,
         width_mode: DSButtonWidth = DSButtonWidth.DEFAULT,
-        icon: DSIcon | None = None,
+        image: DSImage | None = None,
         parent=None,
     ) -> None:
         super().__init__(text, parent)
@@ -45,7 +45,7 @@ class DSButton(QPushButton, DSLoadingHandler):
         self._type  = type
         self._state = DSButtonState.DEFAULT
         self._width_mode = width_mode
-        self._icon = icon
+        self._image = image
 
         self.color:      QColor | None = None
         self.text_color: QColor | None = None
@@ -68,11 +68,11 @@ class DSButton(QPushButton, DSLoadingHandler):
         self._apply_width()
 
     @property
-    def icon_glyph(self) -> DSIcon | None:
-        return self._icon
+    def image(self) -> DSImage | None:
+        return self._image
 
-    def set_icon(self, icon: DSIcon | None) -> None:
-        self._icon = icon
+    def set_image(self, image: DSImage | None) -> None:
+        self._image = image
         self._apply_style()
 
     def update_state(self, state: DSButtonState) -> None:
@@ -145,11 +145,11 @@ class DSButton(QPushButton, DSLoadingHandler):
         self._apply_icon(palette.text)
 
     def _apply_icon(self, color: QColor) -> None:
-        if self._icon is None:
+        if self._image is None:
             self.setIcon(QIcon())
             return
         parity_dy = ((self.height() - DSIconSize.SM) % 2) / 2
-        self.setIcon(DSImage.from_icon(self._icon, DSIconSize.SM, color, parity_dy).icon)
+        self.setIcon(self._image.resolved(DSIconSize.SM, color, parity_dy).icon)
         self.setIconSize(QSize(DSIconSize.SM, DSIconSize.SM))
 
     def _resolve_palette(self) -> _DSButtonPalette:

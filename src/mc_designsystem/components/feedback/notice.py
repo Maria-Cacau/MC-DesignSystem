@@ -3,11 +3,12 @@ from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, TYPOGRAPHY,
-                                                 DSIcon, DSIconSize,
+                                                 DSIconSize,
                                                  DSStatusType, qss_color,
                                                  with_alpha)
 
-from ..icons._icon_label import DSIconLabel
+from ..images._image_label import DSImageLabel
+from ..images.image import DSImage
 
 _PADDING_V    = LAYOUT.space8
 _PADDING_H    = LAYOUT.space14
@@ -20,14 +21,14 @@ _OBJECT_NAME  = "DSNotice"
 class DSNotice(QFrame):
     """Aviso inline com texto e ícone opcional.
 
-    Cores, por precedência: `accent` > `status` > neutro. O ícone não tem padrão
+    Cores, por precedência: `accent` > `status` > neutro. A imagem não tem padrão
     por status: quem consome escolhe. Tudo pode ser alterado depois de criado.
     """
 
     def __init__(
         self,
         text: str,
-        icon: DSIcon | None = None,
+        image: DSImage | None = None,
         status: DSStatusType | None = None,
         accent: QColor | None = None,
         parent=None,
@@ -38,7 +39,7 @@ class DSNotice(QFrame):
         self._status = status
         self._accent = accent
 
-        self._icon_label: DSIconLabel | None = None
+        self._icon_label: DSImageLabel | None = None
         self._text_label = QLabel(text)
         self._text_label.setFont(TYPOGRAPHY.caption_medium.to_qfont())
         self._text_label.setWordWrap(True)
@@ -49,7 +50,7 @@ class DSNotice(QFrame):
         self._layout.setSpacing(_GAP)
         self._layout.addWidget(self._text_label, 1)
 
-        self._icon = icon
+        self._image = image
         self._sync_icon()
         self._apply_colors()
 
@@ -60,8 +61,8 @@ class DSNotice(QFrame):
         return self._text_label.text()
 
     @property
-    def icon(self) -> DSIcon | None:
-        return self._icon
+    def image(self) -> DSImage | None:
+        return self._image
 
     @property
     def status(self) -> DSStatusType | None:
@@ -74,9 +75,9 @@ class DSNotice(QFrame):
     def set_text(self, text: str) -> None:
         self._text_label.setText(text)
 
-    def set_icon(self, icon: DSIcon | None) -> None:
-        """`None` remove o ícone."""
-        self._icon = icon
+    def set_image(self, image: DSImage | None) -> None:
+        """`None` remove a imagem."""
+        self._image = image
         self._sync_icon()
 
     def set_status(self, status: DSStatusType | None) -> None:
@@ -90,16 +91,16 @@ class DSNotice(QFrame):
     # ── Interno ──────────────────────────────────────────────────────────────
 
     def _sync_icon(self) -> None:
-        if self._icon is None:
+        if self._image is None:
             if self._icon_label is not None:
                 self._icon_label.deleteLater()
                 self._icon_label = None
             return
         if self._icon_label is None:
-            self._icon_label = DSIconLabel(self._icon, DSIconSize.MD, self._text_color())
+            self._icon_label = DSImageLabel(self._image, DSIconSize.MD, self._text_color())
             self._layout.insertWidget(0, self._icon_label)
         else:
-            self._icon_label.set_icon(self._icon)
+            self._icon_label.set_image(self._image)
 
     def _text_color(self) -> QColor:
         if self._accent is not None:
