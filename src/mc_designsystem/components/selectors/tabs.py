@@ -1,6 +1,6 @@
 from collections.abc import Hashable, Sequence
 
-from PyQt6.QtCore import QRectF, Qt
+from PyQt6.QtCore import QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QFontMetricsF, QPainter
 
 from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY
@@ -20,6 +20,8 @@ _SHADOW_OFFSET  = 1
 
 
 class DSTabs(DSSelectorBase):
+
+    current_changed = pyqtSignal(object)
 
     def __init__(
         self,
@@ -43,6 +45,19 @@ class DSTabs(DSSelectorBase):
         self._style = style
         self.update()
 
+    @property
+    def current_key(self) -> Hashable | None:
+        if self._current_index == -1:
+            return None
+        return self._options[self._current_index].key
+
+    def set_current(self, key: Hashable) -> None:
+        """Ignora opções desabilitadas; levanta ValueError para chave desconhecida."""
+        index = self._index_of(key)
+        if index == self._current_index or not self._options[index].enabled:
+            return
+        self._select(index)
+
     # ── Hooks ────────────────────────────────────────────────────────────────
 
     def _control_height(self) -> int:
@@ -62,6 +77,10 @@ class DSTabs(DSSelectorBase):
 
     def _gap(self) -> float:
         return _GAP
+
+    def _activate(self, index: int) -> None:
+        if index != self._current_index and self._options[index].enabled:
+            self._select(index)
 
     def _paint_track(self, painter: QPainter, rect: QRectF) -> None:
         half = _BORDER / 2
@@ -95,3 +114,9 @@ class DSTabs(DSSelectorBase):
         painter.setFont(self._font_active if selected else self._font)
         painter.setPen(color)
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, option.text)
+
+    # ── Interno ──────────────────────────────────────────────────────────────
+
+    def _select(self, index: int) -> None:
+        self._move_indicator(index)
+        self.current_changed.emit(self.current_key)

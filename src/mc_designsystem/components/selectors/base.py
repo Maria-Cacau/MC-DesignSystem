@@ -2,7 +2,7 @@ from collections.abc import Hashable, Sequence
 from dataclasses import replace
 
 from PyQt6.QtCore import (QEasingCurve, QEvent, QPointF, QRectF, QSize, Qt,
-                          QVariantAnimation, pyqtSignal)
+                          QVariantAnimation)
 from PyQt6.QtGui import (QFocusEvent, QKeyEvent, QMouseEvent, QPainter,
                          QPaintEvent)
 from PyQt6.QtWidgets import QSizePolicy, QWidget
@@ -13,8 +13,6 @@ _DEFAULT_ANIMATION_MS = 150
 
 
 class DSSelectorBase(QWidget):
-
-    current_changed = pyqtSignal(object)
 
     def __init__(
         self,
@@ -54,12 +52,6 @@ class DSSelectorBase(QWidget):
     # ── API pública ──────────────────────────────────────────────────────────
 
     @property
-    def current_key(self) -> Hashable | None:
-        if self._current_index == -1:
-            return None
-        return self._options[self._current_index].key
-
-    @property
     def animated(self) -> bool:
         return self._animated
 
@@ -78,13 +70,6 @@ class DSSelectorBase(QWidget):
         if animation_ms < 0:
             raise ValueError(f"animation_ms must be >= 0, got {animation_ms}")
         self._animation.setDuration(animation_ms)
-
-    def set_current(self, key: Hashable) -> None:
-        """Ignora opções desabilitadas; levanta ValueError para chave desconhecida."""
-        index = self._index_of(key)
-        if index == self._current_index or not self._options[index].enabled:
-            return
-        self._select(index)
 
     def set_option_enabled(self, key: Hashable, enabled: bool) -> None:
         index = self._index_of(key)
@@ -118,8 +103,7 @@ class DSSelectorBase(QWidget):
         return self._current_index != -1
 
     def _activate(self, index: int) -> None:
-        if index != self._current_index and self._options[index].enabled:
-            self._select(index)
+        raise NotImplementedError
 
     def _paint_track(self, painter: QPainter, rect: QRectF) -> None:
         raise NotImplementedError
@@ -259,7 +243,7 @@ class DSSelectorBase(QWidget):
     def _is_focus_hovered(self, index: int) -> bool:
         return not self._arrows_select() and self.hasFocus() and index == self._focus_index
 
-    def _select(self, index: int) -> None:
+    def _move_indicator(self, index: int) -> None:
         start = self._indicator_rect
         slides = self._current_index != -1 and index != -1
         self._current_index = index
@@ -274,7 +258,6 @@ class DSSelectorBase(QWidget):
         else:
             self._indicator_rect = target
         self.update()
-        self.current_changed.emit(self.current_key)
 
     def _on_indicator_value(self, value) -> None:
         self._indicator_rect = value

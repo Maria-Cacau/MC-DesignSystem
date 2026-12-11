@@ -1,13 +1,14 @@
 from collections.abc import Hashable, Iterable, Sequence
 
-from PyQt6.QtCore import QRectF, Qt
+from PyQt6.QtCore import QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QFontMetricsF, QPainter, QPainterPath
 
+from maria_cacau.design_system.v6.helpers.selection import DSSelectable
 from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY
 
 from .base import _DEFAULT_ANIMATION_MS, DSSelectorBase
 from .style import DSSegmentedStyle
-from .types import DSSelectorOption
+from .types import DSSegmentedOption
 
 _HEIGHT    = 30
 _BORDER    = 1
@@ -15,12 +16,14 @@ _PADDING_H = 6
 _RADIUS    = LAYOUT.radius4
 
 
-class DSSegmented(DSSelectorBase):
+class DSSegmented(DSSelectable, DSSelectorBase):
+
+    selection_changed = pyqtSignal(tuple)
 
     def __init__(
         self,
-        options: Sequence[DSSelectorOption],
-        current: Hashable | Iterable[Hashable] | None = None,
+        options: Sequence[DSSegmentedOption],
+        selected: DSSegmentedOption | Hashable | Iterable[DSSegmentedOption | Hashable] | None = None,
         multiple: bool = False,
         allow_empty: bool = True,
         animated: bool = True,
@@ -30,10 +33,12 @@ class DSSegmented(DSSelectorBase):
     ) -> None:
         self._style = style or DSSegmentedStyle()
         self._font = TYPOGRAPHY.label.to_qfont()
-        self._multiple = multiple
-        self._allow_empty = allow_empty
-        self._selected: set[int] = set()
-        super().__init__(options, current, animated, animation_ms, parent)
+        self._ds_multiple = multiple
+        self._ds_allow_empty = allow_empty
+        super().__init__(options, None, animated, animation_ms, parent)
+        initial = self._initial_selection(selected)
+        if initial:
+            self.set_selected(initial)
 
     @property
     def style(self) -> DSSegmentedStyle:
@@ -43,32 +48,22 @@ class DSSegmented(DSSelectorBase):
         self._style = style
         self.update()
 
-    @property
-    def multiple(self) -> bool:
-        return self._multiple
+    def set_multiple(self, multiple: bool) -> None:
+        super().set_multiple(multiple)
+        self._sync_indicator()
 
-    @property
-    def allow_empty(self) -> bool:
-        return self._allow_empty
+    # ── Hooks da seleção ─────────────────────────────────────────────────────
 
-    @property
-    def current_key(self) -> Hashable | tuple[Hashable, ...] | None:
-        if self._multiple:
-            return self._selected_keys()
-        return super().current_key
+    def _on_options_changed(self) -> None:
+        if self._hover_index >= len(self._options) or (
+            self._hover_index != -1 and not self._options[self._hover_index].enabled
+        ):
+            self._hover_index = -1
+        self._sync_indicator()
+        self.updateGeometry()
 
-    def set_current(self, key: Hashable | Iterable[Hashable] | None) -> None:
-        """Ignora opções desabilitadas; levanta ValueError para chave desconhecida ou vazio sem allow_empty."""
-        if self._multiple:
-            self._set_multiple(key)
-            return
-        if key is None:
-            if not self._allow_empty:
-                raise ValueError("Empty selection is not allowed")
-            if self._current_index != -1:
-                self._select(-1)
-            return
-        super().set_current(key)
+    def _on_selection_changed(self) -> None:
+        self._sync_indicator()
 
     # ── Hooks ────────────────────────────────────────────────────────────────
 
@@ -96,22 +91,13 @@ class DSSegmented(DSSelectorBase):
         return QRectF(left, content.top(), right - left, content.height())
 
     def _is_selected(self, index: int) -> bool:
-        if self._multiple:
-            return index in self._selected
-        return super()._is_selected(index)
+        return self.is_selected(self._options[index])
 
     def _arrows_select(self) -> bool:
-        return not self._multiple
+        return not self.multiple
 
     def _activate(self, index: int) -> None:
-        if not self._options[index].enabled:
-            return
-        if self._multiple:
-            self._toggle(index)
-        elif index != self._current_index:
-            self._select(index)
-        elif self._allow_empty:
-            self._select(-1)
+        self.toggle(self._options[index])
 
     def _paint_track(self, painter: QPainter, rect: QRectF) -> None:
         outer = QPainterPath()
@@ -137,12 +123,12 @@ class DSSegmented(DSSelectorBase):
         self,
         painter: QPainter,
         rect: QRectF,
-        option: DSSelectorOption,
+        option: DSSegmentedOption,
         selected: bool,
         hovered: bool,
     ) -> None:
         painter.setPen(Qt.PenStyle.NoPen)
-        if self._multiple:
+        if self.multiple:
             filled = selected
             if filled:
                 painter.setBrush(self._style.selected)
@@ -164,40 +150,34 @@ class DSSegmented(DSSelectorBase):
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
-    def _initial_index(self, current: Hashable | Iterable[Hashable] | None) -> int:
-        if self._multiple:
-            self._selected = {self._index_of(key) for key in (current or ())}
-            if not self._selected and not self._allow_empty:
-                self._selected = {super()._initial_index(None)}
-            return -1
-        if current is None and self._allow_empty:
-            return -1
-        return super()._initial_index(current)
+    @property
+    def _options(self) -> list[DSSegmentedOption]:
+        return self._ds_options
+
+    @_options.setter
+    def _options(self, options: Sequence[DSSegmentedOption]) -> None:
+        self._ds_options = list(options)
+
+    def _initial_index(self, current: Hashable | None) -> int:
+        return -1
+
+    def _initial_selection(self, selected) -> list:
+        if selected is None:
+            chosen = []
+        elif isinstance(selected, (str, DSSegmentedOption)) or not isinstance(selected, Iterable):
+            chosen = [selected]
+        else:
+            chosen = list(selected)
+        if not chosen and not self.allow_empty:
+            first = next((option for option in self._options if option.enabled), None)
+            chosen = [first] if first else []
+        return chosen
+
+    def _sync_indicator(self) -> None:
+        chosen = self.selected_options
+        index = self._options.index(chosen[0]) if chosen and not self.multiple else -1
+        self._move_indicator(index)
 
     @staticmethod
     def _bled(rect: QRectF) -> QRectF:
         return rect.adjusted(-_BORDER, -_BORDER, _BORDER, _BORDER)
-
-    def _selected_keys(self) -> tuple[Hashable, ...]:
-        return tuple(self._options[index].key for index in sorted(self._selected))
-
-    def _set_multiple(self, keys: Iterable[Hashable] | None) -> None:
-        requested = {self._index_of(key) for key in (keys or ())}
-        if not requested and not self._allow_empty:
-            raise ValueError("Empty selection is not allowed")
-        indexes = {index for index in requested if self._options[index].enabled}
-        if (requested and not indexes) or indexes == self._selected:
-            return
-        self._selected = indexes
-        self.update()
-        self.current_changed.emit(self._selected_keys())
-
-    def _toggle(self, index: int) -> None:
-        if index in self._selected:
-            if not self._allow_empty and len(self._selected) == 1:
-                return
-            self._selected.discard(index)
-        else:
-            self._selected.add(index)
-        self.update()
-        self.current_changed.emit(self._selected_keys())
