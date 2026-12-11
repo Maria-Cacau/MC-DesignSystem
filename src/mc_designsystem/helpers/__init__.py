@@ -1,4 +1,4 @@
-from .masks import DSInputMask, DSMaskHandler
+from .masks import DSInputMask, DSMaskable, DSMaskHandler
 from .validators import DSInputValidator
 
-__all__ = ["DSInputMask", "DSMaskHandler", "DSInputValidator"]
+__all__ = ["DSInputMask", "DSMaskable", "DSMaskHandler", "DSInputValidator"]
