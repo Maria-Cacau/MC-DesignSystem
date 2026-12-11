@@ -6,22 +6,34 @@ from PyQt6.QtGui import QColor
 
 class DSIcon(StrEnum):
     """
-    Catálogo de glifos da fonte mc-icons. Os valores são codepoints reservados
-    (área privada) para a mc-icons.ttf futura; até a fonte existir, o DSIconLabel
-    exibe um glifo provisório no lugar.
+    Catálogo de glifos da fonte mc-icons (assets/fonts/mc-icons.ttf). Os valores são codepoints
+    da área privada (U+E000 em diante), nunca renumerados. Arquivo gerado: não editar à mão,
+    adicionar ícones pelo manifesto e script de build da fonte.
     """
 
-    PRODUCTS     = "\ue000"   # grid 4 quadrados — nav Produtos
-    DELIVERY     = "\ue001"   # caminhão        — nav Entregas
-    SEARCH       = "\ue002"   # lupa            — botão Consultar
-    SAVE         = "\ue003"   # disquete        — botão Salvar
-    MONITOR      = "\ue004"   # tela            — empty state
-    CHECK        = "\ue005"   # checkmark       — notice / sucesso
-    CHECK_CIRCLE = "\ue006"   # check em círculo — banner de sucesso do formulário
-    ALERT_CIRCLE = "\ue007"   # exclamação em círculo — banner de erro
-    WARNING      = "\ue008"   # triângulo de alerta
-    INFO         = "\ue009"   # informação
-    CALENDAR     = "\ue00a"   # calendário      — date picker (filter bar)
+    PRODUCTS     = "\ue000"
+    DELIVERY     = "\ue001"
+    SEARCH       = "\ue002"
+    SAVE         = "\ue003"
+    MONITOR      = "\ue004"
+    CHECK        = "\ue005"
+    CHECK_CIRCLE = "\ue006"
+    ALERT_CIRCLE = "\ue007"
+    WARNING      = "\ue008"
+    INFO         = "\ue009"
+    CALENDAR     = "\ue00a"
+    NEW_ORDER    = "\ue00b"
+    ID_CARD      = "\ue00c"
+    MAP_PIN      = "\ue00d"
+    DOCUMENT     = "\ue00e"
+    X_CIRCLE     = "\ue00f"
+    CHEVRON_DOWN = "\ue010"
+    TRASH        = "\ue011"
+    COPY         = "\ue012"
+    ARROW_RIGHT  = "\ue013"
+    MENU         = "\ue014"
+    PLUS         = "\ue015"
+    CLOSE        = "\ue016"
 
 
 class DSIconSize(IntEnum):

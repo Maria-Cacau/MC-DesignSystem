@@ -4,8 +4,10 @@ from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFontMetrics, QPainter, QPaintEvent, QPen
 from PyQt6.QtWidgets import QCheckBox, QSizePolicy, QStyleOptionButton
 
-from maria_cacau.design_system.v6.tokens import LAYOUT, TYPOGRAPHY, with_alpha
+from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY, DSIcon,
+                                                 with_alpha)
 
+from ..icons._icon_paint import paint_icon
 from .checkbox_style import DSCheckboxStyle
 
 _BOX_SIZE      = 14
@@ -13,7 +15,7 @@ _BOX_RADIUS    = 3.5
 _BOX_BORDER    = 1.0
 _RING_WIDTH    = 2
 _LABEL_GAP     = 6
-_CHECK_PEN     = 1.6
+_CHECK_SIZE    = 14
 _DISABLED_ALPHA = 0.6
 
 
@@ -107,19 +109,8 @@ class _DSCheckboxItem(QCheckBox):
         painter.setBrush(fill)
         painter.drawRoundedRect(box.adjusted(half, half, -half, -half), _BOX_RADIUS, _BOX_RADIUS)
 
-    # TODO: substituir pelo ícone da fonte de ícones do DS quando ela estiver disponível.
     def _paint_mark(self, painter: QPainter, box: QRectF) -> None:
-        pen = QPen(self._style.check_mark, _CHECK_PEN)
-        pen.setCapStyle(Qt.PenCapStyle.RoundCap)
-        pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
-        painter.setPen(pen)
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        x, y = box.left(), box.top()
-        painter.drawPolyline([
-            QPointF(x + 3.8, y + 7.3),
-            QPointF(x + 6.1, y + 9.6),
-            QPointF(x + 10.3, y + 4.8),
-        ])
+        paint_icon(painter, box, DSIcon.CHECK, _CHECK_SIZE, self._style.check_mark)
 
     def _paint_label(self, painter: QPainter, box: QRectF) -> None:
         color = self._style.label if self.isEnabled() else self._style.label_disabled

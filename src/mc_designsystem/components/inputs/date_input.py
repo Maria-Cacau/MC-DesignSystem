@@ -4,9 +4,10 @@ from PyQt6.QtCore import QDate, QLocale, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QTextCharFormat
 from PyQt6.QtWidgets import QCalendarWidget, QDateEdit, QWidget
 
-from maria_cacau.design_system.v6.tokens import COLORS, TYPOGRAPHY, qss_color
+from maria_cacau.design_system.v6.tokens import (COLORS, TYPOGRAPHY, DSIcon,
+                                                 qss_color)
 
-from ._chevron import DROP_DOWN_W, paint_chevron
+from ._drop_icon import DROP_DOWN_W, paint_drop_icon
 from .base import DSInputBase
 from .style import DSInputStyle
 
@@ -22,7 +23,7 @@ class _DSDateEdit(QDateEdit):
 
     def paintEvent(self, event) -> None:
         super().paintEvent(event)
-        paint_chevron(self, self.arrow_color)
+        paint_drop_icon(self, DSIcon.CALENDAR, self.arrow_color)
 
 
 class DSDateInput(DSInputBase):

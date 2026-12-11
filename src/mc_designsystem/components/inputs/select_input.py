@@ -4,9 +4,10 @@ from PyQt6.QtCore import QEvent, QModelIndex, QPoint, Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QPalette, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 
-from maria_cacau.design_system.v6.tokens import COLORS, TYPOGRAPHY, qss_color
+from maria_cacau.design_system.v6.tokens import (COLORS, TYPOGRAPHY, DSIcon,
+                                                 qss_color)
 
-from ._chevron import DROP_DOWN_W, paint_chevron
+from ._drop_icon import DROP_DOWN_W, paint_drop_icon
 from ._search import (CODE_ROLE, EMPTY_ROLE, ROW_ROLE, SEARCH_ROLE,
                       _DSCompleter, _DSSearchDelegate)
 from .base import _RING, DSInputBase
@@ -45,7 +46,7 @@ class _DSCombo(QComboBox):
 
     def paintEvent(self, event) -> None:
         super().paintEvent(event)
-        paint_chevron(self, self.arrow_color)
+        paint_drop_icon(self, DSIcon.CHEVRON_DOWN, self.arrow_color)
 
 
 class DSSelectInput(DSInputBase):

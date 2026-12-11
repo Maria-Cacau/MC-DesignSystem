@@ -1,14 +1,18 @@
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
-from PyQt6.QtGui import QColor, QFont
+from PyQt6.QtCore import QSize
+from PyQt6.QtGui import QColor, QFont, QIcon
 from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QGraphicsOpacityEffect,
                              QPushButton, QSizePolicy)
 
 from maria_cacau.design_system.handlers import DSLoadingHandler
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSFontFamily,
+                                                 DSIconSize,
                                                  DSTypographyToken)
 
+from ..images.image import DSImage
+from ..images.imageable import DSImageable
 from .states import DSButtonState
 from .types import DSButtonType, DSButtonWidth
 
@@ -25,13 +29,14 @@ class _DSButtonPalette:
     border:   QColor | None = None
 
 
-class DSButton(QPushButton, DSLoadingHandler):
+class DSButton(DSImageable, QPushButton, DSLoadingHandler):
 
     def __init__(
         self,
         text: str,
         type: DSButtonType = DSButtonType.PRIMARY,
         width_mode: DSButtonWidth = DSButtonWidth.DEFAULT,
+        image: DSImage | None = None,
         parent=None,
     ) -> None:
         super().__init__(text, parent)
@@ -49,7 +54,7 @@ class DSButton(QPushButton, DSLoadingHandler):
         self._apply_width()
 
         self._setup_loading()
-        self._apply_style()
+        self.set_image(image)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -61,6 +66,15 @@ class DSButton(QPushButton, DSLoadingHandler):
     def width_mode(self, width_mode: DSButtonWidth) -> None:
         self._width_mode = width_mode
         self._apply_width()
+
+    def _apply_image(self) -> None:
+        color = self._apply_style()
+        if self.image is None:
+            self.setIcon(QIcon())
+            return
+        parity_dy = ((self.height() - DSIconSize.SM) % 2) / 2
+        self.setIcon(self.image.resolved(DSIconSize.SM, color, parity_dy).icon)
+        self.setIconSize(QSize(DSIconSize.SM, DSIconSize.SM))
 
     def update_state(self, state: DSButtonState) -> None:
         self._state = state
@@ -91,7 +105,7 @@ class DSButton(QPushButton, DSLoadingHandler):
 
     def refresh_style(self) -> None:
         """Reaplica o QSS — chamar após mudar `color`/`text_color` manualmente."""
-        self._apply_style()
+        self._apply_image()
 
     # ── Largura ──────────────────────────────────────────────────────────────
 
@@ -114,7 +128,7 @@ class DSButton(QPushButton, DSLoadingHandler):
 
     # ── Estilo ───────────────────────────────────────────────────────────────
 
-    def _apply_style(self) -> None:
+    def _apply_style(self) -> QColor:
         palette = self._resolve_palette()
 
         border_css = f"1px solid {palette.border.name()}" if palette.border else "none"
@@ -129,6 +143,7 @@ class DSButton(QPushButton, DSLoadingHandler):
             f"QPushButton:hover {{ background-color: {palette.bg_hover.name()}; }}",
         ]
         self.setStyleSheet(" ".join(rules))
+        return palette.text
 
     def _resolve_palette(self) -> _DSButtonPalette:
         match self._type:

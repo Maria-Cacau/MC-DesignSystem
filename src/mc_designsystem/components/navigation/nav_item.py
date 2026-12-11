@@ -3,11 +3,13 @@ from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QSizePolicy
 
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, TYPOGRAPHY,
-                                                 DSIcon, DSIconSize,
+                                                 DSIconSize,
                                                  DSLabelStyle, with_alpha)
 
 from ..badges import DSBadge, DSBadgeSize, DSBadgeStyle
-from ..icons._icon_label import DSIconLabel
+from ..images._image_label import DSImageLabel
+from ..images.image import DSImage
+from ..images.imageable import DSImageable
 
 _OBJECT_NAME = "DSNavItem"
 _TEXT_NAME   = "DSNavItemText"
@@ -25,7 +27,7 @@ _BAR_HEIGHT = 14
 _BAR_RADIUS = 2
 
 
-class _DSNavItemButton(QAbstractButton):
+class _DSNavItemButton(DSImageable, QAbstractButton):
     """Botão de item da sidebar (privado do pacote; a API pública é `DSNavItem` + `DSSidebar`): ícone, texto e tag opcional.
 
     É um botão checkable: `setChecked(True)` marca o item ativo, e vários itens
@@ -36,7 +38,7 @@ class _DSNavItemButton(QAbstractButton):
     def __init__(
         self,
         text: str,
-        icon: DSIcon | None = None,
+        image: DSImage | None = None,
         tag: str | None = None,
         tag_color: QColor | None = None,
         parent=None,
@@ -48,8 +50,7 @@ class _DSNavItemButton(QAbstractButton):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
         self._hovered = False
-        self._icon = icon
-        self._icon_label: DSIconLabel | None = None
+        self._icon_label: DSImageLabel | None = None
         self._tag = tag
         self._tag_color = tag_color
 
@@ -66,7 +67,7 @@ class _DSNavItemButton(QAbstractButton):
         self._layout.addWidget(self._text_label, 1)
         self._layout.addWidget(self._tag_badge)
 
-        self._sync_icon()
+        self.set_image(image)
         self._sync_tag()
         self._apply_state()
         self.toggled.connect(lambda _: self._apply_state())
@@ -78,16 +79,6 @@ class _DSNavItemButton(QAbstractButton):
 
     def setText(self, text: str) -> None:
         self._text_label.setText(text)
-
-    @property
-    def icon_glyph(self) -> DSIcon | None:
-        return self._icon
-
-    def set_icon(self, icon: DSIcon | None) -> None:
-        """`None` remove o ícone."""
-        self._icon = icon
-        self._sync_icon()
-        self._apply_state()
 
     @property
     def tag(self) -> str | None:
@@ -161,19 +152,22 @@ class _DSNavItemButton(QAbstractButton):
             return COLORS.fg_on_brand_muted
         return DSLabelStyle.nav_item.text_style.color
 
+    def _apply_image(self) -> None:
+        self._sync_icon()
+        self._apply_state()
+
     def _sync_icon(self) -> None:
-        if self._icon is None:
+        if self.image is None:
             if self._icon_label is not None:
                 self._icon_label.deleteLater()
                 self._icon_label = None
             return
         if self._icon_label is None:
-            self._icon_label = DSIconLabel(self._icon, DSIconSize.MD, self._foreground())
-            self._icon_label.setFixedSize(int(DSIconSize.MD), int(DSIconSize.MD))
+            self._icon_label = DSImageLabel(self.image, DSIconSize.MD, self._foreground())
             self._icon_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
             self._layout.insertWidget(0, self._icon_label)
         else:
-            self._icon_label.set_icon(self._icon)
+            self._icon_label.set_image(self.image)
 
     def _sync_tag(self) -> None:
         self._tag_badge.setVisible(self._tag is not None)
