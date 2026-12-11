@@ -149,7 +149,6 @@ class DSButton(QPushButton, DSLoadingHandler):
         if self._icon is None:
             self.setIcon(QIcon())
             return
-        # QIcon is placed at an integer offset: an odd leftover floors half a pixel above the button center.
         parity_dy = ((self.height() - DSIconSize.SM) % 2) / 2
         self.setIcon(QIcon(icon_pixmap(self._icon, DSIconSize.SM, color, parity_dy)))
         self.setIconSize(QSize(DSIconSize.SM, DSIconSize.SM))

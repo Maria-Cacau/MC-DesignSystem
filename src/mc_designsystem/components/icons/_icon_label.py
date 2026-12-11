@@ -2,7 +2,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QLabel
 
-from maria_cacau.design_system.v6.tokens import DSIcon, DSIconSize
+from maria_cacau.design_system.v6.tokens import DSIcon, DSIconSize, qss_color
 
 from ._icon_paint import glyph, icon_font
 
@@ -25,5 +25,4 @@ class DSIconLabel(QLabel):
         self.setText(glyph(icon))
 
     def set_color(self, color: QColor) -> None:
-        # Escopo por objectName: QLabel herda de QFrame e o seletor de tipo cascateia.
-        self.setStyleSheet(f"#{_OBJECT_NAME} {{ color: {color.name()}; }}")
+        self.setStyleSheet(f"#{_OBJECT_NAME} {{ color: {qss_color(color)}; }}")
