@@ -3,9 +3,8 @@ from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, TYPOGRAPHY,
-                                                 DSIconSize,
-                                                 DSStatusType, qss_color,
-                                                 with_alpha)
+                                                 DSIconSize, DSStatusType,
+                                                 qss_color, with_alpha)
 
 from ..images._image_label import DSImageLabel
 from ..images.image import DSImage

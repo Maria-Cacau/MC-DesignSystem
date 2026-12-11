@@ -8,8 +8,7 @@ from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QGraphicsOpacityEffect,
 
 from maria_cacau.design_system.handlers import DSLoadingHandler
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSFontFamily,
-                                                 DSIconSize,
-                                                 DSTypographyToken)
+                                                 DSIconSize, DSTypographyToken)
 
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
