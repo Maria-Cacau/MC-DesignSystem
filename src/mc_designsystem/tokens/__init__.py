@@ -2,7 +2,7 @@ from ._colors import COLORS, DSColorTokens, qss_color, with_alpha
 from ._fonts import DSFontFamily, DSFontFamilyToken, load_fonts
 from ._icons import DSIcon, DSIconSize, DSIconStyle
 from ._layout import LAYOUT, DSLayoutTokens
-from ._palette import DSPalette
+from ._palette import DSPalette, DSPaletteRole
 from ._shadows import DSShadowConfig, DSShadows
 from ._status import DSStatusType
 from ._text_styles import DSLabelStyle, DSTextStyle
@@ -22,6 +22,7 @@ __all__ = [
     "LAYOUT",
     "DSLayoutTokens",
     "DSPalette",
+    "DSPaletteRole",
     "DSShadowConfig",
     "DSShadows",
     "DSStatusType",

@@ -1,6 +1,6 @@
 from collections.abc import Callable
 
-from PyQt6.QtCore import QSize, Qt
+from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QGraphicsOpacityEffect,
                              QPushButton, QSizePolicy)
@@ -10,6 +10,7 @@ from maria_cacau.design_system.v6.tokens import (LAYOUT, DSFontFamily,
                                                  DSIconSize, DSPalette,
                                                  DSTypographyToken, qss_color)
 
+from ..icons._icon_paint import paint_icon
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
 from ..palette import DSPaletteable
@@ -66,14 +67,37 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
 
     def _apply_image(self) -> None:
         color = self._apply_style()
+        self._icon_color = color
         if self.image is None:
             self.setIcon(QIcon())
             return
-        parity_dy = ((self.height() - DSIconSize.SM) % 2) / 2
-        icon = self.image.resolved(DSIconSize.SM, color, parity_dy)
         extra = _ICON_TEXT_GAP - _QT_ICON_TEXT_GAP if self._label else 0
-        self.setIcon(_with_trailing_space(icon.pixmap, extra) if extra else icon.icon)
-        self.setIconSize(QSize(DSIconSize.SM + extra, DSIconSize.SM))
+        width = DSIconSize.SM + extra
+        if self.image.is_icon:
+            self.setIcon(_blank_icon(width, DSIconSize.SM))
+        else:
+            icon = self.image.resolved(DSIconSize.SM, color)
+            self.setIcon(_with_trailing_space(icon.pixmap, extra) if extra else icon.icon)
+        self.setIconSize(QSize(width, DSIconSize.SM))
+
+    def paintEvent(self, event) -> None:
+        super().paintEvent(event)
+        image = self.image
+        if image is None or not image.is_icon:
+            return
+        resolved = image.resolved(DSIconSize.SM, self._icon_color)
+        size = resolved.icon_size
+        icon_width = self.iconSize().width()
+        text_width = self.fontMetrics().horizontalAdvance(self.text()) + _QT_ICON_TEXT_GAP if self.text() else 0
+        content = self.rect().adjusted(LAYOUT.space14, 0, -LAYOUT.space14, 0)
+        left = content.left() + (content.width() - icon_width - text_width) / 2
+        top = (self.height() - size) / 2
+        painter = QPainter(self)
+        paint_icon(
+            painter, QRectF(QPointF(int(left), round(top) + resolved.icon_offset_y), QSize(size, size).toSizeF()),
+            resolved.icon_glyph, size, resolved.icon_color,
+        )
+        painter.end()
 
     def update_state(self, state: DSButtonState) -> None:
         self._state = state
@@ -154,7 +178,7 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
                 bg, bg_hover, text, border = palette.fill, palette.fill_hover, palette.on_fill, None
             case DSButtonType.SECONDARY:
                 bg, bg_hover, text, border = (
-                    palette.surface_subtle, palette.border_subtle, palette.text, palette.border,
+                    palette.surface_subtle, palette.surface_hover, palette.text, palette.border,
                 )
             case DSButtonType.ICON:
                 bg, bg_hover, text, border = palette.surface, palette.surface_subtle, palette.text_muted, None
@@ -190,3 +214,9 @@ def _with_trailing_space(pixmap: QPixmap | None, width: int) -> QIcon:
     painter.drawPixmap(0, 0, pixmap)
     painter.end()
     return QIcon(padded)
+
+
+def _blank_icon(width: int, height: int) -> QIcon:
+    pixmap = QPixmap(width, height)
+    pixmap.fill(Qt.GlobalColor.transparent)
+    return QIcon(pixmap)
