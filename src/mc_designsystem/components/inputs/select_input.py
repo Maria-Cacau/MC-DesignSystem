@@ -4,6 +4,7 @@ from PyQt6.QtCore import QEvent, QModelIndex, QPoint, Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QPalette, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 
+from maria_cacau.design_system.v6.components.types import DSOption
 from maria_cacau.design_system.v6.tokens import (COLORS, TYPOGRAPHY, DSIcon,
                                                  qss_color)
 
@@ -12,7 +13,6 @@ from ._search import (CODE_ROLE, EMPTY_ROLE, ROW_ROLE, SEARCH_ROLE,
                       _DSCompleter, _DSSearchDelegate)
 from .base import _RING, DSInputBase
 from .style import DSInputStyle
-from .types import DSSelectOption
 
 _PLACEHOLDER = "— Selecione —"
 _ITEM_PADDING = "6px 9px"
@@ -55,7 +55,7 @@ class DSSelectInput(DSInputBase):
 
     def __init__(
         self,
-        options: Sequence[DSSelectOption] = (),
+        options: Sequence[DSOption] = (),
         label: str | None = None,
         placeholder: str = _PLACEHOLDER,
         current: Hashable | None = None,
@@ -70,7 +70,7 @@ class DSSelectInput(DSInputBase):
         self._model = QStandardItemModel(self._combo)
         self._combo.setModel(self._model)
         self._keys: list[Hashable] = []
-        self._options: list[DSSelectOption] = []
+        self._options: list[DSOption] = []
         self._searchable = False
         self._browse_max_items = _BROWSE_MAX_ITEMS
         self._search_max_items = _SEARCH_MAX_ITEMS
@@ -121,7 +121,7 @@ class DSSelectInput(DSInputBase):
     def set_current(self, key: Hashable | None) -> None:
         self._select(key)
 
-    def set_options(self, options: Sequence[DSSelectOption], keep_current: bool = True) -> None:
+    def set_options(self, options: Sequence[DSOption], keep_current: bool = True) -> None:
         previous = self.current_key
         self._combo.blockSignals(True)
         try:
@@ -200,7 +200,7 @@ class DSSelectInput(DSInputBase):
             raise ValueError(f"Unknown option key: {key!r}")
         return self._keys.index(key)
 
-    def _fill(self, options: Sequence[DSSelectOption]) -> None:
+    def _fill(self, options: Sequence[DSOption]) -> None:
         keys = [option.key for option in options]
         if len(set(keys)) != len(keys):
             raise ValueError("Duplicate option keys")

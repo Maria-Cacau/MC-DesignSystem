@@ -1,7 +1,5 @@
-from dataclasses import dataclass, field
 from enum import Enum
 
-from maria_cacau.design_system.v6.components.types import DSOption
 from maria_cacau.design_system.v6.helpers import DSInputValidator
 
 
@@ -20,9 +18,3 @@ _VALIDATORS = {
     DSInputType.DECIMAL: DSInputValidator.DECIMAL,
 }
 
-
-@dataclass(frozen=True)
-class DSSelectOption(DSOption):
-    """Opção do `DSSelectInput`, com `code` opcional exibido junto ao texto."""
-
-    code: str | None = field(default=None, compare=False)

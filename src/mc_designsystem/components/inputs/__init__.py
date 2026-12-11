@@ -7,4 +7,4 @@ from .input_group import DSInputGroup
 from .select_input import DSSelectInput
 from .style import DSInputStyle
 from .text_input import DSTextInput
-from .types import DSInputType, DSSelectOption
+from .types import DSInputType
