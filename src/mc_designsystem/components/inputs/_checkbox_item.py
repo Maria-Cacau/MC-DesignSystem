@@ -108,7 +108,6 @@ class _DSCheckboxItem(QCheckBox):
         painter.drawRoundedRect(box.adjusted(half, half, -half, -half), _BOX_RADIUS, _BOX_RADIUS)
 
     # TODO: substituir pelo ícone da fonte de ícones do DS quando ela estiver disponível.
-    # TODO: substituir pelo ícone da fonte de ícones do DS quando ela estiver disponível.
     def _paint_mark(self, painter: QPainter, box: QRectF) -> None:
         pen = QPen(self._style.check_mark, _CHECK_PEN)
         pen.setCapStyle(Qt.PenCapStyle.RoundCap)
