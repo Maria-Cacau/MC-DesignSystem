@@ -1,13 +1,17 @@
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
-from PyQt6.QtGui import QColor, QFont
+from PyQt6.QtCore import QSize
+from PyQt6.QtGui import QColor, QFont, QIcon
 from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QGraphicsOpacityEffect,
                              QPushButton, QSizePolicy)
 
 from maria_cacau.design_system.handlers import DSLoadingHandler
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSFontFamily,
+                                                 DSIcon, DSIconSize,
                                                  DSTypographyToken)
+
+from ..icons._icon_paint import icon_pixmap
 
 from .states import DSButtonState
 from .types import DSButtonType, DSButtonWidth
@@ -32,6 +36,7 @@ class DSButton(QPushButton, DSLoadingHandler):
         text: str,
         type: DSButtonType = DSButtonType.PRIMARY,
         width_mode: DSButtonWidth = DSButtonWidth.DEFAULT,
+        icon: DSIcon | None = None,
         parent=None,
     ) -> None:
         super().__init__(text, parent)
@@ -41,6 +46,7 @@ class DSButton(QPushButton, DSLoadingHandler):
         self._type  = type
         self._state = DSButtonState.DEFAULT
         self._width_mode = width_mode
+        self._icon = icon
 
         self.color:      QColor | None = None
         self.text_color: QColor | None = None
@@ -61,6 +67,14 @@ class DSButton(QPushButton, DSLoadingHandler):
     def width_mode(self, width_mode: DSButtonWidth) -> None:
         self._width_mode = width_mode
         self._apply_width()
+
+    @property
+    def icon_glyph(self) -> DSIcon | None:
+        return self._icon
+
+    def set_icon(self, icon: DSIcon | None) -> None:
+        self._icon = icon
+        self._apply_style()
 
     def update_state(self, state: DSButtonState) -> None:
         self._state = state
@@ -129,6 +143,16 @@ class DSButton(QPushButton, DSLoadingHandler):
             f"QPushButton:hover {{ background-color: {palette.bg_hover.name()}; }}",
         ]
         self.setStyleSheet(" ".join(rules))
+        self._apply_icon(palette.text)
+
+    def _apply_icon(self, color: QColor) -> None:
+        if self._icon is None:
+            self.setIcon(QIcon())
+            return
+        # QIcon is placed at an integer offset: an odd leftover floors half a pixel above the button center.
+        parity_dy = ((self.height() - DSIconSize.SM) % 2) / 2
+        self.setIcon(QIcon(icon_pixmap(self._icon, DSIconSize.SM, color, parity_dy)))
+        self.setIconSize(QSize(DSIconSize.SM, DSIconSize.SM))
 
     def _resolve_palette(self) -> _DSButtonPalette:
         match self._type:
