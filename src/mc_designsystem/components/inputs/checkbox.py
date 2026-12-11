@@ -1,0 +1,99 @@
+from collections.abc import Hashable, Iterable, Sequence
+
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtWidgets import QBoxLayout, QWidget
+
+from maria_cacau.design_system.v6.helpers.selection import DSSelectable
+from maria_cacau.design_system.v6.tokens import LAYOUT
+
+from ._checkbox_item import _DSCheckboxItem
+from .checkbox_style import DSCheckboxStyle
+from .types import DSCheckboxOption
+
+_VERTICAL_SPACING   = LAYOUT.space8
+_HORIZONTAL_SPACING = LAYOUT.space16
+
+
+class DSCheckbox(DSSelectable, QWidget):
+    """Lista de caixas de seleção que cuida da seleção: única ou múltipla, com ou sem estado vazio."""
+
+    selection_changed = pyqtSignal(tuple)
+
+    def __init__(self, options: Sequence[DSCheckboxOption], parent=None) -> None:
+        super().__init__(parent)
+        self._style = DSCheckboxStyle()
+        self._label_clickable = True
+        self._boxes: dict[Hashable, _DSCheckboxItem] = {}
+        self._layout = QBoxLayout(QBoxLayout.Direction.TopToBottom, self)
+        self._layout.setContentsMargins(0, 0, 0, 0)
+        self._layout.setSpacing(_VERTICAL_SPACING)
+        self.set_options(options)
+
+    # ── API pública ──────────────────────────────────────────────────────────
+
+    @property
+    def style(self) -> DSCheckboxStyle:
+        return self._style
+
+    def set_checked(self, options: Iterable[DSCheckboxOption | Hashable]) -> None:
+        self.set_selected(options)
+
+    def set_style(self, style: DSCheckboxStyle) -> None:
+        self._style = style
+        for box in self._boxes.values():
+            box.set_style(style)
+
+    def set_label_clickable(self, clickable: bool) -> None:
+        self._label_clickable = clickable
+        for box in self._boxes.values():
+            box.set_label_clickable(clickable)
+
+    def set_orientation(self, orientation: Qt.Orientation) -> None:
+        horizontal = orientation == Qt.Orientation.Horizontal
+        self._layout.setDirection(
+            QBoxLayout.Direction.LeftToRight if horizontal else QBoxLayout.Direction.TopToBottom
+        )
+        self._layout.setSpacing(_HORIZONTAL_SPACING if horizontal else _VERTICAL_SPACING)
+
+    # ── Hooks da seleção ─────────────────────────────────────────────────────
+
+    def _on_options_changed(self) -> None:
+        if len(self._boxes) != len(self.options) or any(
+            key != option.key for key, option in zip(self._boxes, self.options)
+        ):
+            self._rebuild()
+        for option in self.options:
+            self._boxes[option.key].setEnabled(option.enabled)
+
+    def _on_selection_changed(self) -> None:
+        self._sync()
+
+    # ── Interno ──────────────────────────────────────────────────────────────
+
+    def _rebuild(self) -> None:
+        while self._layout.count():
+            item = self._layout.takeAt(0)
+            if item.widget() is not None:
+                item.widget().deleteLater()
+        self._boxes = {}
+        for option in self.options:
+            box = _DSCheckboxItem(option.text)
+            box.set_style(self._style)
+            box.set_label_clickable(self._label_clickable)
+            box.clicked.connect(lambda _checked=False, k=option.key: self._on_clicked(k))
+            self._boxes[option.key] = box
+            self._layout.addWidget(box)
+        self._layout.addStretch(1)
+        self._sync()
+
+    def _on_clicked(self, key: Hashable) -> None:
+        self.toggle(key)
+        self._sync()
+
+    def _sync(self) -> None:
+        chosen = {option.key for option in self.selected_options}
+        for key, box in self._boxes.items():
+            box.blockSignals(True)
+            box.setChecked(key in chosen)
+            box.blockSignals(False)
+            box.update()

@@ -1,5 +1,5 @@
 from collections.abc import Hashable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
 
 from maria_cacau.design_system.v6.helpers import DSInputValidator
@@ -26,3 +26,10 @@ class DSSelectOption:
     key:     Hashable
     text:    str
     enabled: bool = True
+
+
+@dataclass(frozen=True)
+class DSCheckboxOption:
+    key:     Hashable
+    text:    str = field(compare=False)
+    enabled: bool = field(default=True, compare=False)
