@@ -38,6 +38,7 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
         parent=None,
     ) -> None:
         super().__init__(parent)
+        self._init_imageable(image)
         self.setObjectName(_OBJECT_NAME)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._status = status
@@ -56,7 +57,7 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
         self._layout.setSpacing(_GAP)
         self._layout.addWidget(self._text_label, 1)
 
-        self.set_image(image)
+        self._apply_image()
         self._apply_palette()
 
     # ── API pública ──────────────────────────────────────────────────────────
@@ -114,7 +115,7 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
 
     def _refresh_palette(self) -> None:
         if not self._custom_palette:
-            self._ds_palette = self._derived_palette()
+            self._palette = self._derived_palette()
         self._apply_palette()
 
     def _text_color(self) -> QColor:

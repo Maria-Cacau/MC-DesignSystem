@@ -6,15 +6,15 @@ class DSPaletteable:
 
     @property
     def palette(self) -> DSPalette:
-        return self._ds_palette
+        return self._palette
 
     def set_palette(self, palette: DSPalette | None) -> None:
         """`None` volta à paleta padrão do app."""
-        self._ds_palette = palette or DSPalette()
+        self._palette = palette or DSPalette()
         self._apply_palette()
 
     def _setup_palette(self, palette: DSPalette | None) -> None:
-        self._ds_palette = palette or DSPalette()
+        self._palette = palette or DSPalette()
 
     def _apply_palette(self) -> None:
         pass

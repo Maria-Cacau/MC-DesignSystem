@@ -29,6 +29,7 @@ class DSTextInput(DSMaskable, DSInputBase):
         parent=None,
     ) -> None:
         super().__init__(label, required, palette, parent)
+        self._init_maskable()
         self._edit = self._editor
         self._edit.setFont(self._field_font(mono))
         self._edit.setAlignment(alignment)

@@ -36,6 +36,7 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
         parent=None,
     ) -> None:
         super().__init__(text, parent)
+        self._init_imageable(image)
         self._setup_palette(palette)
         self.setFont(_BUTTON_FONT.to_qfont())
 
@@ -51,7 +52,7 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
         self._apply_width()
 
         self._setup_loading()
-        self.set_image(image)
+        self._apply_image()
 
     # ── API pública ──────────────────────────────────────────────────────────
 
