@@ -1,14 +1,15 @@
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
-from PyQt6.QtCore import QSize
-from PyQt6.QtGui import QColor, QFont, QIcon
+from PyQt6.QtCore import QSize, Qt
+from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
 from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QGraphicsOpacityEffect,
                              QPushButton, QSizePolicy)
 
 from maria_cacau.design_system.handlers import DSLoadingHandler
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSFontFamily,
-                                                 DSIconSize, DSTypographyToken)
+                                                 DSIconSize, DSTypographyToken,
+                                                 qss_color)
 
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
@@ -16,6 +17,8 @@ from .states import DSButtonState
 from .types import DSButtonType, DSButtonWidth
 
 _DISABLED_OPACITY = 0.35
+_ICON_TEXT_GAP    = 6
+_QT_ICON_TEXT_GAP = 3
 
 _BUTTON_FONT = DSTypographyToken(DSFontFamily.SANS, 13, QFont.Weight.Medium)
 
@@ -72,8 +75,10 @@ class DSButton(DSImageable, QPushButton, DSLoadingHandler):
             self.setIcon(QIcon())
             return
         parity_dy = ((self.height() - DSIconSize.SM) % 2) / 2
-        self.setIcon(self.image.resolved(DSIconSize.SM, color, parity_dy).icon)
-        self.setIconSize(QSize(DSIconSize.SM, DSIconSize.SM))
+        icon = self.image.resolved(DSIconSize.SM, color, parity_dy)
+        extra = _ICON_TEXT_GAP - _QT_ICON_TEXT_GAP if self._label else 0
+        self.setIcon(_with_trailing_space(icon.pixmap, extra) if extra else icon.icon)
+        self.setIconSize(QSize(DSIconSize.SM + extra, DSIconSize.SM))
 
     def update_state(self, state: DSButtonState) -> None:
         self._state = state
@@ -130,16 +135,16 @@ class DSButton(DSImageable, QPushButton, DSLoadingHandler):
     def _apply_style(self) -> QColor:
         palette = self._resolve_palette()
 
-        border_css = f"1px solid {palette.border.name()}" if palette.border else "none"
+        border_css = f"1px solid {qss_color(palette.border)}" if palette.border else "none"
         rules = [
             "QPushButton {"
-            f"  background-color: {palette.bg.name()};"
-            f"  color: {palette.text.name()};"
+            f"  background-color: {qss_color(palette.bg)};"
+            f"  color: {qss_color(palette.text)};"
             f"  border-radius: {LAYOUT.radius4}px;"
             f"  border: {border_css};"
             f"  padding: 0 {LAYOUT.space14}px;"
             "}",
-            f"QPushButton:hover {{ background-color: {palette.bg_hover.name()}; }}",
+            f"QPushButton:hover {{ background-color: {qss_color(palette.bg_hover)}; }}",
         ]
         self.setStyleSheet(" ".join(rules))
         return palette.text
@@ -175,3 +180,16 @@ class DSButton(DSImageable, QPushButton, DSLoadingHandler):
         if self._state == DSButtonState.LOADING:
             return
         super().mousePressEvent(event)
+
+
+def _with_trailing_space(pixmap: QPixmap | None, width: int) -> QIcon:
+    if pixmap is None:
+        return QIcon()
+    ratio = pixmap.devicePixelRatio()
+    padded = QPixmap(pixmap.width() + round(width * ratio), pixmap.height())
+    padded.setDevicePixelRatio(ratio)
+    padded.fill(Qt.GlobalColor.transparent)
+    painter = QPainter(padded)
+    painter.drawPixmap(0, 0, pixmap)
+    painter.end()
+    return QIcon(padded)
