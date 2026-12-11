@@ -66,6 +66,10 @@ class _DSInputFrame(QWidget):
         self._status = status
         self.update()
 
+    def sync_focus(self) -> None:
+        self._focused = self.edit.hasFocus()
+        self.update()
+
     def eventFilter(self, watched, event) -> bool:
         if event.type() in (QEvent.Type.FocusIn, QEvent.Type.FocusOut):
             self._focused = event.type() == QEvent.Type.FocusIn
