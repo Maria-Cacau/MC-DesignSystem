@@ -10,7 +10,7 @@ from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QHeaderView, QSizePolicy,
                              QWidget)
 
 from maria_cacau.design_system.v6.tokens import (LAYOUT, DSLabelStyle,
-                                                 DSPalette, DSStatusType,
+                                                 DSPalette, DSPaletteRole, DSStatusType,
                                                  DSTextStyle, qss_color)
 
 from ..badges import DSBadge
@@ -82,7 +82,7 @@ def _as_badge(value) -> DSTableBadge | None:
 
 
 def _text_color(palette: DSPalette, style: DSTextStyle):
-    return getattr(palette, style.role)
+    return palette.color(style.role)
 
 
 def _band_style(column: DSTableColumn, value):
@@ -252,7 +252,7 @@ class _DSBand(QWidget):
     """Faixa alinhada às colunas (cabeçalho agrupador ou rodapé), pintada à mão a partir das larguras da tabela."""
 
     def __init__(
-        self, columns: list[DSTableColumn], palette: DSPalette, border_top: int, border_bottom: int, border_role: str
+        self, columns: list[DSTableColumn], palette: DSPalette, border_top: int, border_bottom: int, border_role: DSPaletteRole
     ) -> None:
         super().__init__()
         self.palette = palette
@@ -280,7 +280,7 @@ class _DSBand(QWidget):
 
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
-        border = getattr(self.palette, self._border_role)
+        border = self.palette.color(self._border_role)
         painter.fillRect(self.rect(), self.palette.surface_subtle)
         if self._border_top:
             painter.fillRect(QRect(0, 0, self.width(), self._border_top), border)
@@ -383,8 +383,8 @@ class DSTable(DSContainer):
         self._view     = self._build_view()
 
         self._header_slot = _DSSlot("DSTableHeaderSlot", "border-bottom", self.palette)
-        self._header_band = _DSBand(self._columns, self.palette, 0, _HEADER_BORDER, "border_subtle")
-        self._footer_band = _DSBand(self._columns, self.palette, _FOOTER_BORDER, 0, "border")
+        self._header_band = _DSBand(self._columns, self.palette, 0, _HEADER_BORDER, DSPaletteRole.BORDER_SUBTLE)
+        self._footer_band = _DSBand(self._columns, self.palette, _FOOTER_BORDER, 0, DSPaletteRole.BORDER)
         self._footer_slot = _DSSlot("DSTableFooterSlot", "border-top", self.palette)
 
         layout = QVBoxLayout(self)
