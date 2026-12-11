@@ -9,13 +9,16 @@ from PyQt6.QtWidgets import (QFrame, QHBoxLayout, QHeaderView, QSizePolicy,
                              QStyledItemDelegate, QTableView, QVBoxLayout,
                              QWidget)
 
-from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSLabelStyle,
-                                                 DSStatusType)
+from maria_cacau.design_system.v6.tokens import (LAYOUT, DSLabelStyle,
+                                                 DSStatusType, DSTextStyle,
+                                                 qss_color)
 
 from ..badges import DSBadge, DSBadgeStyle
 from ..containers import DSContainer, DSContainerStyle
+from ..palette import DSPalette
 from ..types import DSSizeMode
-from .types import DSCellKind, DSTableCell, DSTableColumn, DSTableRow
+from .types import (DSCellKind, DSTableBadge, DSTableCell, DSTableColumn,
+                    DSTableRow)
 
 
 def _check_mode(mode: DSSizeMode) -> None:
@@ -68,9 +71,19 @@ def _header_height() -> int:
 
 
 def _cell_text(value) -> str:
-    if isinstance(value, (DSBadgeStyle, DSTableCell)):
+    if isinstance(value, (DSBadgeStyle, DSTableBadge, DSTableCell)):
         return value.text or ""
     return "" if value is None else str(value)
+
+
+def _as_badge(value) -> DSTableBadge | None:
+    if isinstance(value, DSTableBadge):
+        return value
+    return DSTableBadge(value) if isinstance(value, DSBadgeStyle) else None
+
+
+def _text_color(palette: DSPalette, style: DSTextStyle):
+    return getattr(palette, style.role)
 
 
 def _band_style(column: DSTableColumn, value):
@@ -90,9 +103,10 @@ def _text_width(font: QFont, text: str) -> int:
 
 
 class _DSTableModel(QAbstractTableModel):
-    def __init__(self, columns: list[DSTableColumn]) -> None:
+    def __init__(self, columns: list[DSTableColumn], palette: DSPalette) -> None:
         super().__init__()
         self._columns = columns
+        self.palette = palette
         self._rows: list[list] = []
         self._highlights: list[DSStatusType | None] = []
 
@@ -140,7 +154,7 @@ class _DSTableModel(QAbstractTableModel):
             case Qt.ItemDataRole.FontRole:
                 return column.kind.label_style.text_style.token.to_qfont()
             case Qt.ItemDataRole.ForegroundRole:
-                return column.kind.label_style.text_style.color
+                return _text_color(self.palette, column.kind.label_style.text_style)
             case Qt.ItemDataRole.BackgroundRole:
                 status = self.highlight_at(index.row(), index.column())
                 return None if status is None else status.background
@@ -150,9 +164,10 @@ class _DSTableModel(QAbstractTableModel):
 class _DSRowDelegate(QStyledItemDelegate):
     """Pinta fundo de destaque ou de hover por linha, separador inferior e texto com o padding do moodboard."""
 
-    def __init__(self, columns: list[DSTableColumn], parent=None) -> None:
+    def __init__(self, columns: list[DSTableColumn], palette: DSPalette, parent=None) -> None:
         super().__init__(parent)
         self.hover_row = -1
+        self.palette = palette
         self._columns = columns
 
     def sizeHint(self, option, index) -> QSize:
@@ -166,9 +181,9 @@ class _DSRowDelegate(QStyledItemDelegate):
         if highlight is not None:
             painter.fillRect(rect, highlight)
         elif index.row() == self.hover_row:
-            painter.fillRect(rect, COLORS.bg_surface_subtle)
+            painter.fillRect(rect, self.palette.surface_subtle)
         if index.row() < model.rowCount() - 1:
-            painter.fillRect(QRect(rect.left(), rect.bottom(), rect.width(), _ROW_BORDER), COLORS.border_subtle)
+            painter.fillRect(QRect(rect.left(), rect.bottom(), rect.width(), _ROW_BORDER), self.palette.border_subtle)
 
         text = index.data(Qt.ItemDataRole.DisplayRole)
         if text:
@@ -186,8 +201,9 @@ class _DSRowDelegate(QStyledItemDelegate):
 
 
 class _DSHeader(QHeaderView):
-    def __init__(self, parent=None) -> None:
+    def __init__(self, palette: DSPalette, parent=None) -> None:
         super().__init__(Qt.Orientation.Horizontal, parent)
+        self.palette = palette
         self.setSectionsClickable(False)
         self.setHighlightSections(False)
         self.setStretchLastSection(False)
@@ -195,14 +211,19 @@ class _DSHeader(QHeaderView):
         self.setFixedHeight(_header_height())
         # A área à direita da última seção (quando um max_width deixa sobra) não passa por paintSection.
         self.setObjectName(_HEADER_NAME)
-        self.setStyleSheet(f"#{_HEADER_NAME} {{ background-color: {COLORS.bg_surface_subtle.name()}; border: none; }}")
+        self.apply_palette(palette)
+
+    def apply_palette(self, palette: DSPalette) -> None:
+        self.palette = palette
+        self.setStyleSheet(f"#{_HEADER_NAME} {{ background-color: {qss_color(palette.surface_subtle)}; border: none; }}")
+        self.viewport().update()
 
     def paintSection(self, painter: QPainter, rect: QRect, logical_index: int) -> None:
         painter.save()
-        painter.fillRect(rect, COLORS.bg_surface_subtle)
+        painter.fillRect(rect, self.palette.surface_subtle)
         painter.fillRect(
             QRect(rect.left(), rect.bottom() - _HEADER_BORDER + 1, rect.width(), _HEADER_BORDER),
-            COLORS.border_default,
+            self.palette.border,
         )
         model = self.model()
         title = model.headerData(logical_index, Qt.Orientation.Horizontal, Qt.ItemDataRole.DisplayRole)
@@ -210,7 +231,7 @@ class _DSHeader(QHeaderView):
         text_rect = rect.adjusted(_pad_left(logical_index), 0, -_CELL_PADDING_H, -_HEADER_BORDER)
         font = _header_font()
         painter.setFont(font)
-        painter.setPen(_HEADER_STYLE.color)
+        painter.setPen(_text_color(self.palette, _HEADER_STYLE))
         painter.drawText(text_rect, align, QFontMetrics(font).elidedText(title, Qt.TextElideMode.ElideRight, text_rect.width()))
         painter.restore()
 
@@ -231,14 +252,17 @@ class _DSTableView(QTableView):
 class _DSBand(QWidget):
     """Faixa alinhada às colunas (cabeçalho agrupador ou rodapé), pintada à mão a partir das larguras da tabela."""
 
-    def __init__(self, columns: list[DSTableColumn], border_top: int, border_bottom: int, border_color) -> None:
+    def __init__(
+        self, columns: list[DSTableColumn], palette: DSPalette, border_top: int, border_bottom: int, border_role: str
+    ) -> None:
         super().__init__()
+        self.palette = palette
         self._columns       = columns
         self._widths: list[int] = []
         self._cells: tuple | None = None
         self._border_top    = border_top
         self._border_bottom = border_bottom
-        self._border_color  = border_color
+        self._border_role   = border_role
         self.setFixedHeight(_line_height(_BAND_HEIGHT_STYLE.token.to_qfont()) + 2 * _CELL_PADDING_V + border_top + border_bottom)
         self.setVisible(False)
 
@@ -257,11 +281,12 @@ class _DSBand(QWidget):
 
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
-        painter.fillRect(self.rect(), COLORS.bg_surface_subtle)
+        border = getattr(self.palette, self._border_role)
+        painter.fillRect(self.rect(), self.palette.surface_subtle)
         if self._border_top:
-            painter.fillRect(QRect(0, 0, self.width(), self._border_top), self._border_color)
+            painter.fillRect(QRect(0, 0, self.width(), self._border_top), border)
         if self._border_bottom:
-            painter.fillRect(QRect(0, self.height() - self._border_bottom, self.width(), self._border_bottom), self._border_color)
+            painter.fillRect(QRect(0, self.height() - self._border_bottom, self.width(), self._border_bottom), border)
         if self._cells:
             self._paint_cells(painter)
 
@@ -279,7 +304,7 @@ class _DSBand(QWidget):
                         span += self._widths[j]
                         j += 1
                 style = _band_style(self._columns[i], self._cells[i])
-                font, color = style.token.to_qfont(), style.color
+                font, color = style.token.to_qfont(), _text_color(self.palette, style)
                 if style.uppercase:
                     text = text.upper()
                 rect = QRect(left + _pad_left(i), self._border_top, span - _pad_left(i) - _CELL_PADDING_H, body_height)
@@ -293,17 +318,22 @@ class _DSBand(QWidget):
 class _DSSlot(QFrame):
     """Moldura de um widget livre (faixa acima ou abaixo da tabela) com o separador voltado para a tabela."""
 
-    def __init__(self, name: str, border_side: str) -> None:
+    def __init__(self, name: str, border_side: str, palette: DSPalette) -> None:
         super().__init__()
+        self._name = name
+        self._border_side = border_side
         self.setObjectName(name)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.setStyleSheet(
-            f"#{name} {{ border: none; {border_side}: 1px solid {COLORS.border_subtle.name()}; }}"
-        )
+        self.apply_palette(palette)
         self._layout = QHBoxLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
         self._widget: QWidget | None = None
         self.setVisible(False)
+
+    def apply_palette(self, palette: DSPalette) -> None:
+        self.setStyleSheet(
+            f"#{self._name} {{ border: none; {self._border_side}: 1px solid {qss_color(palette.border_subtle)}; }}"
+        )
 
     @property
     def widget(self) -> QWidget | None:
@@ -322,7 +352,7 @@ class _DSSlot(QFrame):
 class DSTable(DSContainer):
     """Tabela genérica: cabeçalho de colunas, linhas, rodapé opcional e faixas livres acima e abaixo.
 
-    `set_rows` recebe um valor por coluna (`str`, ou `DSBadgeStyle` em colunas BADGE);
+    `set_rows` recebe um valor por coluna (`str`, ou `DSTableBadge`/`DSBadgeStyle` em colunas BADGE);
     cada linha é uma tupla ou um `DSTableRow` (com `highlight`), misturáveis.
     Destaque: `set_row_highlight`/`set_column_highlight` pintam o fundo com o status; na
     interseção a linha vence, e o hover só vale para linhas sem destaque.
@@ -341,22 +371,22 @@ class DSTable(DSContainer):
     pesa, e a troca por pintura via delegate não muda a API.
     """
 
-    def __init__(self, columns: list[DSTableColumn], parent=None) -> None:
-        super().__init__(DSContainerStyle.PLAIN, shadow=True, parent=parent)
+    def __init__(self, columns: list[DSTableColumn], palette: DSPalette | None = None, parent=None) -> None:
+        super().__init__(DSContainerStyle.PLAIN, shadow=True, palette=palette, parent=parent)
         self._columns      = [replace(column) for column in columns]
         self._show_header  = True
         self._height_mode  = DSSizeMode.FIT
         self._fixed_height = _DEFAULT_FIXED_HEIGHT
         self._content_widths = [0] * len(columns)
 
-        self._model    = _DSTableModel(self._columns)
-        self._delegate = _DSRowDelegate(self._columns)
+        self._model    = _DSTableModel(self._columns, self.palette)
+        self._delegate = _DSRowDelegate(self._columns, self.palette)
         self._view     = self._build_view()
 
-        self._header_slot = _DSSlot("DSTableHeaderSlot", "border-bottom")
-        self._header_band = _DSBand(self._columns, 0, _HEADER_BORDER, COLORS.border_subtle)
-        self._footer_band = _DSBand(self._columns, _FOOTER_BORDER, 0, COLORS.border_default)
-        self._footer_slot = _DSSlot("DSTableFooterSlot", "border-top")
+        self._header_slot = _DSSlot("DSTableHeaderSlot", "border-bottom", self.palette)
+        self._header_band = _DSBand(self._columns, self.palette, 0, _HEADER_BORDER, "border_subtle")
+        self._footer_band = _DSBand(self._columns, self.palette, _FOOTER_BORDER, 0, "border")
+        self._footer_slot = _DSSlot("DSTableFooterSlot", "border-top", self.palette)
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -372,10 +402,10 @@ class DSTable(DSContainer):
         view = _DSTableView()
         view.setObjectName(_VIEW_NAME)
         view.setStyleSheet(
-            f"#{_VIEW_NAME} {{ background-color: {COLORS.bg_surface.name()}; border: none; }}"
+            f"#{_VIEW_NAME} {{ background-color: {qss_color(self.palette.surface)}; border: none; }}"
         )
         view.setModel(self._model)
-        view.setHorizontalHeader(_DSHeader(view))
+        view.setHorizontalHeader(_DSHeader(self.palette, view))
         view.setItemDelegate(self._delegate)
         view.verticalHeader().hide()
         view.verticalHeader().setDefaultSectionSize(_row_height())
@@ -400,8 +430,9 @@ class DSTable(DSContainer):
         self._delegate.hover_row = -1
         for r, row in enumerate(self._model.rows):
             for c, column in enumerate(self._columns):
-                if column.kind is DSCellKind.BADGE and c < len(row) and isinstance(row[c], DSBadgeStyle):
-                    self._view.setIndexWidget(self._model.index(r, c), self._badge_cell(row[c], c, column))
+                badge = _as_badge(row[c]) if column.kind is DSCellKind.BADGE and c < len(row) else None
+                if badge is not None:
+                    self._view.setIndexWidget(self._model.index(r, c), self._badge_cell(badge, c, column))
         self._refresh_content_widths()
         self._apply_height()
 
@@ -498,11 +529,27 @@ class DSTable(DSContainer):
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
-    def _badge_cell(self, style: DSBadgeStyle, column_index: int, column: DSTableColumn) -> QWidget:
+    def _apply_palette(self) -> None:
+        super()._apply_palette()
+        palette = self.palette
+        self._model.palette = palette
+        self._delegate.palette = palette
+        self._view.setStyleSheet(
+            f"#{_VIEW_NAME} {{ background-color: {qss_color(palette.surface)}; border: none; }}"
+        )
+        self._view.horizontalHeader().apply_palette(palette)
+        for band in (self._header_band, self._footer_band):
+            band.palette = palette
+            band.update()
+        for slot in (self._header_slot, self._footer_slot):
+            slot.apply_palette(palette)
+        self._view.viewport().update()
+
+    def _badge_cell(self, badge: DSTableBadge, column_index: int, column: DSTableColumn) -> QWidget:
         cell   = QWidget()
         layout = QHBoxLayout(cell)
         layout.setContentsMargins(_pad_left(column_index), 0, _CELL_PADDING_H, _ROW_BORDER)
-        layout.addWidget(DSBadge(style), 0, column.align | _ALIGN_V)
+        layout.addWidget(DSBadge(badge.style, palette=badge.palette), 0, column.align | _ALIGN_V)
         # O hover da linha depende do mouse chegar à view; o widget da célula o interceptaria.
         cell.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         return cell
@@ -578,10 +625,11 @@ class DSTable(DSContainer):
             font = column.kind.label_style.text_style.token.to_qfont()
             for row in self._model.rows:
                 value = row[i] if i < len(row) else None
-                if column.kind is DSCellKind.BADGE and isinstance(value, DSBadgeStyle):
-                    if value.text not in badge_widths:
-                        badge_widths[value.text] = DSBadge(value).sizeHint().width()
-                    widths[i] = max(widths[i], badge_widths[value.text])
+                badge = _as_badge(value) if column.kind is DSCellKind.BADGE else None
+                if badge is not None:
+                    if badge.text not in badge_widths:
+                        badge_widths[badge.text] = DSBadge(badge.style).sizeHint().width()
+                    widths[i] = max(widths[i], badge_widths[badge.text])
                 else:
                     widths[i] = max(widths[i], _text_width(font, _cell_text(value)))
         for band in (self._header_band, self._footer_band):

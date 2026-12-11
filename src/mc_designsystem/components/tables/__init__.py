@@ -1,2 +1,3 @@
 from .table import DSTable
-from .types import DSCellKind, DSTableCell, DSTableColumn, DSTableRow
+from .types import (DSCellKind, DSTableBadge, DSTableCell, DSTableColumn,
+                    DSTableRow)

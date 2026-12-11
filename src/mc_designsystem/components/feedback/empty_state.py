@@ -2,13 +2,14 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLabel, QVBoxLayout
 
-from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, TYPOGRAPHY,
-                                                 DSIcon, DSIconSize)
+from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY, DSIcon,
+                                                 DSIconSize, qss_color)
 
 from ..containers import DSContainer, DSContainerStyle
 from ..images._image_label import DSImageLabel
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
+from ..palette import DSPalette
 
 _PADDING_V    = 2 * LAYOUT.space20
 _PADDING_H    = LAYOUT.space20
@@ -33,15 +34,19 @@ class DSEmptyState(DSImageable, DSContainer):
         message: str | None = None,
         image: DSImage | None = None,
         bordered: bool = False,
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
         super().__init__(
-            _style_for(bordered), shadow=False, bordered=bordered, parent=parent
+            _style_for(bordered), shadow=False, bordered=bordered, palette=palette, parent=parent
         )
-        self._icon_label = DSImageLabel(image or DSImage.from_icon(DSIcon.MONITOR), DSIconSize.LG, COLORS.fg_subtle)
+        self._icon_label = DSImageLabel(
+            image or DSImage.from_icon(DSIcon.MONITOR), DSIconSize.LG, self.palette.text_subtle
+        )
 
-        self._title_label   = self._build_label(title, _TITLE_FONT.to_qfont(), "DSEmptyStateTitle", COLORS.fg_muted)
-        self._message_label = self._build_label(message or "", TYPOGRAPHY.caption.to_qfont(), "DSEmptyStateMessage", COLORS.fg_subtle)
+        self._title_label   = self._build_label(title, _TITLE_FONT.to_qfont(), "DSEmptyStateTitle")
+        self._message_label = self._build_label(message or "", TYPOGRAPHY.caption.to_qfont(), "DSEmptyStateMessage")
+        self._apply_label_colors()
         self._message_label.setVisible(message is not None)
 
         layout = QVBoxLayout(self)
@@ -78,14 +83,26 @@ class DSEmptyState(DSImageable, DSContainer):
         self._icon_label.setVisible(image is not None)
         self._sync_icon_gap()
 
-    def _build_label(self, text: str, font: QFont, name: str, color) -> QLabel:
+    def _apply_palette(self) -> None:
+        super()._apply_palette()
+        self._icon_label.set_color(self.palette.text_subtle)
+        self._apply_label_colors()
+
+    def _apply_label_colors(self) -> None:
+        for label, color in (
+            (self._title_label, self.palette.text_muted),
+            (self._message_label, self.palette.text_subtle),
+        ):
+            name = label.objectName()
+            # Escopo por objectName: o seletor de tipo cascatearia para os filhos.
+            label.setStyleSheet(f"#{name} {{ color: {qss_color(color)}; }}")
+
+    def _build_label(self, text: str, font: QFont, name: str) -> QLabel:
         label = QLabel(text)
         label.setObjectName(name)
         label.setFont(font)
         label.setWordWrap(True)
         label.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
-        # Escopo por objectName: o seletor de tipo cascatearia para os filhos.
-        label.setStyleSheet(f"#{name} {{ color: {color.name()}; }}")
         return label
 
     def _sync_icon_gap(self) -> None:

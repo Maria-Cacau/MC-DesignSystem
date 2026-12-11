@@ -8,6 +8,7 @@ from maria_cacau.design_system.v6.tokens import LAYOUT
 
 from ..buttons import DSButton, DSButtonWidth
 from ..containers import DSContainer
+from ..palette import DSPalette
 from ..types import DSSizeMode
 from .base import DSInputBase
 from .text_input import DSTextInput
@@ -26,9 +27,10 @@ class DSInputGroup(DSContainer):
         inputs: Sequence[DSInputBase],
         actions: Sequence[DSButton],
         trailing: Sequence[DSButton] = (),
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
-        super().__init__(parent=parent)
+        super().__init__(palette=palette, parent=parent)
         self._inputs = list(inputs)
         self._actions = tuple(actions)
         self._trailing = tuple(trailing)

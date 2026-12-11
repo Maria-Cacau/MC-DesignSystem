@@ -7,7 +7,7 @@ from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
                                                  DSStatusType, qss_color,
                                                  with_alpha)
 
-from .style import DSInputStyle
+from ..palette import DSPalette, DSPaletteable
 
 _FIELD_HEIGHT   = 30
 _FIELD_MIN_W    = 138
@@ -22,10 +22,10 @@ _SPACING        = 1
 class _DSInputFrame(QWidget):
 
     def __init__(
-        self, editor: QWidget, style: DSInputStyle, extra_qss: str = "", placeholder: bool = False, parent=None
+        self, editor: QWidget, palette: DSPalette, extra_qss: str = "", placeholder: bool = False, parent=None
     ) -> None:
         super().__init__(parent)
-        self._style = style
+        self._palette = palette
         self._placeholder = placeholder
         self._status: DSStatusType | None = None
         self._focused = False
@@ -43,23 +43,23 @@ class _DSInputFrame(QWidget):
 
         self.set_field_height(_FIELD_HEIGHT)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
-        self.apply_style(style, extra_qss)
+        self.apply_palette(palette, extra_qss)
 
     def set_field_height(self, height: int) -> None:
         self.setFixedHeight(height + 2 * _RING)
 
-    def apply_style(self, style: DSInputStyle, extra_qss: str = "") -> None:
-        self._style = style
+    def apply_palette(self, palette: DSPalette, extra_qss: str = "") -> None:
+        self._palette = palette
         self.edit.setStyleSheet(
             "#DSInputEditor { background: transparent; border: none; padding: 0; "
-            f"color: {qss_color(style.text)}; }}"
-            f"#DSInputEditor:disabled {{ color: {qss_color(style.text_disabled)}; }}"
+            f"color: {qss_color(palette.text)}; }}"
+            f"#DSInputEditor:disabled {{ color: {qss_color(palette.text_disabled)}; }}"
             f"{extra_qss}"
         )
         if self._placeholder:
-            palette = self.edit.palette()
-            palette.setColor(QPalette.ColorRole.PlaceholderText, style.placeholder)
-            self.edit.setPalette(palette)
+            qt_palette = self.edit.palette()
+            qt_palette.setColor(QPalette.ColorRole.PlaceholderText, palette.text_subtle)
+            self.edit.setPalette(qt_palette)
         self.update()
 
     def set_status(self, status: DSStatusType | None) -> None:
@@ -91,14 +91,14 @@ class _DSInputFrame(QWidget):
             border = self._status.color
             ring = with_alpha(self._status.color, _STATUS_RING_ALPHA)
         elif focused:
-            border, ring = self._style.border_focus, self._style.focus_ring
+            border, ring = self._palette.border_focus, self._palette.focus_ring
         else:
-            border, ring = self._style.border, self._style.focus_ring
+            border, ring = self._palette.border, self._palette.focus_ring
 
         field = QRectF(self.rect()).adjusted(_RING, _RING, -_RING, -_RING)
 
         painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(self._style.background if enabled else self._style.background_disabled)
+        painter.setBrush(self._palette.surface if enabled else self._palette.surface_subtle)
         painter.drawRoundedRect(field, _RADIUS, _RADIUS)
 
         if focused:
@@ -113,17 +113,17 @@ class _DSInputFrame(QWidget):
         painter.drawRoundedRect(field.adjusted(half, half, -half, -half), _RADIUS - half, _RADIUS - half)
 
 
-class DSInputBase(QWidget):
+class DSInputBase(DSPaletteable, QWidget):
 
     def __init__(
         self,
         label: str | None = None,
         required: bool = False,
-        style: DSInputStyle | None = None,
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
-        self._style = style or DSInputStyle()
+        self._setup_palette(palette)
         self._required = required
         self._status: DSStatusType | None = None
 
@@ -143,7 +143,7 @@ class DSInputBase(QWidget):
         self._editor.setObjectName("DSInputEditor")
         self.setFocusProxy(self._editor)
         self._frame = _DSInputFrame(
-            self._editor, self._style, self._editor_qss(self._style), self._supports_placeholder()
+            self._editor, self.palette, self._editor_qss(self.palette), self._supports_placeholder()
         )
 
         self._message = QLabel()
@@ -172,18 +172,13 @@ class DSInputBase(QWidget):
     def _supports_placeholder(self) -> bool:
         return False
 
-    def _editor_qss(self, style: DSInputStyle) -> str:
+    def _editor_qss(self, palette: DSPalette) -> str:
         return ""
 
     # ── API pública ──────────────────────────────────────────────────────────
 
-    @property
-    def style(self) -> DSInputStyle:
-        return self._style
-
-    def set_style(self, style: DSInputStyle) -> None:
-        self._style = style
-        self._frame.apply_style(style, self._editor_qss(style))
+    def _apply_palette(self) -> None:
+        self._frame.apply_palette(self.palette, self._editor_qss(self.palette))
         self._apply_label_colors()
         self._apply_message_color()
 
@@ -216,14 +211,14 @@ class DSInputBase(QWidget):
     # ── Internos ─────────────────────────────────────────────────────────────
 
     def _apply_label_colors(self) -> None:
-        for label, color in ((self._label, self._style.label), (self._mark, self._style.required_mark)):
-            palette = label.palette()
-            palette.setColor(QPalette.ColorRole.WindowText, color)
-            label.setPalette(palette)
+        for label, color in ((self._label, self.palette.text_muted), (self._mark, DSStatusType.ERROR.color)):
+            qt_palette = label.palette()
+            qt_palette.setColor(QPalette.ColorRole.WindowText, color)
+            label.setPalette(qt_palette)
 
     def _apply_message_color(self) -> None:
         if self._status is None:
             return
-        palette = self._message.palette()
-        palette.setColor(QPalette.ColorRole.WindowText, self._status.color)
-        self._message.setPalette(palette)
+        qt_palette = self._message.palette()
+        qt_palette.setColor(QPalette.ColorRole.WindowText, self._status.color)
+        self._message.setPalette(qt_palette)

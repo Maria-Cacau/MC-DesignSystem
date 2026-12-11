@@ -1,5 +1,4 @@
 from collections.abc import Callable
-from dataclasses import dataclass, replace
 
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
@@ -7,12 +6,13 @@ from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QGraphicsOpacityEffect,
                              QPushButton, QSizePolicy)
 
 from maria_cacau.design_system.handlers import DSLoadingHandler
-from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSFontFamily,
+from maria_cacau.design_system.v6.tokens import (LAYOUT, DSFontFamily,
                                                  DSIconSize, DSTypographyToken,
                                                  qss_color)
 
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
+from ..palette import DSPalette, DSPaletteable
 from .states import DSButtonState
 from .types import DSButtonType, DSButtonWidth
 
@@ -23,15 +23,7 @@ _QT_ICON_TEXT_GAP = 3
 _BUTTON_FONT = DSTypographyToken(DSFontFamily.SANS, 13, QFont.Weight.Medium)
 
 
-@dataclass(frozen=True)
-class _DSButtonPalette:
-    bg:       QColor
-    bg_hover: QColor
-    text:     QColor
-    border:   QColor | None = None
-
-
-class DSButton(DSImageable, QPushButton, DSLoadingHandler):
+class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
 
     def __init__(
         self,
@@ -39,9 +31,11 @@ class DSButton(DSImageable, QPushButton, DSLoadingHandler):
         type: DSButtonType = DSButtonType.PRIMARY,
         width_mode: DSButtonWidth = DSButtonWidth.DEFAULT,
         image: DSImage | None = None,
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
         super().__init__(text, parent)
+        self._setup_palette(palette)
         self.setFont(_BUTTON_FONT.to_qfont())
 
         self._label = text
@@ -111,6 +105,9 @@ class DSButton(DSImageable, QPushButton, DSLoadingHandler):
         """Reaplica o QSS — chamar após mudar `color`/`text_color` manualmente."""
         self._apply_image()
 
+    def _apply_palette(self) -> None:
+        self._apply_image()
+
     # ── Largura ──────────────────────────────────────────────────────────────
 
     def _apply_width(self) -> None:
@@ -133,41 +130,40 @@ class DSButton(DSImageable, QPushButton, DSLoadingHandler):
     # ── Estilo ───────────────────────────────────────────────────────────────
 
     def _apply_style(self) -> QColor:
-        palette = self._resolve_palette()
+        bg, bg_hover, text, border = self._resolve_colors()
 
-        border_css = f"1px solid {qss_color(palette.border)}" if palette.border else "none"
+        border_css = f"1px solid {qss_color(border)}" if border else "none"
         rules = [
             "QPushButton {"
-            f"  background-color: {qss_color(palette.bg)};"
-            f"  color: {qss_color(palette.text)};"
+            f"  background-color: {qss_color(bg)};"
+            f"  color: {qss_color(text)};"
             f"  border-radius: {LAYOUT.radius4}px;"
             f"  border: {border_css};"
             f"  padding: 0 {LAYOUT.space14}px;"
             "}",
-            f"QPushButton:hover {{ background-color: {qss_color(palette.bg_hover)}; }}",
+            f"QPushButton:hover {{ background-color: {qss_color(bg_hover)}; }}",
         ]
         self.setStyleSheet(" ".join(rules))
-        return palette.text
+        return text
 
-    def _resolve_palette(self) -> _DSButtonPalette:
+    def _resolve_colors(self) -> tuple[QColor, QColor, QColor, QColor | None]:
+        palette = self.palette
         match self._type:
             case DSButtonType.PRIMARY:
-                palette = _DSButtonPalette(bg=COLORS.bg_brand, bg_hover=COLORS.bg_brand_hovered, text=COLORS.fg_inverse)
+                bg, bg_hover, text, border = palette.fill, palette.fill_hover, palette.on_fill, None
             case DSButtonType.SECONDARY:
-                palette = _DSButtonPalette(
-                    bg=COLORS.bg_surface_subtle, bg_hover=COLORS.border_subtle,
-                    text=COLORS.fg_default, border=COLORS.border_default,
+                bg, bg_hover, text, border = (
+                    palette.surface_subtle, palette.border_subtle, palette.text, palette.border,
                 )
             case DSButtonType.ICON:
-                # TODO: paleta default ainda não definida
-                palette = _DSButtonPalette(bg=COLORS.bg_surface, bg_hover=COLORS.bg_surface_subtle, text=COLORS.fg_muted)
+                bg, bg_hover, text, border = palette.surface, palette.surface_subtle, palette.text_muted, None
 
         if self.color is not None:
-            palette = replace(palette, bg=self.color)
+            bg = self.color
         if self.text_color is not None:
-            palette = replace(palette, text=self.text_color)
+            text = self.text_color
 
-        return palette
+        return bg, bg_hover, text, border
 
     # ── DSLoadingHandler ─────────────────────────────────────────────────────
 

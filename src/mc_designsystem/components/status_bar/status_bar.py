@@ -2,8 +2,10 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
 from maria_cacau.design_system.v6.components.indicators import DSDot
-from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, TYPOGRAPHY,
-                                                 DSStatusType)
+from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
+                                                 DSStatusType, qss_color)
+
+from ..palette import DSPalette, DSPaletteable
 
 _HEIGHT        = 28
 _PADDING_H     = LAYOUT.space14
@@ -14,7 +16,7 @@ _TEXT_NAME     = "DSStatusBarText"
 _TRAILING_NAME = "DSStatusBarTrailing"
 
 
-class DSStatusBar(QFrame):
+class DSStatusBar(DSPaletteable, QFrame):
 
     def __init__(
         self,
@@ -23,9 +25,11 @@ class DSStatusBar(QFrame):
         trailing: str | None = None,
         dot: bool = True,
         blinking: bool = False,
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
+        self._setup_palette(palette)
         self.setObjectName(_OBJECT_NAME)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFixedHeight(_HEIGHT)
@@ -48,7 +52,7 @@ class DSStatusBar(QFrame):
         layout.addWidget(self._trailing_label)
 
         self._status = status
-        self._apply_style()
+        self._apply_palette()
         self.set_status(status)
         self.set_trailing(trailing)
         self.set_dot_visible(dot)
@@ -95,13 +99,13 @@ class DSStatusBar(QFrame):
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
-    def _apply_style(self) -> None:
-        text = COLORS.fg_subtle.name()
+    def _apply_palette(self) -> None:
+        text = qss_color(self.palette.text_subtle)
         self.setStyleSheet(
             f"#{_OBJECT_NAME} {{"
-            f"  background-color: {COLORS.bg_surface.name()};"
+            f"  background-color: {qss_color(self.palette.surface)};"
             "  border: none;"
-            f"  border-top: 1px solid {COLORS.border_subtle.name()};"
+            f"  border-top: 1px solid {qss_color(self.palette.border_subtle)};"
             "  border-top-left-radius: 0px;"
             "  border-top-right-radius: 0px;"
             f"  border-bottom-left-radius: {_RADIUS}px;"

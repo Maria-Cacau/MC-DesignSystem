@@ -2,27 +2,29 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
-from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, TYPOGRAPHY,
+from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
                                                  DSIconSize, DSStatusType,
                                                  qss_color, with_alpha)
 
 from ..images._image_label import DSImageLabel
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
+from ..palette import DSPalette, DSPaletteable
 
 _PADDING_V    = LAYOUT.space8
 _PADDING_H    = LAYOUT.space14
 _GAP          = LAYOUT.space8
 _BORDER_ALPHA = 0.2
-_ACCENT_BG_ALPHA = 0.04
 _OBJECT_NAME  = "DSNotice"
 
 
-class DSNotice(DSImageable, QFrame):
+class DSNotice(DSPaletteable, DSImageable, QFrame):
     """Aviso inline com texto e ícone opcional.
 
-    Cores, por precedência: `accent` > `status` > neutro. A imagem não tem padrão
-    por status: quem consome escolhe. Tudo pode ser alterado depois de criado.
+    `accent` e `status` (nessa precedência) escolhem a variante colorida; sem nenhum dos
+    dois o aviso é neutro. Sem `palette`, as cores da variante vêm de `DSPalette.from_accent`
+    ou `DSPalette.status`. A imagem não tem padrão por status: quem consome escolhe.
+    Tudo pode ser alterado depois de criado.
     """
 
     def __init__(
@@ -31,6 +33,7 @@ class DSNotice(DSImageable, QFrame):
         image: DSImage | None = None,
         status: DSStatusType | None = None,
         accent: QColor | None = None,
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -38,6 +41,8 @@ class DSNotice(DSImageable, QFrame):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._status = status
         self._accent = accent
+        self._custom_palette = palette is not None
+        self._setup_palette(palette or self._derived_palette())
 
         self._icon_label: DSImageLabel | None = None
         self._text_label = QLabel(text)
@@ -51,7 +56,7 @@ class DSNotice(DSImageable, QFrame):
         self._layout.addWidget(self._text_label, 1)
 
         self.set_image(image)
-        self._apply_colors()
+        self._apply_palette()
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -72,11 +77,15 @@ class DSNotice(DSImageable, QFrame):
 
     def set_status(self, status: DSStatusType | None) -> None:
         self._status = status
-        self._apply_colors()
+        self._refresh_palette()
 
     def set_accent(self, accent: QColor | None) -> None:
         self._accent = accent
-        self._apply_colors()
+        self._refresh_palette()
+
+    def set_palette(self, palette: DSPalette | None) -> None:
+        self._custom_palette = palette is not None
+        super().set_palette(palette or self._derived_palette())
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
@@ -92,24 +101,32 @@ class DSNotice(DSImageable, QFrame):
         else:
             self._icon_label.set_image(self.image)
 
-    def _text_color(self) -> QColor:
-        if self._accent is not None:
-            return self._accent
-        if self._status is not None:
-            return self._status.color
-        return COLORS.fg_default
+    def _tinted(self) -> bool:
+        return self._accent is not None or self._status is not None
 
-    def _apply_colors(self) -> None:
-        text = self._text_color()
+    def _derived_palette(self) -> DSPalette:
         if self._accent is not None:
-            background = with_alpha(self._accent, _ACCENT_BG_ALPHA)
-            border     = with_alpha(self._accent, _BORDER_ALPHA)
-        elif self._status is not None:
-            background = self._status.background
-            border     = with_alpha(self._status.color, _BORDER_ALPHA)
+            return DSPalette.from_accent(self._accent)
+        if self._status is not None:
+            return DSPalette.status(self._status)
+        return DSPalette()
+
+    def _refresh_palette(self) -> None:
+        if not self._custom_palette:
+            self._ds_palette = self._derived_palette()
+        self._apply_palette()
+
+    def _text_color(self) -> QColor:
+        return self.palette.on_tint if self._tinted() else self.palette.text
+
+    def _apply_palette(self) -> None:
+        text = self._text_color()
+        if self._tinted():
+            background = self.palette.tint
+            border     = with_alpha(self.palette.on_tint, _BORDER_ALPHA)
         else:
             background = QColor(0, 0, 0, 0)
-            border     = COLORS.border_subtle
+            border     = self.palette.border_subtle
 
         self.setStyleSheet(
             f"#{_OBJECT_NAME} {{"
@@ -117,7 +134,7 @@ class DSNotice(DSImageable, QFrame):
             f"  border: 1px solid {qss_color(border)};"
             f"  border-radius: {LAYOUT.radius8}px;"
             "}"
-            f"#DSNoticeText {{ color: {text.name()}; background: transparent; border: none; }}"
+            f"#DSNoticeText {{ color: {qss_color(text)}; background: transparent; border: none; }}"
         )
         if self._icon_label is not None:
             self._icon_label.set_color(text)

@@ -7,13 +7,13 @@ from .headers import DSSectionHeader
 from .icons import DSIconLabel
 from .images import DSImage, DSImageable, DSImageAsset
 from .indicators import DSDot
-from .inputs import (DSAreaInput, DSCheckbox, DSCheckboxStyle, DSDateInput,
-                     DSInputBase, DSInputGroup, DSInputStyle, DSInputType,
-                     DSSelectInput, DSTextInput)
+from .inputs import (DSAreaInput, DSCheckbox, DSDateInput, DSInputBase,
+                     DSInputGroup, DSInputType, DSSelectInput, DSTextInput)
 from .label import DSLabel
 from .navigation import DSNavGroup, DSNavItem, DSSidebar
-from .selectors import (DSSegmented, DSSegmentedStyle, DSSelectorBase, DSTabs,
-                        DSTabsStyle)
+from .palette import DSPalette, DSPaletteable
+from .selectors import DSSegmented, DSSelectorBase, DSTabs
 from .status_bar import DSStatusBar
-from .tables import DSCellKind, DSTable, DSTableCell, DSTableColumn, DSTableRow
+from .tables import (DSCellKind, DSTable, DSTableBadge, DSTableCell,
+                     DSTableColumn, DSTableRow)
 from .types import DSOption, DSSizeMode

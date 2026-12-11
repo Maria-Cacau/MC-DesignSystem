@@ -5,8 +5,8 @@ from PyQt6.QtWidgets import QLineEdit, QWidget
 from maria_cacau.design_system.v6.helpers import DSMaskable
 from maria_cacau.design_system.v6.tokens import TYPOGRAPHY
 
+from ..palette import DSPalette
 from .base import DSInputBase
-from .style import DSInputStyle
 from .types import DSInputType
 
 _MONO_SPACING = 0.5
@@ -26,10 +26,10 @@ class DSTextInput(DSMaskable, DSInputBase):
         input_type: DSInputType = DSInputType.TEXT,
         mono: bool = False,
         alignment: Qt.AlignmentFlag = Qt.AlignmentFlag.AlignLeft,
-        style: DSInputStyle | None = None,
+        palette: DSPalette | None = None,
         parent=None,
     ) -> None:
-        super().__init__(label, required, style, parent)
+        super().__init__(label, required, palette, parent)
         self._edit = self._editor
         self._edit.setFont(self._field_font(mono))
         self._edit.setAlignment(alignment)
