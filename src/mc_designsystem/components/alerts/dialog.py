@@ -4,8 +4,8 @@ from enum import Enum
 from PyQt6.QtGui import QFont, QIcon
 from PyQt6.QtWidgets import QMessageBox, QSizePolicy, QSpacerItem
 
-from maria_cacau import asset
-from maria_cacau.design_system.constants import DIALOG_MIN_WIDTH
+from mc_designsystem import asset
+from mc_designsystem.constants import DIALOG_MIN_WIDTH
 
 
 class DSDialogIcon(Enum):
