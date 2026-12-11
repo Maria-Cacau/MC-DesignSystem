@@ -30,7 +30,7 @@ class DSAvatarProfile(DSPaletteable, DSImageable, QWidget):
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
-        self._ds_image = image
+        self._init_imageable(image)
         self._title = title
         self._subtitle = subtitle
 

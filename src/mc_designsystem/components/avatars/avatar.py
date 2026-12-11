@@ -45,7 +45,7 @@ class DSAvatar(DSPaletteable, DSImageable, QWidget):
         self._setup_palette(palette)
         self._initials = initials
         self._name = name
-        self._ds_image = image
+        self._init_imageable(image)
         self.setFixedSize(_SIZE, _SIZE)
 
     # ── API pública ──────────────────────────────────────────────────────────
@@ -108,5 +108,5 @@ class DSAvatar(DSPaletteable, DSImageable, QWidget):
 
     def _paint_initials(self, painter: QPainter, rect: QRectF) -> None:
         painter.setFont(_INITIALS_STYLE.to_qfont())
-        painter.setPen(getattr(self.palette, _INITIALS_STYLE.role))
+        painter.setPen(self.palette.color(_INITIALS_STYLE.role))
         painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, self.initials)
