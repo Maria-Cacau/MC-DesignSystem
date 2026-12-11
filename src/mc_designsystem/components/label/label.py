@@ -53,7 +53,7 @@ class DSLabel(DSPaletteable, QLabel):
         self._apply_color()
 
     def _apply_color(self) -> None:
-        color = self.color or getattr(self.palette, self._style.text_style.role)
+        color = self.color or self.palette.color(self._style.text_style.role)
         self.setStyleSheet(f"color: {qss_color(color)};")
 
     def _update_text(self) -> None:
