@@ -3,6 +3,7 @@ from PyQt6.QtGui import QPainter, QPaintEvent, QPalette, QPen
 from PyQt6.QtWidgets import (QHBoxLayout, QLabel, QLineEdit, QSizePolicy,
                              QVBoxLayout, QWidget)
 
+from maria_cacau.design_system.v6.helpers import DSInputMask
 from maria_cacau.design_system.v6.tokens import (LAYOUT, TYPOGRAPHY,
                                                  DSStatusType, qss_color,
                                                  with_alpha)
@@ -122,6 +123,7 @@ class DSInputBase(QWidget):
         self._style = style or DSInputStyle()
         self._required = required
         self._status: DSStatusType | None = None
+        self._mask: DSInputMask | None = None
 
         self._label = QLabel()
         self._label.setFont(TYPOGRAPHY.label.to_qfont())
@@ -171,6 +173,12 @@ class DSInputBase(QWidget):
     def _editor_qss(self, style: DSInputStyle) -> str:
         return ""
 
+    def _supports_mask(self) -> bool:
+        return False
+
+    def _apply_mask(self, mask: DSInputMask | None) -> None:
+        pass
+
     # ── API pública ──────────────────────────────────────────────────────────
 
     @property
@@ -205,6 +213,16 @@ class DSInputBase(QWidget):
         if not self._label_row.isHidden():
             top += self._label_row.sizeHint().height() + _SPACING
         return top
+
+    @property
+    def mask(self) -> DSInputMask | None:
+        return self._mask
+
+    def set_mask(self, mask: DSInputMask | None) -> None:
+        if not self._supports_mask():
+            return
+        self._mask = mask
+        self._apply_mask(mask)
 
     def set_enabled(self, enabled: bool) -> None:
         self.setEnabled(enabled)
