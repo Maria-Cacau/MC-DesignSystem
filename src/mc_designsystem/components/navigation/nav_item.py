@@ -48,6 +48,7 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
         parent=None,
     ) -> None:
         super().__init__(parent)
+        self._init_imageable(image)
         self._setup_palette(palette or DSPalette.dark_brand())
         self.setObjectName(_OBJECT_NAME)
         self.setCheckable(True)
@@ -72,7 +73,7 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
         self._layout.addWidget(self._text_label, 1)
         self._layout.addWidget(self._tag_badge)
 
-        self.set_image(image)
+        self._apply_image()
         self._sync_tag()
         self._apply_state()
         self.toggled.connect(lambda _: self._apply_state())

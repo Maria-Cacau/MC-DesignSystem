@@ -57,9 +57,9 @@ class _DSInputFrame(QWidget):
             f"{extra_qss}"
         )
         if self._placeholder:
-            qt_palette = self.edit.palette()
-            qt_palette.setColor(QPalette.ColorRole.PlaceholderText, palette.text_subtle)
-            self.edit.setPalette(qt_palette)
+            placeholder_palette = self.edit.palette()
+            placeholder_palette.setColor(QPalette.ColorRole.PlaceholderText, palette.text_subtle)
+            self.edit.setPalette(placeholder_palette)
         self.update()
 
     def set_status(self, status: DSStatusType | None) -> None:
@@ -212,13 +212,13 @@ class DSInputBase(DSPaletteable, QWidget):
 
     def _apply_label_colors(self) -> None:
         for label, color in ((self._label, self.palette.text_muted), (self._mark, DSStatusType.ERROR.color)):
-            qt_palette = label.palette()
-            qt_palette.setColor(QPalette.ColorRole.WindowText, color)
-            label.setPalette(qt_palette)
+            label_palette = label.palette()
+            label_palette.setColor(QPalette.ColorRole.WindowText, color)
+            label.setPalette(label_palette)
 
     def _apply_message_color(self) -> None:
         if self._status is None:
             return
-        qt_palette = self._message.palette()
-        qt_palette.setColor(QPalette.ColorRole.WindowText, self._status.color)
-        self._message.setPalette(qt_palette)
+        message_palette = self._message.palette()
+        message_palette.setColor(QPalette.ColorRole.WindowText, self._status.color)
+        self._message.setPalette(message_palette)

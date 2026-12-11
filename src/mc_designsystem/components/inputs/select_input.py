@@ -5,6 +5,8 @@ from PyQt6.QtGui import QFont, QPalette, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 
 from maria_cacau.design_system.v6.components.types import DSOption
+from maria_cacau.design_system.v6.helpers.scrollbar import (ds_scrollbar_setup,
+                                                            ds_scrollbar_style)
 from maria_cacau.design_system.v6.tokens import (TYPOGRAPHY, DSIcon, DSPalette,
                                                  qss_color)
 
@@ -17,7 +19,6 @@ _PLACEHOLDER = "— Selecione —"
 _ITEM_PADDING = "6px 9px"
 _BOLD = 700
 _POPUP_GAP = 2
-_SCROLLBAR_W = 4
 _BROWSE_MAX_ITEMS = 10
 _SEARCH_MAX_ITEMS = 15
 _NAVIGATION_KEYS = (Qt.Key.Key_Up, Qt.Key.Key_Down, Qt.Key.Key_PageUp, Qt.Key.Key_PageDown)
@@ -288,21 +289,18 @@ class DSSelectInput(DSInputBase):
 
     def _style_search_popup(self) -> None:
         palette = self.palette
+        ds_scrollbar_setup(self._completer.popup())
         self._completer.popup().setStyleSheet(
             f"QListView {{ background: {qss_color(palette.surface)}; "
             f"border: 1px solid {qss_color(palette.border)}; outline: 0; }}"
-            f"QScrollBar:vertical {{ width: {_SCROLLBAR_W}px; background: transparent; margin: 0; }}"
-            f"QScrollBar::handle:vertical {{ background: {qss_color(palette.border)}; "
-            f"border-radius: {_SCROLLBAR_W // 2}px; min-height: 20px; }}"
-            "QScrollBar::add-line:vertical, QScrollBar::sub-line:vertical { height: 0; }"
-            "QScrollBar::add-page:vertical, QScrollBar::sub-page:vertical { background: none; }"
+            + ds_scrollbar_style(palette)
         )
 
     def _paint_placeholder(self) -> None:
         line = self._combo.lineEdit()
-        qt_palette = line.palette()
-        qt_palette.setColor(QPalette.ColorRole.PlaceholderText, self.palette.text_subtle)
-        line.setPalette(qt_palette)
+        placeholder_palette = line.palette()
+        placeholder_palette.setColor(QPalette.ColorRole.PlaceholderText, self.palette.text_subtle)
+        line.setPalette(placeholder_palette)
 
     def _fill_search(self) -> None:
         self._search_model.clear()
