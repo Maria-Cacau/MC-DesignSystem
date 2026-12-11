@@ -1,6 +1,7 @@
 from .badges import DSBadge, DSBadgeSize, DSBadgeStyle
 from .buttons import DSButton, DSButtonState, DSButtonType, DSButtonWidth
 from .cards import DSStatCard
+from .bars import DSInputBar
 from .containers import DSContainer, DSContainerStyle
 from .feedback import DSEmptyState, DSNotice
 from .headers import DSSectionHeader
@@ -14,4 +15,4 @@ from .selectors import (DSSegmented, DSSegmentedStyle, DSSelectorBase,
 from .status_bar import DSStatusBar
 from .tables import (DSCellKind, DSTable, DSTableCell, DSTableColumn,
                      DSTableHeight, DSTableRow)
-from .types import DSHeightMode
+from .types import DSSizeMode

@@ -1,6 +1,7 @@
 from enum import Enum
 
 
-class DSHeightMode(Enum):
+class DSSizeMode(Enum):
     FIT   = "fit"
+    FILL  = "fill"
     FIXED = "fixed"

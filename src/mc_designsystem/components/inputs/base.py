@@ -199,6 +199,13 @@ class DSInputBase(QWidget):
         self._apply_message_color()
         self._message.setVisible(status is not None and bool(message))
 
+    @property
+    def field_top(self) -> int:
+        top = _RING
+        if not self._label_row.isHidden():
+            top += self._label_row.sizeHint().height() + _SPACING
+        return top
+
     def set_enabled(self, enabled: bool) -> None:
         self.setEnabled(enabled)
 

@@ -1,7 +1,7 @@
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QPlainTextEdit, QWidget
 
-from maria_cacau.design_system.v6.components.types import DSHeightMode
+from maria_cacau.design_system.v6.components.types import DSSizeMode
 from maria_cacau.design_system.v6.tokens import TYPOGRAPHY, qss_color
 
 from .base import DSInputBase
@@ -11,6 +11,11 @@ _DEFAULT_MIN_HEIGHT = 58
 _PADDING_V          = 7
 _BORDER             = 1
 _SCROLLBAR_W        = 6
+
+
+def _check_mode(mode: DSSizeMode) -> None:
+    if mode is DSSizeMode.FILL:
+        raise ValueError("DSAreaInput does not support DSSizeMode.FILL; use FIT or FIXED")
 
 
 class _AreaEdit(QPlainTextEdit):
@@ -32,12 +37,13 @@ class DSAreaInput(DSInputBase):
         placeholder: str = "",
         text: str = "",
         required: bool = False,
-        height_mode: DSHeightMode = DSHeightMode.FIT,
+        height_mode: DSSizeMode = DSSizeMode.FIT,
         min_height: int = _DEFAULT_MIN_HEIGHT,
         max_height: int | None = None,
         style: DSInputStyle | None = None,
         parent=None,
     ) -> None:
+        _check_mode(height_mode)
         super().__init__(label, required, style, parent)
         self._edit = self._editor
         self._height_mode = height_mode
@@ -88,10 +94,11 @@ class DSAreaInput(DSInputBase):
         self._edit.setPlaceholderText(placeholder)
 
     @property
-    def height_mode(self) -> DSHeightMode:
+    def height_mode(self) -> DSSizeMode:
         return self._height_mode
 
-    def set_height_mode(self, mode: DSHeightMode) -> None:
+    def set_height_mode(self, mode: DSSizeMode) -> None:
+        _check_mode(mode)
         self._height_mode = mode
         self._update_height()
 
@@ -117,7 +124,7 @@ class DSAreaInput(DSInputBase):
     def _update_height(self) -> None:
         field = self._min_height
         needs_scroll = False
-        if self._height_mode is DSHeightMode.FIT:
+        if self._height_mode is DSSizeMode.FIT:
             wanted = self._content_height() + 2 * (_PADDING_V + _BORDER)
             field = max(self._min_height, wanted)
             if self._max_height is not None and field > self._max_height:
