@@ -26,6 +26,7 @@ class DSSelectOption:
     key:     Hashable
     text:    str
     enabled: bool = True
+    code:    str | None = None
 
 
 @dataclass(frozen=True)
