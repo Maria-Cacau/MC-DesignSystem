@@ -2,7 +2,7 @@ from dataclasses import dataclass
 
 
 @dataclass(frozen=True)
-class LayoutTokens:
+class DSLayoutTokens:
     # ── Espaçamento (px) — escala 4pt ────────────────────────────────────────
     space4:  int = 4
     space8:  int = 8
@@ -21,4 +21,4 @@ class LayoutTokens:
     radiusPill: int = 9999  # badges — pill visual independente do tamanho
 
 
-LAYOUT = LayoutTokens()
+LAYOUT = DSLayoutTokens()

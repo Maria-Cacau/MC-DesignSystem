@@ -3,10 +3,10 @@ from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, TYPOGRAPHY,
-                                                 DSStatusType, Icon, IconSize,
+                                                 DSStatusType, DSIcon, DSIconSize,
                                                  qss_color, with_alpha)
 
-from ..icons._icon_label import IconLabel
+from ..icons._icon_label import DSIconLabel
 
 _PADDING_V    = LAYOUT.space8
 _PADDING_H    = LAYOUT.space14
@@ -26,7 +26,7 @@ class DSNotice(QFrame):
     def __init__(
         self,
         text: str,
-        icon: Icon | None = None,
+        icon: DSIcon | None = None,
         status: DSStatusType | None = None,
         accent: QColor | None = None,
         parent=None,
@@ -37,7 +37,7 @@ class DSNotice(QFrame):
         self._status = status
         self._accent = accent
 
-        self._icon_label: IconLabel | None = None
+        self._icon_label: DSIconLabel | None = None
         self._text_label = QLabel(text)
         self._text_label.setFont(TYPOGRAPHY.caption_medium.to_qfont())
         self._text_label.setWordWrap(True)
@@ -59,7 +59,7 @@ class DSNotice(QFrame):
         return self._text_label.text()
 
     @property
-    def icon(self) -> Icon | None:
+    def icon(self) -> DSIcon | None:
         return self._icon
 
     @property
@@ -73,7 +73,7 @@ class DSNotice(QFrame):
     def set_text(self, text: str) -> None:
         self._text_label.setText(text)
 
-    def set_icon(self, icon: Icon | None) -> None:
+    def set_icon(self, icon: DSIcon | None) -> None:
         """`None` remove o ícone."""
         self._icon = icon
         self._sync_icon()
@@ -95,7 +95,7 @@ class DSNotice(QFrame):
                 self._icon_label = None
             return
         if self._icon_label is None:
-            self._icon_label = IconLabel(self._icon, IconSize.MD, self._text_color())
+            self._icon_label = DSIconLabel(self._icon, DSIconSize.MD, self._text_color())
             self._layout.insertWidget(0, self._icon_label)
         else:
             self._icon_label.set_icon(self._icon)

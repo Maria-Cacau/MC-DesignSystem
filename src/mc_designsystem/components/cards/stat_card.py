@@ -2,7 +2,7 @@ from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (QWIDGETSIZE_MAX, QFrame, QSizePolicy, QVBoxLayout,
                              QWidget)
 
-from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, LabelStyle
+from maria_cacau.design_system.v6.tokens import COLORS, LAYOUT, DSLabelStyle
 
 from ..containers import DSContainer, DSContainerStyle
 from ..label import DSLabel
@@ -41,11 +41,11 @@ class DSStatCard(DSContainer):
         self._accent_bar = QFrame()
         self._accent_bar.setFixedHeight(_ACCENT_BAR_HEIGHT)
 
-        self._title_label    = DSLabel(title, LabelStyle.overline_sm)
-        self._value_label    = DSLabel(value, LabelStyle.numeric)
+        self._title_label    = DSLabel(title, DSLabelStyle.overline_sm)
+        self._value_label    = DSLabel(value, DSLabelStyle.numeric)
         # Valor vazio não pode colapsar a linha e desalinhar o card dos vizinhos.
         self._value_label.setMinimumHeight(self._value_label.fontMetrics().height())
-        self._subtitle_label = DSLabel(subtitle or "", LabelStyle.caption_muted)
+        self._subtitle_label = DSLabel(subtitle or "", DSLabelStyle.caption_muted)
         self._subtitle_label.setVisible(subtitle is not None)
 
         self._build_layout()

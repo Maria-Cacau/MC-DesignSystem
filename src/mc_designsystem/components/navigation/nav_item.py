@@ -3,11 +3,11 @@ from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QSizePolicy
 
 from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, TYPOGRAPHY,
-                                                 Icon, IconSize, LabelStyle,
+                                                 DSIcon, DSIconSize, DSLabelStyle,
                                                  with_alpha)
 
 from ..badges import DSBadge, DSBadgeSize, DSBadgeStyle
-from ..icons._icon_label import IconLabel
+from ..icons._icon_label import DSIconLabel
 
 _OBJECT_NAME = "DSNavItem"
 _TEXT_NAME   = "DSNavItemText"
@@ -25,7 +25,7 @@ _BAR_HEIGHT = 14
 _BAR_RADIUS = 2
 
 
-class _NavItemButton(QAbstractButton):
+class _DSNavItemButton(QAbstractButton):
     """Botão de item da sidebar (privado do pacote; a API pública é `DSNavItem` + `DSSidebar`): ícone, texto e tag opcional.
 
     É um botão checkable: `setChecked(True)` marca o item ativo, e vários itens
@@ -36,7 +36,7 @@ class _NavItemButton(QAbstractButton):
     def __init__(
         self,
         text: str,
-        icon: Icon | None = None,
+        icon: DSIcon | None = None,
         tag: str | None = None,
         tag_color: QColor | None = None,
         parent=None,
@@ -49,7 +49,7 @@ class _NavItemButton(QAbstractButton):
 
         self._hovered = False
         self._icon = icon
-        self._icon_label: IconLabel | None = None
+        self._icon_label: DSIconLabel | None = None
         self._tag = tag
         self._tag_color = tag_color
 
@@ -80,10 +80,10 @@ class _NavItemButton(QAbstractButton):
         self._text_label.setText(text)
 
     @property
-    def icon_glyph(self) -> Icon | None:
+    def icon_glyph(self) -> DSIcon | None:
         return self._icon
 
-    def set_icon(self, icon: Icon | None) -> None:
+    def set_icon(self, icon: DSIcon | None) -> None:
         """`None` remove o ícone."""
         self._icon = icon
         self._sync_icon()
@@ -159,7 +159,7 @@ class _NavItemButton(QAbstractButton):
     def _foreground(self) -> QColor:
         if not self.isEnabled():
             return COLORS.fg_on_brand_muted
-        return LabelStyle.nav_item.text_style.color
+        return DSLabelStyle.nav_item.text_style.color
 
     def _sync_icon(self) -> None:
         if self._icon is None:
@@ -168,8 +168,8 @@ class _NavItemButton(QAbstractButton):
                 self._icon_label = None
             return
         if self._icon_label is None:
-            self._icon_label = IconLabel(self._icon, IconSize.MD, self._foreground())
-            self._icon_label.setFixedSize(int(IconSize.MD), int(IconSize.MD))
+            self._icon_label = DSIconLabel(self._icon, DSIconSize.MD, self._foreground())
+            self._icon_label.setFixedSize(int(DSIconSize.MD), int(DSIconSize.MD))
             self._icon_label.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
             self._layout.insertWidget(0, self._icon_label)
         else:

@@ -14,7 +14,7 @@ _DISPLAY_FORMAT = "dd/MM/yyyy"
 _BOLD           = 700
 
 
-class _DateEdit(QDateEdit):
+class _DSDateEdit(QDateEdit):
 
     def __init__(self, arrow_color: QColor, parent=None) -> None:
         super().__init__(parent)
@@ -40,7 +40,7 @@ class DSDateInput(DSInputBase):
         parent=None,
     ) -> None:
         super().__init__(label, required, style, parent)
-        self._edit: _DateEdit = self._editor
+        self._edit: _DSDateEdit = self._editor
         self._edit.setFont(TYPOGRAPHY.body.to_qfont())
         if minimum is not None:
             self._edit.setMinimumDate(_to_qdate(minimum))
@@ -51,7 +51,7 @@ class DSDateInput(DSInputBase):
         self._edit.dateChanged.connect(lambda value: self.date_changed.emit(value.toPyDate()))
 
     def _create_editor(self) -> QWidget:
-        editor = _DateEdit(self._style.text)
+        editor = _DSDateEdit(self._style.text)
         editor.setDisplayFormat(_DISPLAY_FORMAT)
         editor.setCalendarPopup(True)
         editor.setFrame(False)

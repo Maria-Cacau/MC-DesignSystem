@@ -6,7 +6,7 @@ _SLOT = "0"
 
 
 @dataclass(frozen=True)
-class DigitSpec:
+class DSDigitSpec:
     patterns:    tuple[str, ...]
     placeholder: str
 
@@ -26,7 +26,7 @@ class DigitSpec:
 
 
 @dataclass(frozen=True)
-class CurrencySpec:
+class DSCurrencySpec:
     symbol:     str
     thousands:  str
     decimal:    str
@@ -39,25 +39,25 @@ class CurrencySpec:
 
 
 @dataclass(frozen=True)
-class ComposedSpec:
+class DSComposedSpec:
     members: tuple[str, ...]
 
 
 class DSInputMask(Enum):
-    CPF          = DigitSpec(("000.000.000-00",), "000.000.000-00")
-    CNPJ         = DigitSpec(("00.000.000/0000-00",), "00.000.000/0000-00")
-    CEP          = DigitSpec(("00000-000",), "00000-000")
-    PHONE        = DigitSpec(("(00) 0000-0000", "(00) 00000-0000"), "(00) 00000-0000")
-    CURRENCY_BRL = CurrencySpec("R$", ".", ",", 2)
-    CPF_CNPJ     = ComposedSpec(("CPF", "CNPJ"))
+    CPF          = DSDigitSpec(("000.000.000-00",), "000.000.000-00")
+    CNPJ         = DSDigitSpec(("00.000.000/0000-00",), "00.000.000/0000-00")
+    CEP          = DSDigitSpec(("00000-000",), "00000-000")
+    PHONE        = DSDigitSpec(("(00) 0000-0000", "(00) 00000-0000"), "(00) 00000-0000")
+    CURRENCY_BRL = DSCurrencySpec("R$", ".", ",", 2)
+    CPF_CNPJ     = DSComposedSpec(("CPF", "CNPJ"))
 
     @property
-    def spec(self) -> DigitSpec | CurrencySpec | ComposedSpec:
+    def spec(self) -> DSDigitSpec | DSCurrencySpec | DSComposedSpec:
         return self.value
 
     @property
     def is_composed(self) -> bool:
-        return isinstance(self.value, ComposedSpec)
+        return isinstance(self.value, DSComposedSpec)
 
     @property
     def members(self) -> tuple["DSInputMask", ...]:
@@ -72,7 +72,7 @@ class DSInputMask(Enum):
 
     @property
     def is_currency(self) -> bool:
-        return isinstance(self.value, CurrencySpec)
+        return isinstance(self.value, DSCurrencySpec)
 
     @property
     def placeholder(self) -> str:
@@ -134,7 +134,7 @@ def _format_pattern(digits: str, pattern: str) -> str:
     return "".join(result)
 
 
-def _format_currency(digits: str, spec: CurrencySpec) -> str:
+def _format_currency(digits: str, spec: DSCurrencySpec) -> str:
     digits = digits.lstrip("0")
     if not digits:
         return ""

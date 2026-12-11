@@ -1,31 +1,31 @@
-from ._colors import COLORS, ColorTokens, qss_color, with_alpha
-from ._fonts import FontFamily, FontFamilyToken, load_fonts
-from ._icons import Icon, IconSize, IconStyle
-from ._layout import LAYOUT, LayoutTokens
-from ._shadows import ShadowConfig, Shadows
+from ._colors import COLORS, DSColorTokens, qss_color, with_alpha
+from ._fonts import DSFontFamily, DSFontFamilyToken, load_fonts
+from ._icons import DSIcon, DSIconSize, DSIconStyle
+from ._layout import LAYOUT, DSLayoutTokens
+from ._shadows import DSShadowConfig, DSShadows
 from ._status import DSStatusType
-from ._text_styles import LabelStyle, TextStyle
-from ._typography import TYPOGRAPHY, TypographyToken, TypographyTokens
+from ._text_styles import DSLabelStyle, DSTextStyle
+from ._typography import TYPOGRAPHY, DSTypographyToken, DSTypographyTokens
 
 __all__ = [
     "COLORS",
-    "ColorTokens",
+    "DSColorTokens",
     "with_alpha",
     "qss_color",
-    "FontFamily",
-    "FontFamilyToken",
+    "DSFontFamily",
+    "DSFontFamilyToken",
     "load_fonts",
-    "Icon",
-    "IconSize",
-    "IconStyle",
+    "DSIcon",
+    "DSIconSize",
+    "DSIconStyle",
     "LAYOUT",
-    "LayoutTokens",
-    "ShadowConfig",
-    "Shadows",
+    "DSLayoutTokens",
+    "DSShadowConfig",
+    "DSShadows",
     "DSStatusType",
-    "LabelStyle",
-    "TextStyle",
+    "DSLabelStyle",
+    "DSTextStyle",
     "TYPOGRAPHY",
-    "TypographyToken",
-    "TypographyTokens",
+    "DSTypographyToken",
+    "DSTypographyTokens",
 ]

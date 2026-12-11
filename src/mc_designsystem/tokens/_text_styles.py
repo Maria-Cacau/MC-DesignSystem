@@ -4,50 +4,50 @@ from enum import Enum
 from PyQt6.QtGui import QColor
 
 from ._colors import COLORS
-from ._typography import TYPOGRAPHY, TypographyToken
+from ._typography import TYPOGRAPHY, DSTypographyToken
 
 
 @dataclass(frozen=True)
-class TextStyle:
-    token:          TypographyToken
+class DSTextStyle:
+    token:          DSTypographyToken
     color:          QColor
     letter_spacing: float = 0.0   # em (ex: 0.06 = 6%)
     uppercase:      bool  = False
 
 
-# Um Enum cujo valor é o próprio TextStyle colide (alias) sempre que dois
+# Um Enum cujo valor é o próprio DSTextStyle colide (alias) sempre que dois
 # cases têm o mesmo token+cor+letter_spacing, apagando membros em silêncio.
-# Resolver o TextStyle à parte, por uma chave string única, evita isso.
-_TEXT_STYLES: dict[str, TextStyle] = {
+# Resolver o DSTextStyle à parte, por uma chave string única, evita isso.
+_TEXT_STYLES: dict[str, DSTextStyle] = {
     # ── Sans ──────────────────────────────────────────────────────────────
-    "title":          TextStyle(TYPOGRAPHY.title,          COLORS.fg_default,          -0.01),
-    "numeric":        TextStyle(TYPOGRAPHY.numeric,        COLORS.fg_default,          -0.02),
-    "body":           TextStyle(TYPOGRAPHY.body,           COLORS.fg_default),
-    "body_strong":    TextStyle(TYPOGRAPHY.body_strong,    COLORS.fg_default),
-    "body_muted":     TextStyle(TYPOGRAPHY.body_muted,     COLORS.fg_subtle),
-    "caption":        TextStyle(TYPOGRAPHY.caption,        COLORS.fg_muted),
-    "caption_medium": TextStyle(TYPOGRAPHY.caption_medium, COLORS.fg_muted),
-    "caption_strong": TextStyle(TYPOGRAPHY.caption_strong, COLORS.fg_default),
-    "caption_muted":  TextStyle(TYPOGRAPHY.caption_muted,  COLORS.fg_subtle),
-    "label":          TextStyle(TYPOGRAPHY.label,          COLORS.fg_muted,  0.01),
-    "overline":       TextStyle(TYPOGRAPHY.overline,       COLORS.fg_muted,  0.06, uppercase=True),
-    "overline_sm":    TextStyle(TYPOGRAPHY.overline_sm,    COLORS.fg_muted,  0.06, uppercase=True),
-    "nav_title":      TextStyle(TYPOGRAPHY.nav_title,      COLORS.fg_on_brand),
-    "nav_name":       TextStyle(TYPOGRAPHY.nav_name,       COLORS.fg_on_brand),
-    "nav_item":       TextStyle(TYPOGRAPHY.nav_item,       COLORS.fg_on_brand),
-    "nav_group":      TextStyle(TYPOGRAPHY.nav_group,      COLORS.fg_on_brand_muted, 0.07, uppercase=True),
+    "title":          DSTextStyle(TYPOGRAPHY.title,          COLORS.fg_default,          -0.01),
+    "numeric":        DSTextStyle(TYPOGRAPHY.numeric,        COLORS.fg_default,          -0.02),
+    "body":           DSTextStyle(TYPOGRAPHY.body,           COLORS.fg_default),
+    "body_strong":    DSTextStyle(TYPOGRAPHY.body_strong,    COLORS.fg_default),
+    "body_muted":     DSTextStyle(TYPOGRAPHY.body_muted,     COLORS.fg_subtle),
+    "caption":        DSTextStyle(TYPOGRAPHY.caption,        COLORS.fg_muted),
+    "caption_medium": DSTextStyle(TYPOGRAPHY.caption_medium, COLORS.fg_muted),
+    "caption_strong": DSTextStyle(TYPOGRAPHY.caption_strong, COLORS.fg_default),
+    "caption_muted":  DSTextStyle(TYPOGRAPHY.caption_muted,  COLORS.fg_subtle),
+    "label":          DSTextStyle(TYPOGRAPHY.label,          COLORS.fg_muted,  0.01),
+    "overline":       DSTextStyle(TYPOGRAPHY.overline,       COLORS.fg_muted,  0.06, uppercase=True),
+    "overline_sm":    DSTextStyle(TYPOGRAPHY.overline_sm,    COLORS.fg_muted,  0.06, uppercase=True),
+    "nav_title":      DSTextStyle(TYPOGRAPHY.nav_title,      COLORS.fg_on_brand),
+    "nav_name":       DSTextStyle(TYPOGRAPHY.nav_name,       COLORS.fg_on_brand),
+    "nav_item":       DSTextStyle(TYPOGRAPHY.nav_item,       COLORS.fg_on_brand),
+    "nav_group":      DSTextStyle(TYPOGRAPHY.nav_group,      COLORS.fg_on_brand_muted, 0.07, uppercase=True),
 
     # ── Mono ──────────────────────────────────────────────────────────────
-    "mono_lg":     TextStyle(TYPOGRAPHY.mono_lg,     COLORS.fg_default),
-    "mono_bold":   TextStyle(TYPOGRAPHY.mono_bold,   COLORS.fg_default),
-    "mono":        TextStyle(TYPOGRAPHY.mono,        COLORS.fg_muted),
-    "mono_strong": TextStyle(TYPOGRAPHY.mono_strong, COLORS.fg_default),
-    "mono_muted":  TextStyle(TYPOGRAPHY.mono_muted,  COLORS.fg_subtle),
+    "mono_lg":     DSTextStyle(TYPOGRAPHY.mono_lg,     COLORS.fg_default),
+    "mono_bold":   DSTextStyle(TYPOGRAPHY.mono_bold,   COLORS.fg_default),
+    "mono":        DSTextStyle(TYPOGRAPHY.mono,        COLORS.fg_muted),
+    "mono_strong": DSTextStyle(TYPOGRAPHY.mono_strong, COLORS.fg_default),
+    "mono_muted":  DSTextStyle(TYPOGRAPHY.mono_muted,  COLORS.fg_subtle),
 }
 
 
-class LabelStyle(Enum):
-    """Casos semânticos do moodboard. O componente extrai o TextStyle via `.text_style`."""
+class DSLabelStyle(Enum):
+    """Casos semânticos do moodboard. O componente extrai o DSTextStyle via `.text_style`."""
 
     title          = "title"
     numeric        = "numeric"
@@ -73,5 +73,5 @@ class LabelStyle(Enum):
     mono_muted  = "mono_muted"
 
     @property
-    def text_style(self) -> TextStyle:
+    def text_style(self) -> DSTextStyle:
         return _TEXT_STYLES[self.value]

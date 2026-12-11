@@ -3,7 +3,7 @@ from enum import Enum
 
 from PyQt6.QtCore import Qt
 
-from maria_cacau.design_system.v6.tokens import DSStatusType, LabelStyle
+from maria_cacau.design_system.v6.tokens import DSStatusType, DSLabelStyle
 
 
 class DSCellKind(Enum):
@@ -13,14 +13,14 @@ class DSCellKind(Enum):
     BADGE  = "badge"
 
     @property
-    def label_style(self) -> LabelStyle:
+    def label_style(self) -> DSLabelStyle:
         match self:
             case DSCellKind.MONO:
-                return LabelStyle.mono
+                return DSLabelStyle.mono
             case DSCellKind.NUMBER:
-                return LabelStyle.mono_strong
+                return DSLabelStyle.mono_strong
             case _:
-                return LabelStyle.body
+                return DSLabelStyle.body
 
 
 @dataclass(frozen=True)
@@ -28,7 +28,7 @@ class DSTableCell:
     """Célula de faixa (header_row/footer_row) com estilo próprio; sem `style`, vale o da coluna."""
 
     text:  str
-    style: LabelStyle | None = None
+    style: DSLabelStyle | None = None
 
 
 @dataclass(frozen=True)

@@ -2,7 +2,7 @@ from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QPainterPath, QRegion, QResizeEvent
 from PyQt6.QtWidgets import QFrame
 
-from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, Shadows,
+from maria_cacau.design_system.v6.tokens import (COLORS, LAYOUT, DSShadows,
                                                  qss_color)
 
 from .style import DSContainerStyle
@@ -31,7 +31,7 @@ class DSContainer(QFrame):
         self._apply_style()
 
         if shadow:
-            Shadows.sm.apply(self)
+            DSShadows.sm.apply(self)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
