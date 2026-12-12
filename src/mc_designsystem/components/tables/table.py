@@ -611,7 +611,7 @@ class DSTable(DSContainer):
         self._apply_height()
 
     def cell_index(self, row: int, column: Hashable) -> QModelIndex:
-        """Índice da célula na `row` (posição, a partir de 0) e na coluna de `column` (`key` ou posição).
+        """Índice da célula na `row` (posição, a partir de 0) e na coluna de `column` (a `key` da coluna; sem `key`, a posição).
 
         Coluna desconhecida ou linha fora da tabela levanta `ValueError`.
         """
@@ -628,7 +628,7 @@ class DSTable(DSContainer):
         return self._view.visualRect(self.cell_index(row, column))
 
     def header_rect(self, column: Hashable) -> QRect:
-        """Retângulo do cabeçalho da coluna de `column` (`key` ou posição), nas coordenadas do viewport do cabeçalho.
+        """Retângulo do cabeçalho da coluna de `column` (a `key` da coluna; sem `key`, a posição), nas coordenadas do viewport do cabeçalho.
 
         O cabeçalho é `view.horizontalHeader()`; o clique vai em `header.viewport()`. Com o cabeçalho
         oculto devolve um retângulo vazio; coluna desconhecida levanta `ValueError`.
