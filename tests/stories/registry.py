@@ -4,6 +4,7 @@ from tests.stories.avatars import avatar, avatar_profile
 from tests.stories.badges import badge
 from tests.stories.buttons import button
 from tests.stories.cards import stat_card
+from tests.stories.charts import bar_chart
 from tests.stories.containers import container
 from tests.stories.dialogs import dialog
 from tests.stories.feedback import empty_state, notice
@@ -31,6 +32,7 @@ MODULES = (
     badge,
     button,
     stat_card,
+    bar_chart,
     container,
     dialog,
     empty_state,
