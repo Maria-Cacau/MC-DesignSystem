@@ -45,6 +45,14 @@ pythonpath = ["."]
 profile = "black"
 known_first_party = ["mc_designsystem"]
 
+[tool.ruff.lint]
+extend-select = ["D"]
+extend-ignore = ["D105", "D107"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
 [tool.ruff.lint.per-file-ignores]
 "__init__.py" = ["F401"]
 "src/mc_designsystem/tokens/_palette.py" = ["RUF009"]
+"tests/**" = ["D"]
