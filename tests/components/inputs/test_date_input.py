@@ -9,6 +9,9 @@
 - Calendar popup starts on sunday
 - Label required status and enabled
 - Set palette updates arrow color
+- Identifier names field label error and calendar
+- Calendar window is a top level widget found by name
+- Set identifier none clears the parts
 """
 
 from datetime import date
@@ -16,6 +19,7 @@ from datetime import date
 import pytest
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
+from PyQt6.QtWidgets import QApplication, QCalendarWidget, QDateEdit, QLabel
 
 from mc_designsystem.components import DSDateInput, DSInputBase, DSPalette
 from mc_designsystem.tokens import DSStatusType
@@ -129,3 +133,34 @@ class TestDateInput:
         # Then
         assert field.palette is palette
         assert field._edit.arrow_color == QColor("#112233")
+
+
+class TestDateInputIdentifier:
+    def test_identifier_names_field_label_error_and_calendar(self, add):
+        # When
+        field = add(DSDateInput("Date", identifier="due"))
+        # Then
+        assert field.objectName() == "due"
+        assert field.findChild(QDateEdit, "due.field") is not None
+        assert field.findChild(QLabel, "due.label").text() == "Date"
+        assert field.findChild(QLabel, "due.error") is not None
+        assert field.findChild(QCalendarWidget, "due.calendar") is not None
+
+    def test_calendar_window_is_a_top_level_widget_found_by_name(self, add):
+        # Given
+        field = add(DSDateInput("Date", identifier="due"))
+        calendar = field.findChild(QCalendarWidget, "due.calendar")
+        # When
+        top_levels = QApplication.topLevelWidgets()
+        # Then
+        assert calendar.window() in top_levels
+        assert calendar.window() is not field.window()
+
+    def test_set_identifier_none_clears_the_parts(self, add):
+        # Given
+        field = add(DSDateInput("Date", identifier="due"))
+        # When
+        field.set_identifier(None)
+        # Then
+        assert field.findChild(QCalendarWidget, "due.calendar") is None
+        assert field.findChild(QDateEdit, "due.field") is None

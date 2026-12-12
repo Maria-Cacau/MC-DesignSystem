@@ -52,12 +52,28 @@ TestSelectInputSearch:
 - Set option enabled reaches search model
 - Disabling search keeps current and placeholder
 - Non searchable select ignores code
+
+TestSelectInputIdentifier:
+- Identifier names field label error and popup
+- Popup window is a top level widget found by name
+- Option rect locates the option to click
+- Option rect of an unknown key raises
+- Searchable popup is named and locates only listed options
+- Set identifier none clears the parts
 """
 
 import pytest
-from PyQt6.QtCore import QEvent, Qt
+from PyQt6.QtCore import QEvent, QRect, Qt
 from PyQt6.QtGui import QFocusEvent
-from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import (
+    QApplication,
+    QComboBox,
+    QLabel,
+    QListView,
+    QVBoxLayout,
+    QWidget,
+)
 
 from mc_designsystem.components import DSInputBase, DSOption, DSSelectInput
 from mc_designsystem.tokens import DSStatusType
@@ -158,6 +174,9 @@ def activate_first(select):
     completer.complete()
     index = completer.completionModel().index(0, 0)
     completer.activated[type(index)].emit(index)
+
+
+STATES = [DSOption("sp", "São Paulo"), DSOption("rj", "Rio")]
 
 
 class TestSelectInputOptions:
@@ -590,3 +609,74 @@ class TestSelectInputSearch:
         select = make(PRODUCTS, "Produto", current="tb2")
         # Then
         assert select._combo.itemText(1) == "Tablete 100g"
+
+
+class TestSelectInputIdentifier:
+    def test_identifier_names_field_label_error_and_popup(self, add):
+        # When
+        field = add(DSSelectInput(STATES, "State", identifier="state"))
+        # Then
+        assert field.objectName() == "state"
+        assert field.findChild(QComboBox, "state.field") is not None
+        assert field.findChild(QLabel, "state.label").text() == "State"
+        assert field.findChild(QLabel, "state.error") is not None
+        assert field.findChild(QListView, "state.popup") is field.popup_view()
+
+    def test_popup_window_is_a_top_level_widget_found_by_name(self, add):
+        # Given
+        field = add(DSSelectInput(STATES, "State", identifier="state"))
+        # When
+        window = field.popup_view().window()
+        # Then
+        assert window in QApplication.topLevelWidgets()
+        assert window.objectName() == "state.popup.window"
+
+    def test_option_rect_locates_the_option_to_click(self, add, qtbot):
+        # Given
+        field = add(DSSelectInput(STATES, "State", identifier="state"))
+        field.show()
+        field._combo.showPopup()
+        view = field.popup_view()
+        # When
+        qtbot.mouseClick(
+            view.viewport(),
+            Qt.MouseButton.LeftButton,
+            pos=field.option_rect("rj").center(),
+        )
+        # Then
+        assert field.current_key == "rj"
+        assert view.indexAt(field.option_rect("sp").center()) == field.option_index(
+            "sp"
+        )
+
+    def test_option_rect_of_an_unknown_key_raises(self, add):
+        # Given
+        field = add(DSSelectInput(STATES, "State", identifier="state"))
+        # When / Then
+        with pytest.raises(ValueError):
+            field.option_rect("zz")
+
+    def test_searchable_popup_is_named_and_locates_only_listed_options(self, add):
+        # Given
+        field = add(DSSelectInput(STATES, "State", identifier="state"))
+        field.show()
+        # When
+        field.set_searchable(True)
+        field._combo.lineEdit().setFocus()
+        field._combo.lineEdit().clear()
+        field._combo.showPopup()
+        QTest.keyClicks(field._combo.lineEdit(), "rio")
+        # Then
+        assert field.popup_view().objectName() == "state.popup"
+        assert field.option_rect("rj") != QRect()
+        assert not field.option_index("sp").isValid()
+        assert field.option_rect("sp") == QRect()
+
+    def test_set_identifier_none_clears_the_parts(self, add):
+        # Given
+        field = add(DSSelectInput(STATES, "State", identifier="state"))
+        # When
+        field.set_identifier(None)
+        # Then
+        assert field.findChild(QComboBox, "state.field") is None
+        assert field.popup_view().objectName() == ""

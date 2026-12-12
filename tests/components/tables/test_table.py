@@ -37,14 +37,25 @@ TestTableHover:
 
 TestTablePalette:
 - Set palette reaches model delegate and view
+
+TestTableIdentifier:
+- Identifier names view header bands and slots
+- Badge cells are named by row and column key
+- Rows set later are named
+- Set identifier none clears the parts
+- Cell rect locates the cell to click by key
+- Cell rect accepts the position of an unkeyed column
+- Cell index of unknown row or column raises
+- Duplicate column keys raise
+- Colliding column keys raise with identifier
 """
 
 from dataclasses import replace
 
 import pytest
-from PyQt6.QtCore import QModelIndex, Qt
+from PyQt6.QtCore import QModelIndex, QRect, Qt
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import QLabel
+from PyQt6.QtWidgets import QHeaderView, QLabel, QTableView, QWidget
 
 from mc_designsystem.components import (
     DSBadge,
@@ -58,6 +69,7 @@ from mc_designsystem.components import (
     DSTableRow,
 )
 from mc_designsystem.tokens import DSLabelStyle, DSStatusType
+from tests.support.identifiers import TABLE_COLUMNS, TABLE_ROWS, identified_table
 
 
 def columns():
@@ -338,3 +350,83 @@ class TestTablePalette:
         assert table._model.palette == custom
         assert table._delegate.palette == custom
         assert table.palette == custom
+
+
+class TestTableIdentifier:
+    def test_identifier_names_view_header_bands_and_slots(self, add):
+        # When
+        orders = add(identified_table("orders"))
+        # Then
+        assert orders.objectName() == "orders"
+        assert orders.findChild(QTableView, "orders.table") is not None
+        assert orders.findChild(QHeaderView, "orders.header") is not None
+        assert orders.findChild(QWidget, "orders.header_row") is not None
+        assert orders.findChild(QWidget, "orders.footer_row") is not None
+        assert orders.findChild(QWidget, "orders.custom_header") is not None
+        assert orders.findChild(QWidget, "orders.custom_footer") is not None
+
+    def test_badge_cells_are_named_by_row_and_column_key(self, add):
+        # When
+        orders = add(identified_table("orders"))
+        # Then
+        assert orders.findChild(DSBadge, "orders.cell.0.status").text == "Paid"
+        assert orders.findChild(DSBadge, "orders.cell.1.status").text == "Late"
+
+    def test_rows_set_later_are_named(self, add):
+        # Given
+        orders = add(DSTable(TABLE_COLUMNS, identifier="orders"))
+        # When
+        orders.set_rows(TABLE_ROWS)
+        # Then
+        assert orders.findChild(DSBadge, "orders.cell.1.status") is not None
+
+    def test_set_identifier_none_clears_the_parts(self, add):
+        # Given
+        orders = add(identified_table("orders"))
+        # When
+        orders.set_identifier(None)
+        # Then
+        assert orders.findChild(QTableView, "orders.table") is None
+        assert orders.findChild(DSBadge, "orders.cell.0.status") is None
+
+    def test_cell_rect_locates_the_cell_to_click_by_key(self, add):
+        # Given
+        orders = add(identified_table("orders"))
+        orders.resize(400, 300)
+        orders.show()
+        view = orders.findChild(QTableView, "orders.table")
+        # When
+        rect = orders.cell_rect(1, "order")
+        # Then
+        assert rect != QRect()
+        assert view.indexAt(rect.center()) == orders.cell_index(1, "order")
+        assert orders.cell_index(1, "order").data() == "#2"
+
+    def test_cell_rect_accepts_the_position_of_an_unkeyed_column(self, add):
+        # Given
+        orders = add(DSTable([DSTableColumn("A"), DSTableColumn("B")]))
+        orders.set_rows([("a1", "b1")])
+        # When / Then
+        assert orders.cell_index(0, 1).data() == "b1"
+
+    def test_cell_index_of_unknown_row_or_column_raises(self, add):
+        # Given
+        orders = add(identified_table("orders"))
+        # When / Then
+        with pytest.raises(ValueError):
+            orders.cell_index(5, "order")
+        with pytest.raises(ValueError):
+            orders.cell_index(0, "missing")
+
+    def test_duplicate_column_keys_raise(self):
+        # When / Then
+        with pytest.raises(ValueError):
+            DSTable([DSTableColumn("A", key="x"), DSTableColumn("B", key="x")])
+
+    def test_colliding_column_keys_raise_with_identifier(self):
+        # When / Then
+        with pytest.raises(ValueError):
+            DSTable(
+                [DSTableColumn("A", key="A b"), DSTableColumn("B", key="a_b")],
+                identifier="orders",
+            )

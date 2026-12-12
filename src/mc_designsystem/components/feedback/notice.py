@@ -141,6 +141,7 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
     def _apply_image(self) -> None:
         if self.image is None:
             if self._icon_label is not None:
+                self._icon_label.set_identifier(None)
                 self._icon_label.deleteLater()
                 self._icon_label = None
             return

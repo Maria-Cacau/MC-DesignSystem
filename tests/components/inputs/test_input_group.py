@@ -28,6 +28,9 @@ TestInputGroupSubmit:
 - Other keys do not submit
 - Clearing submit action disables enter
 - Enter in area input is a newline
+
+TestInputGroupIdentifier:
+- Identifier names the group and leaves the fields alone
 """
 
 import pytest
@@ -334,3 +337,14 @@ class TestInputGroupSubmit:
         # Then
         assert clicks == []
         assert group._inputs[0].text == "\n"
+
+
+class TestInputGroupIdentifier:
+    def test_identifier_names_the_group_and_leaves_the_fields_alone(self, add):
+        # Given
+        name = DSTextInput("Name")
+        # When
+        group = add(DSInputGroup([name], [DSButton("Go")], identifier="filters"))
+        # Then
+        assert group.objectName() == "filters"
+        assert name.objectName() == ""

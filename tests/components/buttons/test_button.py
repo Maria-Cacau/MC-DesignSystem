@@ -25,13 +25,15 @@
 - Palette recolors fill and hover
 - Palette none returns to brand fill
 - Refresh style applies manual color
+- Identifier names the root
+- Set identifier none clears the name
 """
 
 from dataclasses import replace
 
 import pytest
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QWIDGETSIZE_MAX, QSizePolicy
+from PyQt6.QtWidgets import QWIDGETSIZE_MAX, QSizePolicy, QWidget
 
 from mc_designsystem.components import (
     DSButton,
@@ -317,3 +319,23 @@ class TestButton:
         button.refresh_style()
         # Then
         assert qss_color(RED) in button.styleSheet()
+
+
+class TestButtonIdentifier:
+    def test_identifier_names_the_root(self, add):
+        # Given
+        host = add(QWidget())
+        # When
+        widget = DSButton("Save", identifier="status", parent=host)
+        # Then
+        assert widget.identifier == "status"
+        assert host.findChild(DSButton, "status") is widget
+
+    def test_set_identifier_none_clears_the_name(self, add):
+        # Given
+        widget = add(DSButton("Save", identifier="status"))
+        # When
+        widget.set_identifier(None)
+        # Then
+        assert widget.identifier is None
+        assert widget.objectName() == ""

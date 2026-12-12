@@ -54,10 +54,25 @@ TestSegmentedKeyboard:
 TestSegmentedLayout:
 - Option rects are integer snapped and contiguous
 - Size hint and height
+
+TestSegmentedIdentifier:
+- Identifier names an anchor per option
+- Anchor exposes the option text as accessible name
+- Anchor covers the option rect and follows resize
+- Option rect locates the option to click
+- Anchors do not take the mouse
+- Disabled option has a disabled anchor
+- Option index is the position and unknown key raises
+- No anchors without identifier
+- Set identifier none removes the anchors
+- Set identifier renames the anchors
+- Colliding keys raise
+- Set options renames the anchors
 """
 
 import pytest
 from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.components import DSOption, DSSegmented
 from tests.mocks import SignalRecorderMock
@@ -573,3 +588,136 @@ class TestSegmentedLayout:
         # Then
         assert segmented.minimumSizeHint().width() > 0
         assert segmented.height() == 30
+
+
+def anchors(selector):
+    return {
+        child.objectName(): child.accessibleName()
+        for child in selector.findChildren(QWidget)
+        if child.objectName()
+    }
+
+
+class TestSegmentedIdentifier:
+    def test_identifier_names_an_anchor_per_option(self, add):
+        # When
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        # Then
+        assert selector.objectName() == "filters"
+        assert anchors(selector) == {
+            "filters.option.a": "A",
+            "filters.option.b": "B",
+            "filters.option.c": "C",
+        }
+
+    def test_anchor_exposes_the_option_text_as_accessible_name(self, add):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        # When
+        anchor = selector.findChild(QWidget, "filters.option.b")
+        # Then
+        assert anchor.accessibleName() == "B"
+        assert anchor.accessibleIdentifier() == "filters.option.b"
+
+    def test_anchor_covers_the_option_rect_and_follows_resize(self, add):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        selector.resize(360, selector.height())
+        selector.show()
+        # When
+        anchor = selector.findChild(QWidget, "filters.option.c")
+        # Then
+        assert anchor.geometry() == selector.option_rect("c")
+        # When
+        selector.resize(480, selector.height())
+        # Then
+        assert anchor.geometry() == selector.option_rect("c")
+
+    def test_option_rect_locates_the_option_to_click(self, add, qtbot):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        selector.resize(360, selector.height())
+        selector.show()
+        # When
+        qtbot.mouseClick(
+            selector,
+            Qt.MouseButton.LeftButton,
+            pos=selector.option_rect("c").center(),
+        )
+        # Then
+        assert selector.selected_options == (C,)
+
+    def test_anchors_do_not_take_the_mouse(self, add):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        # When
+        anchor = selector.findChild(QWidget, "filters.option.a")
+        # Then
+        assert anchor.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        assert anchor.focusPolicy() == Qt.FocusPolicy.NoFocus
+
+    def test_disabled_option_has_a_disabled_anchor(self, add):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        # When
+        selector.set_option_enabled("b", False)
+        # Then
+        assert not selector.findChild(QWidget, "filters.option.b").isEnabled()
+        assert selector.findChild(QWidget, "filters.option.a").isEnabled()
+
+    def test_option_index_is_the_position_and_unknown_key_raises(self, add):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        # When / Then
+        assert [selector.option_index(k) for k in "abc"] == [0, 1, 2]
+        with pytest.raises(ValueError):
+            selector.option_index("zz")
+        with pytest.raises(ValueError):
+            selector.option_rect("zz")
+
+    def test_no_anchors_without_identifier(self, add):
+        # When
+        selector = add(DSSegmented([A, B, C]))
+        # Then
+        assert anchors(selector) == {}
+
+    def test_set_identifier_none_removes_the_anchors(self, add):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        # When
+        selector.set_identifier(None)
+        # Then
+        assert anchors(selector) == {}
+
+    def test_set_identifier_renames_the_anchors(self, add):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        # When
+        selector.set_identifier("period")
+        # Then
+        assert set(anchors(selector)) == {
+            "period.option.a",
+            "period.option.b",
+            "period.option.c",
+        }
+
+    def test_colliding_keys_raise(self, add):
+        # When / Then
+        with pytest.raises(ValueError):
+            add(
+                DSSegmented(
+                    [DSOption("A b", "x"), DSOption("a_b", "y")], identifier="f"
+                )
+            )
+
+    def test_set_options_renames_the_anchors(self, add):
+        # Given
+        selector = add(DSSegmented([A, B], identifier="filters"))
+        # When
+        selector.set_options([B, C, D])
+        # Then
+        assert set(anchors(selector)) == {
+            "filters.option.b",
+            "filters.option.c",
+            "filters.option.d",
+        }

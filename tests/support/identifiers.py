@@ -56,7 +56,7 @@ TABLE_ROWS = [
 ]
 
 
-def table(identifier: str) -> DSTable:
+def identified_table(identifier: str) -> DSTable:
     """A table with a badge column, both band rows and both custom slots filled."""
     result = DSTable(TABLE_COLUMNS, identifier=identifier)
     result.set_rows(TABLE_ROWS)
@@ -67,7 +67,7 @@ def table(identifier: str) -> DSTable:
     return result
 
 
-def dialog(identifier: str) -> DSDialog:
+def identified_dialog(identifier: str) -> DSDialog:
     """A dialog with title, message, detail and one action per role."""
     return DSDialog(
         title="Delete",
@@ -90,7 +90,7 @@ FACTORIES: dict[type[QWidget], Callable[[str], QWidget]] = {
     DSCircle: lambda i: DSCircle(8, QColor("red"), identifier=i),
     DSContainer: lambda i: DSContainer(identifier=i),
     DSDateInput: lambda i: DSDateInput("Date", identifier=i),
-    DSDialog: dialog,
+    DSDialog: identified_dialog,
     DSEmptyState: lambda i: DSEmptyState("Empty", "Nothing here", identifier=i),
     DSIconLabel: lambda i: DSIconLabel(
         DSIcon.CHECK, DSIconSize.MD, QColor("black"), identifier=i
@@ -110,7 +110,7 @@ FACTORIES: dict[type[QWidget], Callable[[str], QWidget]] = {
     ),
     DSStatCard: lambda i: DSStatCard("Orders", "12", subtitle="today", identifier=i),
     DSStatusBar: lambda i: DSStatusBar("Online", trailing="v1", identifier=i),
-    DSTable: table,
+    DSTable: identified_table,
     DSTabs: lambda i: DSTabs([A, B, C], identifier=i),
     DSTextInput: lambda i: DSTextInput("Name", identifier=i),
 }

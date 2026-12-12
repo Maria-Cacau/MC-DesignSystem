@@ -107,6 +107,7 @@ class DSCheckbox(DSPaletteable, DSSelectable, DSIdentifiable, QWidget):
         while self._layout.count():
             item = self._layout.takeAt(0)
             if item.widget() is not None:
+                ds_name_part(item.widget(), None)
                 item.widget().deleteLater()
         self._boxes = {}
         for option in self.options:

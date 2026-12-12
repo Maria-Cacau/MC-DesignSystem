@@ -19,11 +19,17 @@
 - Multiple to single keeps first box
 - Set palette reaches every box
 - Programmatic change emits once
+- Identifier names items by key
+- Items rebuilt by set options are named
+- Named item click toggles
+- Colliding keys raise
 """
+
+from enum import Enum
 
 import pytest
 from PyQt6.QtCore import QPoint, Qt
-from PyQt6.QtWidgets import QBoxLayout
+from PyQt6.QtWidgets import QBoxLayout, QCheckBox
 
 from mc_designsystem.components import DSCheckbox, DSOption, DSPalette
 from mc_designsystem.helpers import DSSelectable
@@ -60,6 +66,10 @@ def boxes(group):
 @pytest.fixture
 def emitted(group):
     return SignalRecorderMock(group.selection_changed)
+
+
+class Flag(Enum):
+    PAID = 1
 
 
 class TestCheckbox:
@@ -216,3 +226,45 @@ class TestCheckbox:
         group.set_checked(["a"])
         # Then
         assert len(emitted) == 1
+
+
+class TestCheckboxIdentifier:
+    def test_identifier_names_items_by_key(self, add):
+        # When
+        group = add(
+            DSCheckbox(
+                [DSOption(Flag.PAID, "Paid"), DSOption("Late", "Late")],
+                identifier="filters",
+            )
+        )
+        # Then
+        assert group.objectName() == "filters"
+        assert group.findChild(QCheckBox, "filters.item.paid").text() == "Paid"
+        assert group.findChild(QCheckBox, "filters.item.late").text() == "Late"
+
+    def test_items_rebuilt_by_set_options_are_named(self, add):
+        # Given
+        group = add(DSCheckbox([DSOption("a", "A")], identifier="filters"))
+        # When
+        group.set_options([DSOption("b", "B"), DSOption("c", "C")])
+        # Then
+        assert group.findChild(QCheckBox, "filters.item.a") is None
+        assert group.findChild(QCheckBox, "filters.item.b") is not None
+        assert group.findChild(QCheckBox, "filters.item.c") is not None
+
+    def test_named_item_click_toggles(self, add, qtbot):
+        # Given
+        group = add(DSCheckbox([DSOption("a", "A")], identifier="filters"))
+        group.show()
+        box = group.findChild(QCheckBox, "filters.item.a")
+        # When
+        qtbot.mouseClick(box, Qt.MouseButton.LeftButton, pos=box_point(box))
+        # Then
+        assert group.is_selected("a")
+
+    def test_colliding_keys_raise(self, add):
+        # When / Then
+        with pytest.raises(ValueError):
+            add(
+                DSCheckbox([DSOption("A b", "x"), DSOption("a_b", "y")], identifier="f")
+            )
