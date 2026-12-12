@@ -16,6 +16,7 @@ Confirm
 - Confirm without destructive uses a primary button
 - Destructive button is an outline in the error color
 - Default secondary button has a brand border
+- Default secondary button still paints the brand border
 - Non default secondary button keeps the light border
 - Enabled primary stays filled
 - Action palette replaces the role palette
@@ -74,6 +75,7 @@ import weakref
 
 import pytest
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QImage
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
@@ -259,6 +261,18 @@ class TestDSDialogConfirm:
         button = dialog.buttons[0]
         assert button.palette.border == dialog.palette.fill
         assert button._surface_colors(button.visual_state())[1] == dialog.palette.fill
+
+    def test_default_secondary_button_still_paints_the_brand_border(self, make_dialog):
+        # Given
+        dialog = make_dialog(actions=[DSDialogAction("Cancelar", CANCEL, default=True)])
+        button = dialog.buttons[0]
+        image = QImage(button.size(), QImage.Format.Format_ARGB32)
+        image.fill(Qt.GlobalColor.white)
+        # When
+        button.render(image)
+        # Then
+        assert image.pixelColor(0, button.height() // 2) == dialog.palette.fill
+        assert image.pixelColor(button.width() // 2, 0) == dialog.palette.fill
 
     def test_non_default_secondary_button_keeps_the_light_border(self, make_dialog):
         # Given
