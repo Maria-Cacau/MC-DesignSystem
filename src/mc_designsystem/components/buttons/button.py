@@ -237,6 +237,11 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
             return
         super().mousePressEvent(event)
 
+    def keyPressEvent(self, event) -> None:
+        if self._state == DSButtonState.LOADING:
+            return
+        super().keyPressEvent(event)
+
 
 def _with_trailing_space(pixmap: QPixmap | None, width: int) -> QIcon:
     if pixmap is None:

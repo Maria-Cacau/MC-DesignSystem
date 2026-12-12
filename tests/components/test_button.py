@@ -149,6 +149,15 @@ def test_loading_state_ignores_clicks(make, qtbot):
         qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
 
 
+@pytest.mark.parametrize("key", [Qt.Key.Key_Space, Qt.Key.Key_Return, Qt.Key.Key_Enter])
+def test_loading_state_ignores_keyboard_activation(make, qtbot, key):
+    button = make("Salvar")
+    button.update_state(DSButtonState.LOADING)
+    button.setFocus()
+    with qtbot.assertNotEmitted(button.clicked):
+        qtbot.keyClick(button, key)
+
+
 def test_disabled_then_loading_is_not_stuck(make):
     button = make("Salvar")
     button.update_state(DSButtonState.DISABLED)
