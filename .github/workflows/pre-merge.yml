@@ -5,14 +5,15 @@ on:
     types: [opened, edited, synchronize, reopened, labeled, unlabeled, ready_for_review, converted_to_draft]
   workflow_dispatch:
 
-permissions:
-  actions: write
-  pull-requests: read
-  contents: read
+permissions: {}
 
 jobs:
   pre-merge:
     uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/pre-merge.yml@v2
+    permissions:
+      actions: write
+      pull-requests: read
+      contents: read
     with:
       pr-title: true
     secrets:

@@ -3,9 +3,10 @@ name: workflow-audit
 on:
   pull_request:
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   workflow-audit:
     uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/workflow-audit.yml@v2
+    permissions:
+      contents: read
