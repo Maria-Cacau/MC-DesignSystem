@@ -2,6 +2,17 @@
 
 Guia de contribuição do `mc-designsystem`. As regras de código ficam no [style guide](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Home); o porquê de cada decisão, nas [decisões](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Decisões).
 
+## O que é obrigatório em todo PR
+
+Todo PR que muda código precisa ter, sem exceção:
+
+- **Testes unitários** do que foi criado ou alterado, no [padrão de testes](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Testes)
+- **Testes de UI (snapshot)**: componente novo ou com visual alterado ganha ou atualiza as stories, e o job de snapshot fica verde
+- **As regras do [style guide](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Home)**: arquitetura, componentes, docstrings e testes
+- **Todos os checks verdes**: nenhum PR entra com check vermelho ou pendente
+
+PRs só de documentação ou de CI ficam isentos dos testes, mas não das regras do style guide. O resto deste guia detalha cada etapa.
+
 ## Branches
 
 | Branch | Uso | Base |
