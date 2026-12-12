@@ -52,9 +52,9 @@ def test_notice_palette_from_accent(make_notice):
     assert make_notice("x", accent=BLUE).palette == DSPalette.from_accent(BLUE)
 
 
-def test_notice_accent_wins_over_status(make_notice):
+def test_notice_status_wins_over_accent(make_notice):
     notice = make_notice("x", status=DSStatusType.ERROR, accent=BLUE)
-    assert notice.palette == DSPalette.from_accent(BLUE)
+    assert notice.palette == DSStatusType.ERROR.palette
 
 
 def test_notice_palette_wins_over_accent_and_status(make_notice):
@@ -65,12 +65,13 @@ def test_notice_palette_wins_over_accent_and_status(make_notice):
 
 def test_notice_setters_recompute_palette(make_notice):
     notice = make_notice("x")
-    notice.set_status(DSStatusType.WARNING)
-    assert notice.palette == DSStatusType.WARNING.palette
     notice.set_accent(BLUE)
     assert notice.palette == DSPalette.from_accent(BLUE)
-    notice.set_accent(None)
+    notice.set_status(DSStatusType.WARNING)
+    assert notice.palette == DSStatusType.WARNING.palette
     notice.set_status(None)
+    assert notice.palette == DSPalette.from_accent(BLUE)
+    notice.set_accent(None)
     assert notice.palette == DSPalette()
 
 
