@@ -19,6 +19,7 @@ class _DSImageConfig:
     width: int | None = None
     height: int | None = None
     keep_aspect: bool = True
+    pad_right: int = 0
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,17 @@ class DSImage:
         """Imagem a partir de um `QPixmap` existente."""
         return cls(lambda: pixmap)
 
+    @classmethod
+    def blank(cls, width: int, height: int) -> "DSImage":
+        """Imagem transparente de width×height pixels, sem origem; útil para reservar espaço onde o Qt exige um ícone."""
+
+        def load() -> QPixmap:
+            pixmap = QPixmap(width, height)
+            pixmap.fill(Qt.GlobalColor.transparent)
+            return pixmap
+
+        return cls(load)
+
     def tinted(self, color: QColor) -> "DSImage":
         """Cópia com o pixmap pintado de `color`, preservando a transparência."""
         return DSImage(self._loader, replace(self._config, tint=color), self._icon_spec)
@@ -96,6 +108,12 @@ class DSImage:
             self._config, width=width, height=height, keep_aspect=keep_aspect
         )
         return DSImage(self._loader, config, self._icon_spec)
+
+    def padded(self, right: int = 0) -> "DSImage":
+        """Cópia com `right` pixels lógicos transparentes à direita; o espaço é aplicado depois do tamanho e da tinta."""
+        return DSImage(
+            self._loader, replace(self._config, pad_right=right), self._icon_spec
+        )
 
     def resolved(self, size: int, color: QColor, offset_y: float = 0.0) -> "DSImage":
         """Preenche tamanho e cor ausentes de um ícone com os padrões do componente; o que já foi definido em `from_icon` prevalece. Imagens que não são ícone voltam inalteradas."""
@@ -207,7 +225,20 @@ class DSImage:
             pixmap.setDevicePixelRatio(_PIXMAP_SCALE)
         if config.tint is not None:
             pixmap = self._tint(pixmap, config.tint)
+        if config.pad_right:
+            pixmap = self._pad_right(pixmap, config.pad_right)
         return pixmap
+
+    @staticmethod
+    def _pad_right(pixmap: QPixmap, width: int) -> QPixmap:
+        ratio = pixmap.devicePixelRatio()
+        padded = QPixmap(pixmap.width() + round(width * ratio), pixmap.height())
+        padded.setDevicePixelRatio(ratio)
+        padded.fill(Qt.GlobalColor.transparent)
+        painter = QPainter(padded)
+        painter.drawPixmap(0, 0, pixmap)
+        painter.end()
+        return padded
 
     @staticmethod
     def _tint(pixmap: QPixmap, color: QColor) -> QPixmap:
