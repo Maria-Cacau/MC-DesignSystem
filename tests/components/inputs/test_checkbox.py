@@ -27,6 +27,7 @@ from PyQt6.QtWidgets import QBoxLayout
 
 from mc_designsystem.components import DSCheckbox, DSOption, DSPalette
 from mc_designsystem.helpers import DSSelectable
+from tests.mocks import SignalRecorderMock
 
 OPTS = [
     DSOption("a", "Alpha"),
@@ -58,9 +59,7 @@ def boxes(group):
 
 @pytest.fixture
 def emitted(group):
-    values = []
-    group.selection_changed.connect(values.append)
-    return values
+    return SignalRecorderMock(group.selection_changed)
 
 
 class TestCheckbox:

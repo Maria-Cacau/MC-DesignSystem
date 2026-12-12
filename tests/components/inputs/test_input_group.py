@@ -102,9 +102,10 @@ class TestInputGroupLayout:
         assert isinstance(group, DSContainer)
 
     def test_layout_order_inputs_actions_stretch_trailing(self, group, parts):
-        # When
+        # Given
         inputs, actions, trailing = parts
         layout = group.layout()
+        # When
         widgets = [layout.itemAt(i).widget() for i in range(layout.count())]
         # Then
         assert widgets[:2] == inputs
@@ -121,9 +122,10 @@ class TestInputGroupLayout:
         assert layout.contentsMargins().top() == 14
 
     def test_trailing_sits_to_the_right_of_actions(self, group, parts):
-        # When
+        # Given
         _, actions, trailing = parts
         trailing_left = trailing[0].mapTo(group, trailing[0].rect().topLeft()).x()
+        # When
         actions_right = actions[1].mapTo(group, actions[1].rect().topRight()).x()
         # Then
         assert trailing_left > actions_right + 50
@@ -131,24 +133,25 @@ class TestInputGroupLayout:
     def test_actions_and_trailing_are_exposed_in_order(self, make_group, parts):
         # Given
         group = make_group()
-        # When
         _, actions, trailing = parts
-        # Then
+        # When / Then
         assert group.actions == tuple(actions)
         assert group.trailing == tuple(trailing)
 
 
 class TestInputGroupAlignment:
     def test_buttons_align_with_the_field_box_top(self, group, parts):
-        # When
+        # Given
         inputs, actions, trailing = parts
+        # When
         expected = field_box_top(inputs[0], group)
         # Then
         assert all(top_of(b, group) == expected for b in actions + trailing)
 
     def test_alignment_holds_with_status_message(self, group, parts, qtbot):
-        # When
+        # Given
         inputs, actions, trailing = parts
+        # When
         inputs[1].set_status(DSStatusType.ERROR, "Data inválida")
         group.layout().invalidate()
         qtbot.wait(1)
@@ -157,14 +160,15 @@ class TestInputGroupAlignment:
         assert all(top_of(b, group) == expected for b in actions + trailing)
 
     def test_field_box_and_button_have_the_same_height(self, group, parts):
-        # When
+        # Given
         inputs, actions, _ = parts
-        # Then
+        # When / Then
         assert inputs[0]._frame.height() - 4 == actions[0].height()
 
     def test_buttons_align_without_labels(self, make_group, parts, qtbot):
-        # When
+        # Given
         inputs, actions, _ = parts
+        # When
         for field in inputs:
             field.set_label(None)
         group = make_group()
@@ -181,9 +185,8 @@ class TestInputGroupAlignment:
         qtbot.addWidget(group)
         group.resize(900, 100)
         group.show()
-        # When
         first, second = group._inputs
-        # Then
+        # When / Then
         assert first.field_top == second.field_top
 
 
@@ -191,9 +194,8 @@ class TestInputGroupButtonWidth:
     def test_buttons_default_to_auto_width(self, make_group, parts):
         # Given
         group = make_group()
-        # When
         _, actions, trailing = parts
-        # Then
+        # When / Then
         assert group.button_width is DSButtonWidth.AUTO
         assert all(b.width_mode is DSButtonWidth.AUTO for b in actions + trailing)
 
@@ -202,8 +204,8 @@ class TestInputGroupButtonWidth:
     ):
         # Given
         group = make_group()
-        # When
         _, actions, trailing = parts
+        # When
         group.set_button_width(DSButtonWidth.DEFAULT)
         # Then
         assert group.button_width is DSButtonWidth.DEFAULT
@@ -236,9 +238,9 @@ class TestInputGroupButtonWidth:
         assert group.width_mode is DSSizeMode.FIT
         assert group.sizePolicy().horizontalPolicy() == QSizePolicy.Policy.Maximum
         assert group.width() == group.sizeHint().width()
-        # When
+        # Given
         _, actions, trailing = parts
-        # Then
+        # When / Then
         assert (
             trailing[0].mapTo(group, trailing[0].rect().topLeft()).x()
             > actions[1].mapTo(group, actions[1].rect().topLeft()).x()
@@ -272,10 +274,10 @@ class TestInputGroupSubmit:
     def test_submit_action_defaults_to_none_and_enter_does_nothing(
         self, submit_group, qtbot
     ):
-        # When
+        # Given
         group, _, clicks = submit_group
         text_input, _ = group._inputs
-        # Then
+        # When / Then
         assert group.submit_action is None
         # When
         qtbot.keyClick(text_input.focusProxy(), Qt.Key.Key_Return)
@@ -289,8 +291,9 @@ class TestInputGroupSubmit:
     def test_enter_clicks_the_submit_action_once(
         self, submit_group, qtbot, field_index, key
     ):
-        # When
+        # Given
         group, button, clicks = submit_group
+        # When
         group.set_submit_action(button)
         # Then
         assert group.submit_action is button
@@ -300,16 +303,18 @@ class TestInputGroupSubmit:
         assert clicks == [1]
 
     def test_other_keys_do_not_submit(self, submit_group, qtbot):
-        # When
+        # Given
         group, button, clicks = submit_group
+        # When
         group.set_submit_action(button)
         qtbot.keyClick(group._inputs[0].focusProxy(), Qt.Key.Key_A)
         # Then
         assert clicks == []
 
     def test_clearing_submit_action_disables_enter(self, submit_group, qtbot):
-        # When
+        # Given
         group, button, clicks = submit_group
+        # When
         group.set_submit_action(button)
         group.set_submit_action(None)
         for field in group._inputs:

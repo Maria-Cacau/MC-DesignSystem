@@ -61,6 +61,7 @@ from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from mc_designsystem.components import DSInputBase, DSOption, DSSelectInput
 from mc_designsystem.tokens import DSStatusType
+from tests.mocks import SignalRecorderMock
 
 OPTIONS = [
     DSOption("a", "A"),
@@ -96,9 +97,7 @@ def select(make):
 
 @pytest.fixture
 def emitted(select):
-    values = []
-    select.current_changed.connect(values.append)
-    return values
+    return SignalRecorderMock(select.current_changed)
 
 
 @pytest.fixture
@@ -123,9 +122,7 @@ def searching(search_host):
 
 @pytest.fixture
 def picked(searching):
-    values = []
-    searching.current_changed.connect(values.append)
-    return values
+    return SignalRecorderMock(searching.current_changed)
 
 
 @pytest.fixture

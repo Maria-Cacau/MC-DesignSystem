@@ -17,6 +17,7 @@ from PyQt6.QtCore import Qt
 
 from mc_designsystem.components import DSInputType, DSTextInput
 from mc_designsystem.tokens import TYPOGRAPHY
+from tests.mocks import SignalRecorderMock
 
 
 @pytest.fixture
@@ -60,9 +61,8 @@ class TestTextInput:
     def test_text_changed_emits_on_every_keystroke(self, make, qtbot):
         # Given
         field = make()
-        values = []
+        values = SignalRecorderMock(field.text_changed)
         # When
-        field.text_changed.connect(values.append)
         qtbot.keyClicks(field._edit, "ab")
         # Then
         assert values == ["a", "ab"]
@@ -70,9 +70,8 @@ class TestTextInput:
     def test_submitted_emits_text_on_enter(self, make, qtbot):
         # Given
         field = make()
-        values = []
+        values = SignalRecorderMock(field.submitted)
         # When
-        field.submitted.connect(values.append)
         qtbot.keyClicks(field._edit, "ab")
         qtbot.keyClick(field._edit, Qt.Key.Key_Return)
         # Then

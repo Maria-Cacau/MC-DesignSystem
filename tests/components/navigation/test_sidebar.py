@@ -50,6 +50,7 @@ from mc_designsystem.components import (
 )
 from mc_designsystem.tokens import DSIcon
 from tests.helpers.values import DARK
+from tests.mocks import SignalRecorderMock
 
 
 def items():
@@ -70,9 +71,7 @@ def sidebar(qtbot):
 
 @pytest.fixture
 def selected(sidebar):
-    values = []
-    sidebar.item_selected.connect(values.append)
-    return values
+    return SignalRecorderMock(sidebar.item_selected)
 
 
 @pytest.fixture
@@ -230,15 +229,16 @@ class TestSidebarPalette:
 
 class TestSidebarHeader:
     def test_header_inherits_the_sidebar_palette(self, with_header):
-        # When
+        # Given
         _, header = with_header
-        # Then
+        # When / Then
         assert header.palette == DARK
         assert header.avatar.palette == DARK
 
     def test_header_area_has_padding_and_divider_below(self, with_header):
-        # When
+        # Given
         sidebar, _ = with_header
+        # When
         margins = sidebar._header_area.layout().contentsMargins()
         # Then
         assert (margins.left(), margins.top(), margins.right(), margins.bottom()) == (
@@ -250,24 +250,27 @@ class TestSidebarHeader:
         assert sidebar._divider.height() == 1
 
     def test_changing_sidebar_palette_reaches_header(self, with_header):
-        # When
+        # Given
         sidebar, header = with_header
         custom = replace(DARK, accent=QColor("#112233"))
+        # When
         sidebar.set_palette(custom)
         # Then
         assert header.avatar.palette.accent == QColor("#112233")
 
     def test_set_header_none_removes_area_and_divider(self, with_header):
-        # When
+        # Given
         sidebar, _ = with_header
+        # When
         sidebar.set_header(None)
         # Then
         assert sidebar._header_area is None
         assert sidebar._divider is None
 
     def test_set_header_again_restores_area_and_divider(self, with_header):
-        # When
+        # Given
         sidebar, _ = with_header
+        # When
         sidebar.set_header(None)
         sidebar.set_header(DSAvatarProfile("A B"))
         # Then

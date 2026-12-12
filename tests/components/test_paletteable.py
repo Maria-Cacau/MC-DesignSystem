@@ -87,33 +87,36 @@ def palette_case(request, qtbot):
 
 class TestPaletteable:
     def test_default_palette(self, palette_case):
-        # When
+        # Given
         make, default = palette_case
-        # Then
+        # When / Then
         assert make().palette == default
 
     def test_constructor_palette_is_kept(self, palette_case):
-        # When
+        # Given
         make, _ = palette_case
+        # When
         custom = replace(DSPalette(), fill=QColor("#112233"))
         # Then
         assert make(palette=custom).palette is custom
 
     def test_set_palette_stores_it_and_runs_the_hook_once(self, palette_case):
-        # When
+        # Given
         make, _ = palette_case
         widget = make()
         calls = MethodSpy(widget, "_apply_palette").calls
         custom = replace(DSPalette(), fill=QColor("#112233"))
+        # When
         widget.set_palette(custom)
         # Then
         assert widget.palette is custom
         assert calls == [1]
 
     def test_set_palette_none_returns_to_the_default_palette(self, palette_case):
-        # When
+        # Given
         make, _ = palette_case
         widget = make(palette=replace(DSPalette(), fill=QColor("#112233")))
+        # When
         widget.set_palette(None)
         # Then
         assert widget.palette == widget._default_palette()

@@ -19,6 +19,7 @@ from PyQt6.QtGui import QColor
 
 from mc_designsystem.components import DSDateInput, DSInputBase, DSPalette
 from mc_designsystem.tokens import DSStatusType
+from tests.mocks import SignalRecorderMock
 
 
 @pytest.fixture
@@ -52,9 +53,8 @@ class TestDateInput:
     def test_date_changed_emits_python_date(self, make):
         # Given
         field = make()
-        values = []
+        values = SignalRecorderMock(field.date_changed)
         # When
-        field.date_changed.connect(values.append)
         field.set_date(date(2027, 1, 5))
         # Then
         assert values == [date(2027, 1, 5)]

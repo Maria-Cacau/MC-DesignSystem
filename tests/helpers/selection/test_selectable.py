@@ -39,18 +39,8 @@ import pytest
 from mc_designsystem.components import DSCheckbox, DSOption, DSSegmented
 from mc_designsystem.helpers import DSSelectable
 from mc_designsystem.helpers.selection import DSSelectable as DSSelectableFromSelection
-from tests.mocks import SelectableHostMock
-
-A = DSOption("a", "A")
-
-
-B = DSOption("b", "B")
-
-
-C = DSOption("c", "C")
-
-
-D = DSOption("d", "D", enabled=False)
+from tests.helpers.options import A, B, C, D
+from tests.mocks import SelectableHostMock, SignalRecorderMock
 
 
 @pytest.fixture
@@ -61,8 +51,7 @@ def host():
 @pytest.fixture
 def loaded(host):
     host.set_options([A, B, C, D])
-    emitted = []
-    host.selection_changed.connect(emitted.append)
+    emitted = SignalRecorderMock(host.selection_changed)
     return host, emitted
 
 
@@ -121,7 +110,7 @@ class TestSelectable:
         assert host.options == (A, B, C, D)
 
     def test_duplicate_keys_raise_and_keep_options(self, loaded):
-        # When
+        # Given
         host, _ = loaded
         # When / Then
         with pytest.raises(ValueError):
@@ -130,8 +119,9 @@ class TestSelectable:
         assert host.options == (A, B, C, D)
 
     def test_toggle_keeps_option_order_and_emits_instances(self, loaded):
-        # When
+        # Given
         host, emitted = loaded
+        # When
         host.toggle("b")
         host.toggle(A)
         # Then
@@ -140,8 +130,9 @@ class TestSelectable:
         assert emitted[-1][0] is A
 
     def test_toggle_twice_deselects(self, loaded):
-        # When
+        # Given
         host, emitted = loaded
+        # When
         host.set_selected(["a", "b"])
         host.toggle("b")
         # Then
@@ -149,8 +140,9 @@ class TestSelectable:
         assert emitted[-1] == (A,)
 
     def test_toggle_on_disabled_option_is_ignored(self, loaded):
-        # When
+        # Given
         host, emitted = loaded
+        # When
         host.toggle("d")
         # Then
         assert host.selected_options == ()
@@ -174,15 +166,16 @@ class TestSelectable:
         ],
     )
     def test_unknown_key_raises(self, loaded, call):
-        # When
+        # Given
         host, _ = loaded
         # When / Then
         with pytest.raises(ValueError):
             call(host)
 
     def test_queries_accept_option_or_key(self, loaded):
-        # When
+        # Given
         host, _ = loaded
+        # When
         host.toggle("a")
         # Then
         assert host.is_selected(A) and host.is_selected("a")
@@ -191,31 +184,35 @@ class TestSelectable:
         assert not host.is_enabled(D)
 
     def test_set_selected_orders_by_options(self, loaded):
-        # When
+        # Given
         host, emitted = loaded
+        # When
         host.set_selected(["c", "a", "b"])
         # Then
         assert host.selected_options == (A, B, C)
         assert emitted[-1] == (A, B, C)
 
     def test_same_selection_does_not_emit_again(self, loaded):
-        # When
+        # Given
         host, emitted = loaded
+        # When
         host.set_selected(["a", "b"])
         host.set_selected(["b", "a"])
         # Then
         assert len(emitted) == 1
 
     def test_set_selected_ignores_disabled_options(self, loaded):
-        # When
+        # Given
         host, _ = loaded
+        # When
         host.set_selected(["a", "d"])
         # Then
         assert host.selected_options == (A,)
 
     def test_set_selected_empty_clears_when_allowed(self, loaded):
-        # When
+        # Given
         host, emitted = loaded
+        # When
         host.set_selected(["a"])
         host.set_selected([])
         # Then
@@ -223,8 +220,9 @@ class TestSelectable:
         assert emitted[-1] == ()
 
     def test_multiple_to_single_keeps_first_and_emits(self, loaded):
-        # When
+        # Given
         host, emitted = loaded
+        # When
         host.set_selected(["a", "b", "c"])
         host.set_multiple(False)
         # Then
@@ -232,8 +230,9 @@ class TestSelectable:
         assert emitted[-1] == (A,)
 
     def test_single_toggle_replaces_selection(self, loaded):
-        # When
+        # Given
         host, _ = loaded
+        # When
         host.set_multiple(False)
         host.toggle("a")
         host.toggle("b")
@@ -241,8 +240,9 @@ class TestSelectable:
         assert host.selected_options == (B,)
 
     def test_single_toggle_on_selected_clears(self, loaded):
-        # When
+        # Given
         host, _ = loaded
+        # When
         host.set_multiple(False)
         host.toggle("b")
         host.toggle("b")
@@ -250,16 +250,18 @@ class TestSelectable:
         assert host.selected_options == ()
 
     def test_single_set_selected_takes_first(self, loaded):
-        # When
+        # Given
         host, _ = loaded
+        # When
         host.set_multiple(False)
         host.set_selected(["b", "c"])
         # Then
         assert host.selected_options == (B,)
 
     def test_without_allow_empty_toggle_off_is_ignored(self, loaded):
-        # When
+        # Given
         host, emitted = loaded
+        # When
         host.set_multiple(False)
         host.set_allow_empty(False)
         host.toggle("b")
@@ -270,8 +272,9 @@ class TestSelectable:
         assert emitted == []
 
     def test_without_allow_empty_clearing_is_ignored(self, loaded):
-        # When
+        # Given
         host, emitted = loaded
+        # When
         host.set_allow_empty(False)
         host.set_selected(["b"])
         emitted.clear()
@@ -281,8 +284,9 @@ class TestSelectable:
         assert emitted == []
 
     def test_without_allow_empty_multiple_keeps_last_selected(self, loaded):
-        # When
+        # Given
         host, _ = loaded
+        # When
         host.set_allow_empty(False)
         host.set_selected(["b", "c"])
         host.toggle("b")
@@ -294,8 +298,9 @@ class TestSelectable:
         assert host.selected_options == (C,)
 
     def test_disabling_a_selected_option_keeps_it_selected(self, loaded):
-        # When
+        # Given
         host, _ = loaded
+        # When
         host.set_selected(["a"])
         host.set_option_enabled("a", False)
         # Then
@@ -306,8 +311,9 @@ class TestSelectable:
         assert host.selected_options[0].key == "a"
 
     def test_set_option_enabled_updates_option(self, loaded):
-        # When
+        # Given
         host, _ = loaded
+        # When
         host.set_option_enabled("a", False)
         # Then
         assert not host.is_enabled("a")
@@ -318,8 +324,9 @@ class TestSelectable:
         assert host.selected_options == ()
 
     def test_hook_runs_once_per_emitted_change(self, loaded):
-        # When
+        # Given
         host, emitted = loaded
+        # When
         host.set_selected(["a"])
         host.toggle("b")
         host.toggle("b")
@@ -328,8 +335,9 @@ class TestSelectable:
         assert host.hook_calls == len(emitted)
 
     def test_set_options_resets_selection_and_emits_empty(self, loaded):
-        # When
+        # Given
         host, emitted = loaded
+        # When
         host.set_selected(["b", "c"])
         host.set_options([A, B])
         # Then
@@ -337,8 +345,9 @@ class TestSelectable:
         assert emitted[-1] == ()
 
     def test_set_options_without_prior_selection_does_not_emit(self, loaded):
-        # When
+        # Given
         host, emitted = loaded
+        # When
         host.set_options([A, B])
         # Then
         assert emitted == []

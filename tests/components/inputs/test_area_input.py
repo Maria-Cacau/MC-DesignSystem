@@ -19,16 +19,11 @@ from PyQt6.QtWidgets import QPlainTextEdit, QVBoxLayout, QWidget
 
 from mc_designsystem.components import DSAreaInput, DSInputBase, DSSizeMode
 from mc_designsystem.tokens import DSStatusType
+from tests.mocks import SignalRecorderMock
 
 LINES_5 = "a\nb\nc\nd\ne"
-
-
 LINES_8 = "a\nb\nc\nd\ne\nf\ng\nh"
-
-
 ALWAYS_OFF = Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-
-
 AS_NEEDED = Qt.ScrollBarPolicy.ScrollBarAsNeeded
 
 
@@ -96,9 +91,8 @@ class TestAreaInput:
     def test_text_changed_emits_current_text(self, make, qtbot):
         # Given
         area = make()
-        values = []
+        values = SignalRecorderMock(area.text_changed)
         # When
-        area.text_changed.connect(values.append)
         area.set_text(LINES_5)
         # Then
         assert values[-1] == LINES_5

@@ -50,7 +50,7 @@ from tests.helpers.values import RED
 BLACK = QColor("black")
 
 
-BLUE = QColor("#0000ff")
+PURE_BLUE = QColor("#0000ff")
 
 
 @pytest.fixture
@@ -134,10 +134,10 @@ class TestImageResolved:
 
     def test_resolved_keeps_explicit_values(self):
         # When
-        resolved = DSImage.from_icon(DSIcon.SEARCH, 24, BLUE).resolved(16, RED)
+        resolved = DSImage.from_icon(DSIcon.SEARCH, 24, PURE_BLUE).resolved(16, RED)
         # Then
         assert resolved.icon_size == 24
-        assert resolved.icon_color == BLUE
+        assert resolved.icon_color == PURE_BLUE
 
     def test_resolved_on_non_icon_returns_same_instance(self, source):
         # When

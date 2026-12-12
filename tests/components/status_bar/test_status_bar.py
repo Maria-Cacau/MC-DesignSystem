@@ -17,8 +17,6 @@ from mc_designsystem.motion import DSBlinkAnimation
 from mc_designsystem.tokens import DSStatusType
 
 RUNNING = DSBlinkAnimation.State.Running
-
-
 STOPPED = DSBlinkAnimation.State.Stopped
 
 

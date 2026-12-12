@@ -60,9 +60,8 @@ import pytest
 from PyQt6.QtCore import Qt
 
 from mc_designsystem.components import DSOption, DSSegmented
-
-A, B, C, D = (DSOption(k, k.upper(), enabled=k != "d") for k in "abcd")
-
+from tests.helpers.options import A, B, C, D
+from tests.mocks import SignalRecorderMock
 
 K = Qt.Key
 
@@ -82,8 +81,7 @@ def make(qtbot):
         qtbot.addWidget(segmented)
         segmented.resize(400, segmented.height())
         segmented.show()
-        emitted = []
-        segmented.selection_changed.connect(emitted.append)
+        emitted = SignalRecorderMock(segmented.selection_changed)
         return segmented, emitted
 
     return build
@@ -121,8 +119,9 @@ class TestSegmentedSelection:
         assert segmented._indicator_rect.isNull()
 
     def test_click_selects_and_emits_option_tuple(self, make, click):
-        # When
+        # Given
         segmented, emitted = make()
+        # When
         click(segmented, "b")
         # Then
         assert keys(segmented) == ("b",)
@@ -131,8 +130,9 @@ class TestSegmentedSelection:
         assert isinstance(emitted[-1][0], DSOption)
 
     def test_click_on_selected_deselects(self, make, click):
-        # When
+        # Given
         segmented, emitted = make()
+        # When
         click(segmented, "b")
         click(segmented, "b")
         # Then
@@ -140,8 +140,9 @@ class TestSegmentedSelection:
         assert emitted[-1] == ()
 
     def test_click_on_other_moves_selection(self, make, click):
-        # When
+        # Given
         segmented, emitted = make()
+        # When
         click(segmented, "a")
         click(segmented, "c")
         # Then
@@ -149,16 +150,18 @@ class TestSegmentedSelection:
         assert emitted[-1] == (C,)
 
     def test_click_on_disabled_is_ignored(self, make, click):
-        # When
+        # Given
         segmented, emitted = make()
+        # When
         click(segmented, "d")
         # Then
         assert keys(segmented) == ()
         assert emitted == []
 
     def test_set_selected_empty_emits_only_when_changing(self, make):
-        # When
+        # Given
         segmented, emitted = make(selected="a")
+        # When
         segmented.set_selected([])
         # Then
         assert emitted[-1] == ()
@@ -169,22 +172,25 @@ class TestSegmentedSelection:
         assert len(emitted) == count
 
     def test_same_selection_does_not_emit_again(self, make):
-        # When
+        # Given
         segmented, emitted = make(selected="a")
+        # When
         segmented.set_selected([A])
         # Then
         assert emitted == []
 
     def test_set_selected_with_only_disabled_option_selects_nothing(self, make):
-        # When
+        # Given
         segmented, _ = make()
+        # When
         segmented.set_selected(["d"])
         # Then
         assert keys(segmented) == ()
 
     def test_set_selected_accepts_keys_and_options(self, make):
-        # When
+        # Given
         segmented, _ = make()
+        # When
         segmented.set_selected(["b"])
         # Then
         assert keys(segmented) == ("b",)
@@ -196,8 +202,9 @@ class TestSegmentedSelection:
         assert not segmented.is_selected(B)
 
     def test_single_mode_keeps_only_the_first_requested(self, make):
-        # When
+        # Given
         segmented, _ = make()
+        # When
         segmented.set_selected(["a", "b"])
         # Then
         assert keys(segmented) == ("a",)
@@ -244,23 +251,26 @@ class TestSegmentedIndicator:
         assert segmented._indicator_rect == segmented._option_rect(1)
 
     def test_indicator_hides_when_emptied(self, make):
-        # When
+        # Given
         segmented, _ = make(selected="b")
+        # When
         segmented.set_selected([])
         # Then
         assert not segmented._has_indicator()
 
     def test_indicator_does_not_slide_from_empty(self, make):
-        # When
+        # Given
         segmented, _ = make()
+        # When
         segmented.set_selected(["c"])
         # Then
         assert not is_running(segmented)
         assert segmented._indicator_rect == segmented._option_rect(2)
 
     def test_indicator_slides_between_selections(self, make):
-        # When
+        # Given
         segmented, _ = make(selected="c")
+        # When
         segmented.set_selected(["a"])
         # Then
         assert is_running(segmented)
@@ -281,8 +291,9 @@ class TestSegmentedRequiredSelection:
         assert emitted == []
 
     def test_without_allow_empty_selection_can_move(self, make, click):
-        # When
+        # Given
         segmented, emitted = make(allow_empty=False)
+        # When
         click(segmented, "c")
         # Then
         assert keys(segmented) == ("c",)
@@ -315,8 +326,9 @@ class TestSegmentedMultiple:
         assert not segmented._has_indicator()
 
     def test_multiple_toggles_in_option_order(self, make, click):
-        # When
+        # Given
         segmented, emitted = make(multiple=True)
+        # When
         click(segmented, "c")
         click(segmented, "a")
         # Then
@@ -332,15 +344,17 @@ class TestSegmentedMultiple:
         assert emitted[-1] == ()
 
     def test_multiple_ignores_disabled_option(self, make, click):
-        # When
+        # Given
         segmented, _ = make(multiple=True)
+        # When
         click(segmented, "d")
         # Then
         assert keys(segmented) == ()
 
     def test_multiple_set_selected_mixes_keys_and_options(self, make):
-        # When
+        # Given
         segmented, emitted = make(multiple=True)
+        # When
         segmented.set_selected(["c", A])
         # Then
         assert keys(segmented) == ("a", "c")
@@ -382,8 +396,9 @@ class TestSegmentedMultiple:
         assert keys(segmented) == ("b",)
 
     def test_set_multiple_false_keeps_first_and_moves_indicator(self, make):
-        # When
+        # Given
         segmented, emitted = make(multiple=True, selected=["a", "c"])
+        # When
         segmented.set_multiple(False)
         # Then
         assert keys(segmented) == ("a",)
@@ -391,8 +406,9 @@ class TestSegmentedMultiple:
         assert emitted[-1] == (A,)
 
     def test_set_multiple_true_allows_many_and_hides_indicator(self, make, click):
-        # When
+        # Given
         segmented, _ = make(selected="a")
+        # When
         segmented.set_multiple(True)
         click(segmented, "c")
         # Then
@@ -400,16 +416,18 @@ class TestSegmentedMultiple:
         assert not segmented._has_indicator()
 
     def test_set_allow_empty_false_blocks_emptying(self, make, click):
-        # When
+        # Given
         segmented, _ = make(selected="a")
+        # When
         segmented.set_allow_empty(False)
         click(segmented, "a")
         # Then
         assert keys(segmented) == ("a",)
 
     def test_set_option_enabled_toggles_clickability(self, make, click):
-        # When
+        # Given
         segmented, _ = make(multiple=True)
+        # When
         segmented.set_option_enabled("a", False)
         click(segmented, "a")
         # Then
@@ -424,30 +442,34 @@ class TestSegmentedMultiple:
 
 class TestSegmentedKeyboard:
     def test_focus_starts_at_first_selected(self, make, qtbot):
-        # When
+        # Given
         segmented, _ = make(multiple=True, selected=["b"])
+        # When
         focus(segmented, qtbot)
         # Then
         assert segmented._focus_index == 1
 
     def test_focus_starts_at_first_enabled_when_empty(self, make, qtbot):
-        # When
+        # Given
         segmented, _ = make(multiple=True)
+        # When
         focus(segmented, qtbot)
         # Then
         assert segmented._focus_index == 0
 
     def test_focus_skips_disabled_first_option(self, make, qtbot):
-        # When
+        # Given
         segmented, _ = make(multiple=True)
+        # When
         segmented.set_option_enabled("a", False)
         focus(segmented, qtbot)
         # Then
         assert segmented._focus_index == 1
 
     def test_multiple_arrows_move_focus_without_selecting(self, make, qtbot):
-        # When
+        # Given
         segmented, emitted = make(multiple=True, selected=["b"])
+        # When
         focus(segmented, qtbot)
         qtbot.keyClick(segmented, K.Key_Right)
         # Then
@@ -460,8 +482,9 @@ class TestSegmentedKeyboard:
         assert segmented._focus_index == 2
 
     def test_multiple_space_return_and_enter_toggle_focused(self, make, qtbot):
-        # When
+        # Given
         segmented, emitted = make(multiple=True, selected=["b"])
+        # When
         focus(segmented, qtbot)
         qtbot.keyClick(segmented, K.Key_Right)
         qtbot.keyClick(segmented, K.Key_Space)
@@ -483,8 +506,9 @@ class TestSegmentedKeyboard:
         assert keys(segmented) == ("a", "b")
 
     def test_multiple_without_allow_empty_space_keeps_last_selected(self, make, qtbot):
-        # When
+        # Given
         segmented, emitted = make(multiple=True, allow_empty=False)
+        # When
         focus(segmented, qtbot)
         qtbot.keyClick(segmented, K.Key_Space)
         # Then
@@ -497,8 +521,9 @@ class TestSegmentedKeyboard:
         assert keys(segmented) == ("a", "b")
 
     def test_focus_skips_trailing_disabled_option(self, make, qtbot):
-        # When
+        # Given
         segmented, _ = make(multiple=True)
+        # When
         focus(segmented, qtbot)
         for _ in range(3):
             qtbot.keyClick(segmented, K.Key_Right)
@@ -506,23 +531,26 @@ class TestSegmentedKeyboard:
         assert segmented._focus_index == 2
 
     def test_single_arrow_selects_next_enabled(self, make, qtbot):
-        # When
+        # Given
         segmented, emitted = make(selected="a")
+        # When
         qtbot.keyClick(segmented, K.Key_Right)
         # Then
         assert keys(segmented) == ("b",)
         assert emitted == [(B,)]
 
     def test_single_arrow_from_empty_selects_first(self, make, qtbot):
-        # When
+        # Given
         segmented, _ = make()
+        # When
         qtbot.keyClick(segmented, K.Key_Right)
         # Then
         assert keys(segmented) == ("a",)
 
     def test_single_space_on_selected_deselects(self, make, qtbot):
-        # When
+        # Given
         segmented, emitted = make(selected="a")
+        # When
         focus(segmented, qtbot)
         qtbot.keyClick(segmented, K.Key_Space)
         # Then
@@ -532,11 +560,11 @@ class TestSegmentedKeyboard:
 
 class TestSegmentedLayout:
     def test_option_rects_are_integer_snapped_and_contiguous(self, make):
-        # When
+        # Given
         segmented, _ = make()
         segmented.resize(401, segmented.height())
         rects = [segmented._option_rect(i) for i in range(4)]
-        # Then
+        # When / Then
         assert all(
             r.left() == int(r.left()) and r.width() == int(r.width()) for r in rects
         )

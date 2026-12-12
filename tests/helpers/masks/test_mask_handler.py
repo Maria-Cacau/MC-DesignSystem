@@ -46,6 +46,7 @@ from mc_designsystem.components import (
 )
 from mc_designsystem.helpers import DSInputMask as M
 from mc_designsystem.helpers import DSMaskHandler
+from tests.mocks import SignalRecorderMock
 
 
 @pytest.fixture
@@ -481,9 +482,8 @@ class TestMaskHandler:
     def test_text_changed_keeps_firing(self, make, type_):
         # Given
         field = make(M.CEP)
-        emitted = []
+        emitted = SignalRecorderMock(field.text_changed)
         # When
-        field.text_changed.connect(emitted.append)
         type_(field, "01")
         # Then
         assert emitted[-1] == "01"

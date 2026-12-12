@@ -40,6 +40,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 
 from mc_designsystem.components import DSOption, DSPalette, DSSelectorBase, DSTabs
+from tests.mocks import SignalRecorderMock
 
 
 def opts():
@@ -66,9 +67,7 @@ def tabs(make):
 
 @pytest.fixture
 def emitted(tabs):
-    values = []
-    tabs.current_changed.connect(values.append)
-    return values
+    return SignalRecorderMock(tabs.current_changed)
 
 
 def click(qtbot, tabs, index):

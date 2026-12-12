@@ -25,8 +25,8 @@ class TestSectionHeader:
     def test_section_header_actions_keep_order(self, add):
         # Given
         header = add(DSSectionHeader("Pedidos"))
-        # When
         first, second = QPushButton("a"), QPushButton("b")
+        # When
         header.add_action(first)
         header.add_action(second)
         # Then
