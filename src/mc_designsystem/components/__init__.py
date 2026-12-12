@@ -3,6 +3,13 @@ from .badges import DSBadge, DSBadgeSize
 from .buttons import DSButton, DSButtonState, DSButtonType, DSButtonWidth
 from .cards import DSStatCard
 from .containers import DSContainer, DSContainerStyle
+from .dialogs import (
+    DSDialog,
+    DSDialogAction,
+    DSDialogActionRole,
+    DSDialogField,
+    DSDialogModel,
+)
 from .feedback import DSEmptyState, DSNotice
 from .headers import DSSectionHeader
 from .icons import DSIconLabel
