@@ -36,6 +36,10 @@ TestButtonPainting
 - Disabled wins over down
 - Disabled paints at reduced opacity
 - Disabled keeps the colors of the type
+- Destructive is an outline in the error color
+- Destructive paints the error border and the transparent surface
+- Destructive hover paints the error tint
+- Destructive disabled paints at reduced opacity
 - Icon is vertically centered by its ink
 """
 
@@ -55,7 +59,7 @@ from mc_designsystem.components import (
     DSImage,
 )
 from mc_designsystem.handlers.loading_handler import DSLoadingHandler
-from mc_designsystem.tokens import COLORS, DSIcon, DSPalette
+from mc_designsystem.tokens import COLORS, DSIcon, DSPalette, DSStatusType
 from tests.support.pixels import ink_bounds
 from tests.support.values import BLUE, HOVER, RED
 
@@ -76,6 +80,7 @@ class TestButton:
         [
             (DSButtonType.PRIMARY, False, 120),
             (DSButtonType.SECONDARY, False, 120),
+            (DSButtonType.DESTRUCTIVE, False, 120),
             (DSButtonType.ICON, True, 30),
         ],
         ids=lambda v: v.name if isinstance(v, DSButtonType) else None,
@@ -377,6 +382,7 @@ class TestButtonPainting:
         hover = {
             DSButtonType.PRIMARY: palette.fill_hover,
             DSButtonType.SECONDARY: palette.surface_hover,
+            DSButtonType.DESTRUCTIVE: DSStatusType.ERROR.palette.tint,
             DSButtonType.ICON: palette.surface_subtle,
         }[button_type]
         # When / Then
@@ -443,6 +449,56 @@ class TestButtonPainting:
         # Then
         assert abs(disabled.hslHue() - enabled.hslHue()) <= 5
         assert button._surface_colors(button.visual_state())[0] == button.palette.fill
+
+    def test_destructive_is_an_outline_in_the_error_color(self, make):
+        # Given
+        error = DSStatusType.ERROR
+        button = make("x", DSButtonType.DESTRUCTIVE)
+        state = button.visual_state()
+        # When
+        background, border = button._surface_colors(state)
+        # Then
+        assert background == button.palette.surface
+        assert border == error.color
+        assert button._content_color(state) == error.color
+
+    def test_destructive_paints_the_error_border_and_the_surface(self, make):
+        # Given
+        button = make("x", DSButtonType.DESTRUCTIVE)
+        button.resize(120, 30)
+        # When
+        image = render(button, QColor("white"))
+        # Then
+        assert image.pixelColor(0, 15) == DSStatusType.ERROR.color
+        assert image.pixelColor(6, 15) == button.palette.surface
+
+    def test_destructive_hover_paints_the_error_tint(self, make):
+        # Given
+        button = make("x", DSButtonType.DESTRUCTIVE)
+        button.resize(120, 30)
+        point = QPointF(1, 1)
+        # When
+        button.enterEvent(QEnterEvent(point, point, point))
+        image = render(button)
+        # Then
+        assert image.pixelColor(6, 15) == DSStatusType.ERROR.palette.tint
+        assert image.pixelColor(0, 15) == DSStatusType.ERROR.color
+        button.leaveEvent(QEvent(QEvent.Type.Leave))
+
+    def test_destructive_disabled_paints_at_reduced_opacity(self, make):
+        # Given
+        button = make("x", DSButtonType.DESTRUCTIVE)
+        button.resize(120, 30)
+        white = QColor("white")
+        enabled = render(button, white).pixelColor(0, 15)
+        # When
+        button.setEnabled(False)
+        disabled = render(button, white).pixelColor(0, 15)
+        # Then
+        assert enabled == DSStatusType.ERROR.color
+        for channel in ("red", "green", "blue"):
+            expected = 0.35 * getattr(enabled, channel)() + 0.65 * 255
+            assert getattr(disabled, channel)() == pytest.approx(expected, abs=2)
 
     @pytest.mark.parametrize(
         "icon", [DSIcon.CHECK, DSIcon.SEARCH, DSIcon.TRASH], ids=lambda i: i.name

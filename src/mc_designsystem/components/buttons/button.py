@@ -17,6 +17,7 @@ from mc_designsystem.tokens import (
     DSFontFamily,
     DSIconSize,
     DSPalette,
+    DSStatusType,
     DSTypographyToken,
 )
 
@@ -37,7 +38,7 @@ _DISABLED_OPACITY = 0.35
 class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
     """Botão de comando com tipo visual, estado e ícone opcional.
 
-    O `type` define altura, cores e largura mínima; o `width_mode` decide se o botão respeita essa
+    O `type` define altura, cores e largura mínima (`DESTRUCTIVE` é contornado na cor de erro); o `width_mode` decide se o botão respeita essa
     largura mínima ou se ajusta ao texto. As cores vêm da `palette` — `color` e `text_color`
     sobrescrevem fundo e texto, e exigem `refresh_style()` depois de alterados.
 
@@ -236,6 +237,14 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
                     palette.surface_hover,
                     palette.text,
                     palette.border,
+                )
+            case DSButtonType.DESTRUCTIVE:
+                error = DSStatusType.ERROR
+                bg, bg_hover, text, border = (
+                    palette.surface,
+                    error.palette.tint,
+                    error.color,
+                    error.color,
                 )
             case DSButtonType.ICON:
                 bg, bg_hover, text, border = (

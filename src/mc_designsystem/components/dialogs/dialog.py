@@ -58,6 +58,12 @@ _BUTTON_MIN_WIDTH = 88
 _BUTTON_HEIGHT = 32
 _DEFAULT_ACTION = "OK"
 _CANCEL_TEXT = "Cancelar"
+_BUTTON_TYPES = {
+    DSDialogActionRole.PRIMARY: DSButtonType.PRIMARY,
+    DSDialogActionRole.SECONDARY: DSButtonType.SECONDARY,
+    DSDialogActionRole.CANCEL: DSButtonType.SECONDARY,
+    DSDialogActionRole.DESTRUCTIVE: DSButtonType.DESTRUCTIVE,
+}
 
 
 class DSDialog(DSPaletteable, DSIdentifiable, QDialog):
@@ -317,10 +323,9 @@ class DSDialog(DSPaletteable, DSIdentifiable, QDialog):
         return band
 
     def _build_button(self, action: DSDialogAction) -> DSButton:
-        filled = action.role is DSDialogActionRole.PRIMARY
         button = DSButton(
             action.text,
-            DSButtonType.PRIMARY if filled else DSButtonType.SECONDARY,
+            _BUTTON_TYPES[action.role],
             DSButtonWidth.AUTO,
             palette=self._button_palette(action),
         )
@@ -339,14 +344,7 @@ class DSDialog(DSPaletteable, DSIdentifiable, QDialog):
             case DSDialogActionRole.PRIMARY:
                 return base
             case DSDialogActionRole.DESTRUCTIVE:
-                error = DSStatusType.ERROR
-                return replace(
-                    base,
-                    surface_subtle=base.surface,
-                    surface_hover=error.palette.tint,
-                    text=error.color,
-                    border=error.color,
-                )
+                return base
             case DSDialogActionRole.SECONDARY | DSDialogActionRole.CANCEL:
                 return replace(
                     base,
