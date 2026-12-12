@@ -17,7 +17,9 @@ class TestSnapshots:
     ):
         # Given
         widget = snapshot_host.mount(story)
-        existed = baseline_path(story.id).is_file()
+        path = baseline_path(story.id)
+        existed = path.is_file()
+        previous = path.read_bytes() if existed else b""
 
         # When
         if story.interact is not None:
@@ -26,12 +28,10 @@ class TestSnapshots:
 
         # Then
         try:
-            image_regression.check(
-                png, diff_threshold=0, fullpath=baseline_path(story.id)
-            )
+            image_regression.check(png, diff_threshold=0, fullpath=path)
         except (AssertionError, pytest.fail.Exception):
             if existed:
-                snapshot_report.changed(story.id, png)
+                snapshot_report.changed(story.id, png, previous)
             else:
                 snapshot_report.new(story.id)
             raise

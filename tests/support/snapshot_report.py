@@ -2,6 +2,7 @@
 
 import io
 import json
+import shutil
 from pathlib import Path
 
 from PIL import Image, ImageChops
@@ -12,10 +13,21 @@ REPO_ROOT = SNAPSHOTS.parents[1]
 TMP_DIR = REPO_ROOT / "snapshot-tmp"
 DEFAULT_REPORT = "snapshot-report.json"
 VERSION = 1
+HIGHLIGHT = (255, 0, 255)
+_DIM = 0.7
 
 
 def _relative(path: Path) -> str:
     return path.relative_to(REPO_ROOT).as_posix()
+
+
+def highlight_diff(obtained: Image.Image, reference: Image.Image) -> Image.Image:
+    """Obtained image dimmed, with every pixel that differs in any channel painted in magenta."""
+    red, green, blue = ImageChops.difference(obtained, reference).split()
+    changed = ImageChops.lighter(ImageChops.lighter(red, green), blue)
+    canvas = Image.blend(obtained, Image.new("RGB", obtained.size, "black"), _DIM)
+    canvas.paste(HIGHLIGHT, mask=changed.point(lambda value: 255 if value else 0))
+    return canvas
 
 
 class SnapshotReport:
@@ -44,9 +56,22 @@ class SnapshotReport:
     def error(self, story_id: str) -> None:
         self._stories[story_id] = {"id": story_id, "status": "error"}
 
-    def changed(self, story_id: str, png: bytes) -> None:
-        """Saves the obtained image (and its diff, when the sizes match) under the temp folder."""
+    def clear(self, report_path: Path) -> None:
+        """Forgets the files of a previous run, so nothing stale is read as this run's result."""
+        report_path.unlink(missing_ok=True)
+        shutil.rmtree(self._tmp_dir, ignore_errors=True)
+
+    def changed(self, story_id: str, png: bytes, previous: bytes) -> None:
+        """Saves the obtained image (and its diff, when the sizes match) under the temp folder.
+
+        `previous` is the baseline as it was before the run: a regeneration overwrites the file
+        before the failure is raised, so the file on disk can no longer be the expected image.
+        """
         expected = baseline_path(story_id)
+        if expected.read_bytes() != previous:
+            expected = self._tmp_dir / f"{story_id}.expected.png"
+            expected.parent.mkdir(parents=True, exist_ok=True)
+            expected.write_bytes(previous)
         obtained_path = self._tmp_dir / f"{story_id}.obtained.png"
         obtained_path.parent.mkdir(parents=True, exist_ok=True)
         obtained_path.write_bytes(png)
@@ -57,10 +82,10 @@ class SnapshotReport:
             "obtained": _relative(obtained_path),
         }
         obtained = Image.open(io.BytesIO(png)).convert("RGB")
-        reference = Image.open(expected).convert("RGB")
+        reference = Image.open(io.BytesIO(previous)).convert("RGB")
         if obtained.size == reference.size:
             diff_path = self._tmp_dir / f"{story_id}.diff.png"
-            ImageChops.difference(obtained, reference).save(diff_path)
+            highlight_diff(obtained, reference).save(diff_path)
             entry["diff"] = _relative(diff_path)
         self._stories[story_id] = entry
 

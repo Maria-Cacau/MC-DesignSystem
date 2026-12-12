@@ -94,6 +94,11 @@ def pytest_configure(config):
     )
 
 
+def pytest_sessionstart(session):
+    report_path = REPO_ROOT / session.config.getoption("--snapshot-report")
+    session.config.snapshot_report.clear(report_path)
+
+
 def pytest_collection_modifyitems(config, items):
     components = config.getoption("--snapshot-component")
     only_missing = config.getoption("--snapshot-missing")
