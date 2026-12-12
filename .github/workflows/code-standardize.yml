@@ -1,10 +1,8 @@
 name: code-standardize
 
-# Trunk-based: runs on the PR branches (main only takes squash merges through a PR), so the
-# isort fixes and the refreshed graphify-out land in the PR before review.
 on:
   push:
-    branches-ignore: [main]
+    branches: [develop, 'epic/**']
     paths: ['src/**/*.py', 'tests/**/*.py']
   workflow_dispatch:
 
