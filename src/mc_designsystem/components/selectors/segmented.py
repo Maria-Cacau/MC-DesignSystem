@@ -5,7 +5,7 @@ from typing import override
 
 from PyQt6.QtCore import QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QFontMetricsF, QPainter, QPainterPath, QPaintEvent
-from PyQt6.QtWidgets import QHBoxLayout, QSizePolicy, QWidget
+from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from mc_designsystem.components.types import DSOption
 from mc_designsystem.helpers import (
@@ -18,6 +18,7 @@ from mc_designsystem.tokens import LAYOUT, TYPOGRAPHY, DSPalette
 
 from ..palette import DSPaletteable
 from ._segment_button import _DSSegmentButton
+from ._segment_layout import _DSSegmentLayout
 from .base import _DEFAULT_ANIMATION_MS, DSSelectorBase
 
 _HEIGHT = 30
@@ -67,7 +68,7 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase, QWidget):
         self._init_selectable(options, multiple, allow_empty)
         super().__init__(parent)
         self._init_selector(options, animated, animation_ms)
-        self._layout = QHBoxLayout(self)
+        self._layout = _DSSegmentLayout(self)
         self._layout.setContentsMargins(_BORDER, _BORDER, _BORDER, _BORDER)
         self._layout.setSpacing(_BORDER)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)

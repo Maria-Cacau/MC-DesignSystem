@@ -53,6 +53,7 @@ TestSegmentedKeyboard:
 
 TestSegmentedLayout:
 - Option rects are integer snapped and contiguous
+- Buttons match the reference option rects at every width
 - Size hint and height
 
 TestSegmentedIdentifier:
@@ -86,6 +87,7 @@ from mc_designsystem.components import DSOption, DSSegmented
 from tests.mocks import SignalRecorderMock
 from tests.support.animation import is_running
 from tests.support.options import A, B, C, D
+from tests.support.segmented import reference_option_rects
 
 K = Qt.Key
 
@@ -646,6 +648,24 @@ class TestSegmentedLayout:
             r.left() == int(r.left()) and r.width() == int(r.width()) for r in rects
         )
         assert all(rects[i + 1].left() - rects[i].right() == 1 for i in range(3))
+
+    def test_buttons_match_reference_option_rects_at_every_width(self, qtbot):
+        # Given
+        for count in range(2, 6):
+            options = [DSOption(str(i), str(i)) for i in range(count)]
+            segmented = DSSegmented(options)
+            qtbot.addWidget(segmented)
+            segmented.show()
+            for width in range(60, 801, 7):
+                # When
+                segmented.resize(width, segmented.height())
+                segmented.layout().activate()
+                # Then
+                expected = reference_option_rects(
+                    segmented.width(), segmented.height(), count
+                )
+                actual = [button.geometry() for button in buttons(segmented)]
+                assert actual == expected, (count, width)
 
     def test_size_hint_and_height(self, make):
         # When
