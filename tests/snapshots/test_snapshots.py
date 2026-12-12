@@ -37,4 +37,8 @@ class TestSnapshots:
             else:
                 snapshot_report.new(story.id)
             raise
-        snapshot_report.same(story.id)
+        # With --regen-all a missing baseline is written and the check passes.
+        if existed:
+            snapshot_report.same(story.id)
+        else:
+            snapshot_report.new(story.id)
