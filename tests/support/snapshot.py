@@ -21,12 +21,31 @@ from PyQt6.QtGui import (
 )
 from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
-from mc_designsystem.tokens import DSFontFamily, DSPalette, load_fonts
+from mc_designsystem.tokens import (
+    DSFontFamily,
+    DSIcon,
+    DSIconSize,
+    DSPalette,
+    load_fonts,
+)
 from tests.support.story import DSStory
 
 SNAPSHOTS = Path(__file__).resolve().parents[1] / "snapshots"
 MARGIN = 16
 _CURSOR_PARKING = QPoint(10_000, 10_000)
+
+
+def warm_up_icon_font() -> None:
+    """Draws every icon glyph once, so no story is the first to rasterize one.
+
+    The first time Qt rasterizes a glyph of the icon font its antialiasing can differ from later
+    draws, which made a story's pixels depend on which stories ran before it in the session.
+    """
+    from mc_designsystem.components import DSIconLabel
+
+    for size in DSIconSize:
+        for icon in DSIcon:
+            DSIconLabel(icon, size, QColor("black")).grab()
 
 
 class SnapshotHost(QWidget):

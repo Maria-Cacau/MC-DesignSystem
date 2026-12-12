@@ -2,13 +2,22 @@ import os
 import sys
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+# Pixel-exact snapshots need 1:1 device pixels and 96 dpi fonts on every machine, not only in CI.
+os.environ.setdefault("QT_SCALE_FACTOR", "1")
+os.environ.setdefault("QT_ENABLE_HIGHDPI_SCALING", "0")
+os.environ.setdefault("QT_FONT_DPI", "96")
 
 import pytest
 from PyQt6.QtGui import QColor, QPixmap
 
 from mc_designsystem.components import DSImage
 from mc_designsystem.tokens import load_fonts
-from tests.support.snapshot import SnapshotHost, baseline_path, select_story_ids
+from tests.support.snapshot import (
+    SnapshotHost,
+    baseline_path,
+    select_story_ids,
+    warm_up_icon_font,
+)
 from tests.support.snapshot_report import DEFAULT_REPORT, REPO_ROOT, SnapshotReport
 from tests.support.story import component_slug
 
@@ -36,8 +45,13 @@ def add(qtbot):
     return register
 
 
+@pytest.fixture(scope="session")
+def _icon_font_warmed(_fonts):
+    warm_up_icon_font()
+
+
 @pytest.fixture
-def snapshot_host(qtbot):
+def snapshot_host(qtbot, _icon_font_warmed):
     host = SnapshotHost()
     qtbot.addWidget(host)
     return host
