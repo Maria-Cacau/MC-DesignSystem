@@ -2,7 +2,8 @@
 
 from PyQt6.QtCore import QSize
 
-from mc_designsystem.components import DSEmptyState
+from mc_designsystem.components import DSEmptyState, DSImage
+from mc_designsystem.tokens import DSIcon, DSIconSize
 from tests.support.story import DSStory, DSStoryState
 
 COMPONENT = DSEmptyState
@@ -24,7 +25,10 @@ STORIES = [
         DSEmptyState,
         "full",
         _DEFAULT,
-        lambda: _empty_state(message="Os novos pedidos aparecem aqui."),
+        lambda: _empty_state(
+            message="Os novos pedidos aparecem aqui.",
+            image=DSImage.from_icon(DSIcon.NEW_ORDER, DSIconSize.LG),
+        ),
         _SIZE,
     ),
     DSStory(

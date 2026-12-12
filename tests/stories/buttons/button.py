@@ -29,13 +29,11 @@ _SIZE = QSize(200, 76)
 _ICON_SIZE = QSize(76, 76)
 
 
-def _build(button_type, state=DSButtonState.DEFAULT, **kwargs):
+def _build(button_type, state=DSButtonState.DEFAULT, text="Salvar pedido", **kwargs):
     def build():
         is_icon = button_type is DSButtonType.ICON
         options = {"image": DSImage.from_icon(DSIcon.SEARCH)} if is_icon else {}
-        button = DSButton(
-            "" if is_icon else "Salvar pedido", button_type, **options, **kwargs
-        )
+        button = DSButton("" if is_icon else text, button_type, **options, **kwargs)
         button.update_state(state)
         return button
 
@@ -72,7 +70,7 @@ STORIES = [
         DSButton,
         "primary-auto-width",
         DSStoryState.DEFAULT,
-        _build(DSButtonType.PRIMARY, width_mode=DSButtonWidth.AUTO),
+        _build(DSButtonType.PRIMARY, text="OK", width_mode=DSButtonWidth.AUTO),
         _SIZE,
     ),
     DSStory(

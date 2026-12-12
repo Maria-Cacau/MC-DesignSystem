@@ -15,9 +15,13 @@ _SIZE = QSize(96, 96)
 _DEFAULT = DSStoryState.DEFAULT
 
 STORIES = [
-    DSStory(DSAvatar, "initials", _DEFAULT, lambda: DSAvatar(initials="MC"), _SIZE),
+    DSStory(DSAvatar, "initials", _DEFAULT, lambda: DSAvatar(initials="AB"), _SIZE),
     DSStory(
-        DSAvatar, "from-name", _DEFAULT, lambda: DSAvatar(name="Maria Cacau"), _SIZE
+        DSAvatar,
+        "from-name",
+        _DEFAULT,
+        lambda: DSAvatar(name="Guilherme Santiago Reis"),
+        _SIZE,
     ),
     DSStory(DSAvatar, "image", _DEFAULT, lambda: DSAvatar(image=logo_image()), _SIZE),
     DSStory(
