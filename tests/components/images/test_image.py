@@ -32,6 +32,16 @@ TestImageSized:
 - Sized file loaded at one x comes out at two x
 - Sized then tinted chain
 
+TestImagePadded:
+- Padded adds transparent space on the right
+- Padded scales the space by the pixel ratio
+- Padded returns new instance keeping the source
+- Padded zero keeps the pixmap size
+
+TestImageBlank:
+- Blank is a transparent pixmap of the given size
+- Blank exposes an icon
+
 TestImageCache:
 - Pixmap is cached
 - Sized returns new instance without touching cache
@@ -235,6 +245,51 @@ class TestImageSized:
     def test_sized_then_tinted_chain(self, source):
         # When / Then
         assert DSImage.from_pixmap(source).sized(10, 10).tinted(BLACK).has_image
+
+
+class TestImagePadded:
+    def test_padded_adds_transparent_space_on_the_right(self, source):
+        # When
+        pixmap = DSImage.from_pixmap(source).padded(right=10).pixmap
+        # Then
+        assert pixmap.width() == 50
+        assert pixmap.toImage().pixelColor(45, 5).alpha() == 0
+        assert pixmap.toImage().pixelColor(5, 5) == RED
+
+    def test_padded_scales_the_space_by_the_pixel_ratio(self, source):
+        # When
+        pixmap = DSImage.from_pixmap(source).sized(20, 10).padded(right=4).pixmap
+        # Then
+        assert pixmap.devicePixelRatio() == 2
+        assert pixmap.width() == 40 + 8
+
+    def test_padded_returns_new_instance_keeping_the_source(self, source):
+        # Given
+        image = DSImage.from_pixmap(source)
+        # When
+        padded = image.padded(right=10)
+        # Then
+        assert padded is not image
+        assert image.pixmap.width() == 40
+
+    def test_padded_zero_keeps_the_pixmap_size(self, source):
+        # When
+        pixmap = DSImage.from_pixmap(source).padded().pixmap
+        # Then
+        assert pixmap.width() == 40
+
+
+class TestImageBlank:
+    def test_blank_is_a_transparent_pixmap_of_the_given_size(self):
+        # When
+        pixmap = DSImage.blank(12, 8).pixmap
+        # Then
+        assert (pixmap.width(), pixmap.height()) == (12, 8)
+        assert pixmap.toImage().pixelColor(3, 3).alpha() == 0
+
+    def test_blank_exposes_an_icon(self):
+        # When / Then
+        assert not DSImage.blank(12, 8).icon.isNull()
 
 
 class TestImageCache:

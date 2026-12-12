@@ -3,8 +3,8 @@
 from collections.abc import Callable
 from typing import override
 
-from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
-from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
+from PyQt6.QtCore import QPointF, QRectF, QSize
+from PyQt6.QtGui import QColor, QFont, QPainter
 from PyQt6.QtWidgets import (
     QWIDGETSIZE_MAX,
     QGraphicsOpacityEffect,
@@ -96,17 +96,15 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
         color = self._apply_style()
         self._icon_color = color
         if self.image is None:
-            self.setIcon(QIcon())
+            self.setIcon(DSImage().icon)
             return
         extra = _ICON_TEXT_GAP - _QT_ICON_TEXT_GAP if self._label else 0
         width = DSIconSize.SM + extra
         if self.image.is_icon:
-            self.setIcon(_blank_icon(width, DSIconSize.SM))
+            self.setIcon(DSImage.blank(width, DSIconSize.SM).icon)
         else:
-            icon = self.image.resolved(DSIconSize.SM, color)
-            self.setIcon(
-                _with_trailing_space(icon.pixmap, extra) if extra else icon.icon
-            )
+            icon = self.image.resolved(DSIconSize.SM, color).padded(right=extra)
+            self.setIcon(icon.icon)
         self.setIconSize(QSize(width, DSIconSize.SM))
 
     @override
@@ -265,22 +263,3 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
         if self._state == DSButtonState.LOADING:
             return
         super().keyPressEvent(event)
-
-
-def _with_trailing_space(pixmap: QPixmap | None, width: int) -> QIcon:
-    if pixmap is None:
-        return QIcon()
-    ratio = pixmap.devicePixelRatio()
-    padded = QPixmap(pixmap.width() + round(width * ratio), pixmap.height())
-    padded.setDevicePixelRatio(ratio)
-    padded.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(padded)
-    painter.drawPixmap(0, 0, pixmap)
-    painter.end()
-    return QIcon(padded)
-
-
-def _blank_icon(width: int, height: int) -> QIcon:
-    pixmap = QPixmap(width, height)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    return QIcon(pixmap)
