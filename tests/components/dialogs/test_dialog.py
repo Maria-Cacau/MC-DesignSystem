@@ -12,6 +12,7 @@ Confirm
 - Confirm returns false on cancel
 - Confirm default button is cancel
 - Confirm escape returns false
+- Confirm enter on the focused action button still answers cancel
 - Confirm without destructive uses a primary button
 - Destructive button is an outline in the error color
 - Default secondary button has a brand border
@@ -34,6 +35,9 @@ Content and actions
 - Set actions keeps order roles and default
 - Buttons are right aligned in the given order
 - Escape without cancel action closes with none
+- Enter triggers the default action
+- Closing the window triggers the cancel action
+- Closing the window without cancel action returns none
 - Choosing an action returns it from exec
 - Dialog is modal with fixed width
 
@@ -50,6 +54,7 @@ Form
 - Values mirror the fields
 - Mask is applied to the field
 - Form without validate accepts
+- Enter on an incomplete form keeps the dialog open
 """
 
 import pytest
@@ -183,6 +188,14 @@ class TestConfirm:
     def test_confirm_escape_returns_false(self):
         # Given
         on_modal(lambda dialog: QTest.keyClick(dialog, Qt.Key.Key_Escape))
+        # When
+        result = DSDialog.confirm(None, MODEL, "Remover", destructive=True)
+        # Then
+        assert result is False
+
+    def test_confirm_enter_on_the_focused_action_button_still_answers_cancel(self):
+        # Given
+        on_modal(lambda dialog: QTest.keyClick(dialog.buttons[0], Qt.Key.Key_Return))
         # When
         result = DSDialog.confirm(None, MODEL, "Remover", destructive=True)
         # Then
@@ -398,6 +411,40 @@ class TestContentAndActions:
         assert dialog.chosen is None
         assert dialog.result() == 0
 
+    def test_enter_triggers_the_default_action(self, make_dialog):
+        # Given
+        dialog = make_dialog()
+        ok = DSDialogAction("OK", PRIMARY, default=True)
+        dialog.set_actions([DSDialogAction("Outra", SECONDARY), ok])
+        on_modal(lambda d: QTest.keyClick(d, Qt.Key.Key_Return))
+        # When
+        result = dialog.exec()
+        # Then
+        assert result is ok
+        assert dialog.result() == 1
+
+    def test_closing_the_window_triggers_the_cancel_action(self, make_dialog):
+        # Given
+        dialog = make_dialog()
+        cancel = DSDialogAction("Cancelar", CANCEL)
+        dialog.set_actions([DSDialogAction("OK", PRIMARY, default=True), cancel])
+        on_modal(lambda d: d.close())
+        # When
+        result = dialog.exec()
+        # Then
+        assert result is cancel
+        assert dialog.result() == 0
+
+    def test_closing_the_window_without_cancel_action_returns_none(self, make_dialog):
+        # Given
+        dialog = make_dialog()
+        dialog.set_actions([DSDialogAction("OK", PRIMARY, default=True)])
+        on_modal(lambda d: d.close())
+        # When
+        result = dialog.exec()
+        # Then
+        assert result is None
+
     def test_choosing_an_action_returns_it_from_exec(self, make_dialog):
         # Given
         dialog = make_dialog()
@@ -601,3 +648,13 @@ class TestForm:
         result = dialog.exec()
         # Then
         assert result is dialog.actions[0]
+
+    def test_enter_on_an_incomplete_form_keeps_the_dialog_open(self, form):
+        # Given
+        dialog = form()
+        dialog.show()
+        # When
+        QTest.keyClick(dialog, Qt.Key.Key_Return)
+        # Then
+        assert dialog.isVisible()
+        assert dialog.chosen is None

@@ -58,7 +58,7 @@ _OBJECT_NAME = "DSDialog"
 _BAND_NAME = "DSDialogBand"
 _CIRCLE_NAME = "DSDialogStatus"
 
-Validator = Callable[[dict[str, str]], dict[str, str]]
+DSDialogValidator = Callable[[dict[str, str]], dict[str, str]]
 
 
 class DSDialog(DSPaletteable, QDialog):
@@ -66,8 +66,7 @@ class DSDialog(DSPaletteable, QDialog):
 
     O corpo mostra, na ordem: cabeçalho (`set_model`: ícone de status, título e mensagem), conteúdo livre
     (`set_content`, qualquer QWidget) e a faixa de botões (`set_actions`). `exec()` devolve a `DSDialogAction`
-    escolhida, ou `None` se o diálogo foi fechado sem ação (Esc sem ação de cancelar, ou fechar a janela).
-    Esc aciona a ação `CANCEL`, quando existe.
+    escolhida. Esc e o fechar da janela acionam a ação `CANCEL`; sem ela, `exec()` devolve `None`.
 
     Os atalhos `message`, `confirm` e `form` montam os três diálogos comuns. O formulário também funciona
     sem o atalho: `set_fields` monta os campos e `values` lê o que foi digitado.
@@ -90,7 +89,7 @@ class DSDialog(DSPaletteable, QDialog):
         self._chosen: DSDialogAction | None = None
         self._fields: tuple[DSDialogField, ...] = ()
         self._inputs: dict[str, DSTextInput] = {}
-        self._validate: Validator | None = None
+        self._validate: DSDialogValidator | None = None
         self._content: QWidget | None = None
 
         self.setObjectName(_OBJECT_NAME)
@@ -182,7 +181,7 @@ class DSDialog(DSPaletteable, QDialog):
         self._rebuild_buttons()
 
     def set_fields(
-        self, fields: list[DSDialogField], validate: Validator | None = None
+        self, fields: list[DSDialogField], validate: DSDialogValidator | None = None
     ) -> None:
         """Monta o formulário. As ações que confirmam ficam desabilitadas até os campos obrigatórios terem valor; `validate` recebe os valores e devolve `{chave: mensagem}` dos inválidos."""
         self._fields = tuple(fields)
@@ -247,7 +246,7 @@ class DSDialog(DSPaletteable, QDialog):
         title: str,
         action: str,
         fields: list[DSDialogField],
-        validate: Validator | None = None,
+        validate: DSDialogValidator | None = None,
     ) -> dict[str, str] | None:
         """Formulário de campos de texto. Devolve `{chave: valor}` ou `None` se cancelado."""
         dialog = cls(parent, title=title)
