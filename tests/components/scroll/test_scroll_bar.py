@@ -1,4 +1,4 @@
-"""Scenarios of DSScrollBar, ds_scrollbar_setup and ds_scrollbar_style (helpers/scrollbar.py):
+"""Scenarios of DSScrollBar, ds_scrollbar_setup and ds_scrollbar_style (components/scroll/scroll_bar.py):
 
 TestScrollBarHover:
 - Hover property starts false
@@ -33,7 +33,11 @@ from mc_designsystem.components import (
     DSTable,
     DSTableColumn,
 )
-from mc_designsystem.helpers import DSScrollBar, ds_scrollbar_setup, ds_scrollbar_style
+from mc_designsystem.components.scroll import (
+    DSScrollBar,
+    ds_scrollbar_setup,
+    ds_scrollbar_style,
+)
 from mc_designsystem.tokens import DSPalette, qss_color
 
 

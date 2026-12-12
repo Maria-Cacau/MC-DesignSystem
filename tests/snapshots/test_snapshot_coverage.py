@@ -16,12 +16,18 @@ import pytest
 from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem import components
-from mc_designsystem.components import DSButton, DSInputBase, DSSelectorBase, DSStatCard
+from mc_designsystem.components import (
+    DSButton,
+    DSInputBase,
+    DSScrollBar,
+    DSSelectorBase,
+    DSStatCard,
+)
 from tests.stories.registry import MODULES, PENDING, REGISTRY
 from tests.support.snapshot import SNAPSHOTS, missing_ids
 from tests.support.story import DSStory, DSStoryState, component_slug
 
-NON_VISUAL = {DSInputBase, DSSelectorBase}
+NON_VISUAL = {DSInputBase, DSScrollBar, DSSelectorBase}
 
 
 def _public_widgets() -> set[type]:
