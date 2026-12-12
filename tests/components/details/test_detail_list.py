@@ -14,6 +14,7 @@ TestDSDetailList
 - Row spacing keyword sets the distance between rows
 - Row spacing setter changes the row distance and the total height
 - Row height grows when the font is taller than 20 px
+- Row height follows the tallest value style
 
 TestDSDetailListPainting
 - Success status paints the icon in the success color
@@ -21,8 +22,9 @@ TestDSDetailListPainting
 - Row without status paints no icon
 - Any status shifts every label by the icon slot
 - Status row label uses the text color and the others the muted color
-- Mono value uses the mono font family
-- Muted value uses the muted text color
+- Mono value style uses the mono font family
+- Mono value style uses the color of its text style
+- Muted value style uses the subtle text color
 - Long label is elided inside the label column
 
 TestDSDetailListIdentifier
@@ -48,7 +50,8 @@ ICON_TOLERANCE = (
 )
 BLUE = QColor(0, 0, 255)
 GREEN = QColor(0, 160, 0)
-PALETTE = DSPalette(text=BLUE, text_muted=GREEN)
+RED = QColor(255, 0, 0)
+PALETTE = DSPalette(text=BLUE, text_muted=GREEN, text_subtle=RED)
 ROWS = [DSDetailRow("Telefone", "11 98359-6878"), DSDetailRow("CEP", "01001-000")]
 
 
@@ -62,9 +65,9 @@ def make(qtbot):
     return build
 
 
-def row_height() -> int:
-    fonts = (DSLabelStyle.body.text_style, DSLabelStyle.mono.text_style)
-    heights = (QFontMetrics(style.to_qfont()).height() for style in fonts)
+def row_height(*value_styles: DSLabelStyle) -> int:
+    styles = (DSLabelStyle.body, *value_styles)
+    heights = (QFontMetrics(style.text_style.to_qfont()).height() for style in styles)
     return max(MIN_ROW_HEIGHT, *heights)
 
 
@@ -254,6 +257,21 @@ class TestDSDetailList:
         assert rects[1].top() - rects[0].top() == 30 + DEFAULT_SPACING
         assert details.sizeHint().height() == 2 * 30 + DEFAULT_SPACING
 
+    def test_row_height_follows_the_tallest_value_style(self, make):
+        # Given
+        rows = [
+            DSDetailRow("A", "1"),
+            DSDetailRow("B", "2", value_style=DSLabelStyle.title),
+        ]
+        details = make(rows)
+        details.resize(300, details.sizeHint().height())
+        # When
+        height = details.row_rect(0).height()
+        # Then
+        assert height == row_height(DSLabelStyle.title)
+        assert height > MIN_ROW_HEIGHT
+        assert details.row_rect(1).height() == height
+
     def test_set_rows_to_empty_collapses_the_height(self, make):
         # Given
         details = make(ROWS)
@@ -366,13 +384,15 @@ class TestDSDetailListPainting:
         assert plain_text is None
         assert plain_muted is not None
 
-    def test_mono_value_uses_the_mono_font_family(self, make):
+    def test_mono_value_style_uses_the_mono_font_family(self, make):
         # Given
         text = "iiiiiiWWWWWW"
-        mono = make([DSDetailRow("", text, mono=True)], palette=PALETTE)
+        mono = make(
+            [DSDetailRow("", text, value_style=DSLabelStyle.mono)], palette=PALETTE
+        )
         sans = make([DSDetailRow("", text)], palette=PALETTE)
         # When
-        mono_bounds = region_bounds(render(mono), column(mono, 0, 0, 400), BLUE)
+        mono_bounds = region_bounds(render(mono), column(mono, 0, 0, 400), GREEN)
         sans_bounds = region_bounds(render(sans), column(sans, 0, 0, 400), BLUE)
         # Then
         mono_family = DSLabelStyle.mono.text_style.to_qfont().family()
@@ -384,23 +404,41 @@ class TestDSDetailListPainting:
         assert mono_width != sans_width
         assert mono.sizeHint().width() != sans.sizeHint().width()
 
-    def test_muted_value_uses_the_muted_text_color(self, make):
+    def test_mono_value_style_uses_the_color_of_its_text_style(self, make):
         # Given
-        muted = make([DSDetailRow("", "Maria", muted=True)], palette=PALETTE)
+        details = make(
+            [DSDetailRow("", "Maria", value_style=DSLabelStyle.mono)], palette=PALETTE
+        )
+        image = render(details)
+        area = 0, 400
+        # When
+        role_color = region_bounds(image, column(details, 0, *area), GREEN)
+        other_color = region_bounds(image, column(details, 0, *area), BLUE)
+        # Then
+        assert DSLabelStyle.mono.text_style.role.name == "TEXT_MUTED"
+        assert role_color is not None
+        assert other_color is None
+
+    def test_muted_value_style_uses_the_subtle_text_color(self, make):
+        # Given
+        muted = make(
+            [DSDetailRow("", "Maria", value_style=DSLabelStyle.body_muted)],
+            palette=PALETTE,
+        )
         normal = make([DSDetailRow("", "Maria")], palette=PALETTE)
         muted_image = render(muted)
         normal_image = render(normal)
         area = 0, 400
         # When
-        muted_green = region_bounds(muted_image, column(muted, 0, *area), GREEN)
+        muted_red = region_bounds(muted_image, column(muted, 0, *area), RED)
         muted_blue = region_bounds(muted_image, column(muted, 0, *area), BLUE)
-        normal_green = region_bounds(normal_image, column(normal, 0, *area), GREEN)
+        normal_red = region_bounds(normal_image, column(normal, 0, *area), RED)
         normal_blue = region_bounds(normal_image, column(normal, 0, *area), BLUE)
         # Then
-        assert muted_green is not None
+        assert muted_red is not None
         assert muted_blue is None
         assert normal_blue is not None
-        assert normal_green is None
+        assert normal_red is None
 
     def test_long_label_is_elided_inside_the_label_column(self, make):
         # Given
