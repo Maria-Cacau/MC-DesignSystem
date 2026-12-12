@@ -1,0 +1,70 @@
+# Como contribuir
+
+Guia de contribuição do `mc-designsystem`. As regras de código ficam no [style guide](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Home); o porquê de cada decisão, nas [decisões](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Decisões).
+
+## Branches
+
+| Branch | Uso | Base |
+|---|---|---|
+| `main` | O que está publicado | — |
+| `epic/<nome>` | Trabalho de uma versão MAJOR | `main` |
+| `feature/<nome>`, `fix/<nome>`, `docs/<nome>`, `ci/<nome>` | Uma unidade de trabalho | A épica, se o trabalho pertence a ela; senão a `main` |
+
+- PR para uma **épica** entra com **merge commit** (o histórico da épica fica preservado).
+- PR para a **`main`** entra só com **squash**: um commit por PR, com o título do PR.
+
+Detalhes em [ADR 0010](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/ADR-0010-Fluxo-de-branches).
+
+## Pull request
+
+**Título:** `[KTK-n][MAJOR|MINOR|PATCH|NONE] Tipo - Área: texto` — ou a label `no-version` quando o PR não gera versão. O check `pre-merge` valida o título.
+
+**Corpo:** segue o [template](.github/pull_request_template.md) e cita o card do Notion (KTK) em **Infos**. Seções:
+
+1. **Infos** — card KTK com link
+2. **Overview** — o que muda e por quê
+3. **Como funciona** — exemplo de código do uso
+4. **Ajustes feitos**
+5. **Bugs found** — só quando houver (bug achado por teste e corrigido na aplicação)
+6. **Evidências**
+
+**Evidência:** uma página na base **[Kings] Evidências** (EVD) do Notion, ligada ao card e ao PR, aprovada pelo dono. PR de CI ou Docs usa a label `no-evidence` — e só eles.
+
+**Aprovação e merge:** o dono aprova ([CODEOWNERS](.github/CODEOWNERS)). Checks obrigatórios:
+
+| Check | O que faz |
+|---|---|
+| `ci` (module-ci) | `ruff` + `pytest` |
+| `ui-snapshot` | Compara os snapshots dos componentes |
+| `pre-merge` | Título e evidência |
+| `workflow-audit` | Auditoria dos workflows |
+
+**Nunca mergear com check vermelho ou pendente.**
+
+## Testes locais
+
+```bash
+pip install -e ".[test]"
+QT_QPA_PLATFORM=offscreen pytest
+```
+
+- Os testes de snapshot **pulam fora do Windows**. Para uma prévia local: `MC_SNAPSHOT_ANY_OS=1` (a imagem pode diferir da do runner — não serve de baseline).
+- Convenções de teste: [página de testes](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Testes).
+
+## Snapshots no PR
+
+1. O job `ui-snapshot` roda no runner Windows e compara cada story com sua imagem.
+2. **Imagem nova** (story sem baseline): gerada e commitada pelo bot na branch do PR.
+3. **Imagem alterada**: aparece no comentário fixo do bot; o dono marca "Aceitar" no comentário ou aplica a label `snapshots:accept`.
+4. A label `snapshots:all` regera todas as imagens.
+
+## Versões e release
+
+- A versão vem da **tag git** (hatch-vcs) — nada de versão escrita em arquivo.
+- **Release** no push da `main`: tag, GitHub Release e publicação no PyPI.
+- **Versões de desenvolvimento** (PEP 440, `X.Y.Z.devN`) saem pelo workflow `dev-release`.
+
+## Estilo
+
+- `ruff format` e `ruff check`, na versão usada pela CI.
+- Docstring obrigatória em todo item público — padrão em [página de docstrings](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Docstrings).
