@@ -40,6 +40,15 @@ def _build(button_type, state=DSButtonState.DEFAULT, text="Salvar pedido", **kwa
     return build
 
 
+def _build_constrained(width):
+    def build():
+        button = _build(DSButtonType.PRIMARY, text="Salvar pedido e enviar")()
+        button.setFixedWidth(width)
+        return button
+
+    return build
+
+
 def _stories_of(variant: str, button_type: DSButtonType) -> list[DSStory]:
     size = _ICON_SIZE if button_type is DSButtonType.ICON else _SIZE
     return [
@@ -72,6 +81,13 @@ STORIES = [
         "primary-auto-width",
         DSStoryState.DEFAULT,
         _build(DSButtonType.PRIMARY, text="OK", width_mode=DSButtonWidth.AUTO),
+        _SIZE,
+    ),
+    DSStory(
+        DSButton,
+        "primary-elided-text",
+        DSStoryState.DEFAULT,
+        _build_constrained(120),
         _SIZE,
     ),
     DSStory(

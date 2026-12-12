@@ -87,12 +87,15 @@ class DSButtonBase(DSPaletteable, DSIdentifiable, DSHoverable):
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         painter.setFont(self._content_font)
         painter.setPen(color)
-        text = self.text()
+        metrics = QFontMetrics(self._content_font)
         if image is None:
+            text = self._fitted_text(metrics, floor(rect.width()))
             painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, text)
             painter.restore()
             return
-        advance = QFontMetrics(self._content_font).horizontalAdvance(text)
+        available = floor(rect.width()) - DSIconSize.SM - self._ICON_TEXT_GAP
+        text = self._fitted_text(metrics, max(available, 0))
+        advance = metrics.horizontalAdvance(text)
         total = DSIconSize.SM + (self._ICON_TEXT_GAP + advance if text else 0)
         left = int(rect.left() + (rect.width() - total) / 2)
         self._paint_image(painter, rect, image, left)
@@ -108,6 +111,17 @@ class DSButtonBase(DSPaletteable, DSIdentifiable, DSHoverable):
                 text,
             )
         painter.restore()
+
+    def _fitted_text(self, metrics: QFontMetrics, width: int) -> str:
+        """Texto do botão, ou sua versão com "…" quando a largura disponível não o comporta.
+
+        O `elidedText` compara com a largura fracionária e cortaria um texto cuja largura
+        arredondada já cabe, por isso o texto inteiro só passa por ele quando de fato excede.
+        """
+        text = self.text()
+        if metrics.horizontalAdvance(text) <= width:
+            return text
+        return metrics.elidedText(text, Qt.TextElideMode.ElideRight, width)
 
     def _paint_image(
         self, painter: QPainter, rect: QRectF, image: DSImage, left: int
