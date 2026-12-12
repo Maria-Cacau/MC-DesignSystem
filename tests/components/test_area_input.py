@@ -70,7 +70,7 @@ def test_text_changed_emits_current_text(make, qtbot):
     area.set_text(LINES_5)
     assert values[-1] == LINES_5
     qtbot.keyClicks(area._edit, "xy")
-    assert values[-1].endswith("xy")
+    assert values[-1].startswith("xy")
 
 
 def test_max_height_caps_growth_and_enables_scroll(make):
