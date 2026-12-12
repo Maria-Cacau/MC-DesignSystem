@@ -4,11 +4,9 @@ from dataclasses import dataclass, replace
 from PyQt6.QtCore import QByteArray, QRectF, Qt
 from PyQt6.QtGui import QColor, QIcon, QImage, QPainter, QPixmap
 
-from mc_designsystem._assets import read_asset
 from mc_designsystem.tokens import DSIcon
 
 from ..icons._icon_paint import paint_icon
-from .assets import DSImageAsset
 
 _PIXMAP_SCALE = 2
 
@@ -52,10 +50,6 @@ class DSImage:
         offset_y: float = 0.0,
     ) -> "DSImage":
         return cls(icon_spec=_DSIconSpec(icon, size, color, offset_y))
-
-    @classmethod
-    def from_asset(cls, asset_file: DSImageAsset) -> "DSImage":
-        return cls.from_bytes(read_asset(asset_file.value))
 
     @classmethod
     def from_file(cls, path: str) -> "DSImage":

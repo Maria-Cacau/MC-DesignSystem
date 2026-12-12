@@ -6,7 +6,7 @@ from .containers import DSContainer, DSContainerStyle
 from .feedback import DSEmptyState, DSNotice
 from .headers import DSSectionHeader
 from .icons import DSIconLabel
-from .images import DSImage, DSImageable, DSImageAsset
+from .images import DSImage, DSImageable
 from .indicators import DSDot
 from .inputs import (
     DSAreaInput,

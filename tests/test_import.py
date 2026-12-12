@@ -16,7 +16,7 @@ def test_module_imports(name):
 
 
 def test_public_api():
-    from mc_designsystem.components import DSButton, DSImageAsset
+    from mc_designsystem.components import DSButton
     from mc_designsystem.tokens import COLORS, load_fonts
 
-    assert DSButton and DSImageAsset and COLORS and load_fonts
+    assert DSButton and COLORS and load_fonts
