@@ -114,10 +114,10 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
         return self._accent is not None or self._status is not None
 
     def _derived_palette(self) -> DSPalette:
-        if self._accent is not None:
-            return DSPalette.from_accent(self._accent)
         if self._status is not None:
             return self._status.palette
+        if self._accent is not None:
+            return DSPalette.from_accent(self._accent)
         return DSPalette()
 
     def _refresh_palette(self) -> None:

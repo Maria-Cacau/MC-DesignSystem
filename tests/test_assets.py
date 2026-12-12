@@ -1,8 +1,24 @@
-from PyQt6.QtGui import QFontDatabase
+"""Scenarios of _assets.py:
 
-from mc_designsystem.tokens import DSFontFamily, load_fonts
+- Reading a packaged asset returns its bytes
+- Reading a missing asset raises
+"""
+
+import pytest
+
+from mc_designsystem._assets import read_asset
+from mc_designsystem.tokens import DSFontFamily
 
 
-def test_load_fonts_registers_icon_font(qapp):
-    load_fonts()
-    assert DSFontFamily.ICON.value.name in QFontDatabase.families()
+class TestReadAsset:
+    def test_read_asset_returns_packaged_bytes(self):
+        # When
+        data = read_asset(DSFontFamily.ICON.value.file)
+        # Then
+        assert isinstance(data, bytes)
+        assert data
+
+    def test_read_asset_missing_file_raises(self):
+        # When / Then
+        with pytest.raises(FileNotFoundError):
+            read_asset("missing.bin")
