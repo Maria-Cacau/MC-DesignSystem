@@ -94,6 +94,7 @@ class DSDialog(DSPaletteable, QDialog):
         title: str,
         window_title: str | None = None,
         palette: DSPalette | None = None,
+        width: int = _DIALOG_WIDTH,
         model: DSDialogModel | None = None,
         content: QWidget | None = None,
         actions: list[DSDialogAction] | None = None,
@@ -104,6 +105,7 @@ class DSDialog(DSPaletteable, QDialog):
         if sum(action.default for action in actions) > 1:
             raise ValueError("Only one action can be the default.")
         self._title = title
+        self._width = width
         self._model = model
         self._content = content
         self._actions = tuple(actions)
@@ -114,7 +116,7 @@ class DSDialog(DSPaletteable, QDialog):
         self.setWindowTitle(window_title or title)
         self.setWindowFlag(Qt.WindowType.WindowContextHelpButtonHint, False)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.setFixedWidth(_DIALOG_WIDTH)
+        self.setFixedWidth(width)
 
         self._body = QVBoxLayout()
         self._body.setContentsMargins(_PADDING, _PADDING, _PADDING, _PADDING)
@@ -351,7 +353,7 @@ class DSDialog(DSPaletteable, QDialog):
         return handled
 
     def _fit_height(self) -> None:
-        body = self._body.totalHeightForWidth(_DIALOG_WIDTH)
+        body = self._body.totalHeightForWidth(self._width)
         if body < 0:
             body = self._body.sizeHint().height()
         height = body + self._band.sizeHint().height()

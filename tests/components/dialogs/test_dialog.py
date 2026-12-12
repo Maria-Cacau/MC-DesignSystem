@@ -43,6 +43,7 @@ Content and actions
 - Choosing an action returns it from exec
 - Dialog is modal with fixed width
 - Window title is the title
+- Width is applied
 
 Trigger
 - Trigger true closes the dialog with the action
@@ -465,6 +466,15 @@ class TestDSDialogContentAndActions:
         dialog = make_dialog("Conectar com planilha")
         # Then
         assert dialog.windowTitle() == "Conectar com planilha"
+
+
+class TestDSDialogWidth:
+    def test_width_is_applied(self, make_dialog):
+        # When
+        dialog = make_dialog(width=460)
+        # Then
+        assert dialog.width() == 460
+        assert dialog.minimumWidth() == dialog.maximumWidth() == 460
 
 
 class TestDSDialogActionPalette:
