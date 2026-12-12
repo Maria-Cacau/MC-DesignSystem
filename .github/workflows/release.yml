@@ -22,6 +22,7 @@ jobs:
     uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/module-release.yml@v2
     with:
       release-type: ${{ inputs.release-type }}
+      qt: true
 
   publish:
     needs: release
