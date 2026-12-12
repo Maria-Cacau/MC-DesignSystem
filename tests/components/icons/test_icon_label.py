@@ -4,7 +4,12 @@
 - Icon label is fixed to the icon size
 - Set icon swaps glyph
 - Set color updates stylesheet
+- Identifier names the root
+- Set identifier none clears the name
 """
+
+from PyQt6.QtGui import QColor
+from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.components import DSIconLabel
 from mc_designsystem.tokens import COLORS, DSIcon, DSIconSize, qss_color
@@ -44,3 +49,33 @@ class TestIconLabel:
         label.set_color(RED)
         # Then
         assert qss_color(RED) in label.styleSheet()
+
+
+class TestIconLabelIdentifier:
+    def test_identifier_names_the_root(self, add):
+        # Given
+        host = add(QWidget())
+        # When
+        widget = DSIconLabel(
+            DSIcon.CHECK,
+            DSIconSize.MD,
+            QColor("black"),
+            identifier="status",
+            parent=host,
+        )
+        # Then
+        assert widget.identifier == "status"
+        assert host.findChild(DSIconLabel, "status") is widget
+
+    def test_set_identifier_none_clears_the_name(self, add):
+        # Given
+        widget = add(
+            DSIconLabel(
+                DSIcon.CHECK, DSIconSize.MD, QColor("black"), identifier="status"
+            )
+        )
+        # When
+        widget.set_identifier(None)
+        # Then
+        assert widget.identifier is None
+        assert widget.objectName() == ""

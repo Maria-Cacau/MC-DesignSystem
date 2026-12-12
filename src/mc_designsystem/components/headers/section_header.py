@@ -3,17 +3,24 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_part_name,
+    ds_set_style_role,
+    ds_style_selector,
+)
 from mc_designsystem.tokens import LAYOUT, DSLabelStyle, DSPalette, qss_color
 
 from ..label import DSLabel
 from ..palette import DSPaletteable
 
-_OBJECT_NAME = "DSSectionHeader"
 _PADDING_BOTTOM = LAYOUT.space8
 _ACTIONS_GAP = LAYOUT.space8
 
 
-class DSSectionHeader(DSPaletteable, QWidget):
+class DSSectionHeader(DSPaletteable, DSIdentifiable, QWidget):
     """Cabeçalho de seção: título em overline à esquerda e ações à direita, com linha na base.
 
     `title` pode ser alterado depois de criado. As ações entram por `add_action`,
@@ -26,12 +33,19 @@ class DSSectionHeader(DSPaletteable, QWidget):
     ```
     """
 
+    _IDENTIFIER_PARTS = (DSIdentifierPart.TITLE,)
+
     def __init__(
-        self, title: str, palette: DSPalette | None = None, parent=None
+        self,
+        title: str,
+        palette: DSPalette | None = None,
+        parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
-        self.setObjectName(_OBJECT_NAME)
+        ds_set_style_role(self, DSStyleRole.SECTION_HEADER)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._apply_border()
 
@@ -48,6 +62,7 @@ class DSSectionHeader(DSPaletteable, QWidget):
         layout.setAlignment(
             self._actions, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
         )
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -62,15 +77,21 @@ class DSSectionHeader(DSPaletteable, QWidget):
         self._title = title
         self._title_label.setText(title)
 
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        self._title_label.set_identifier(
+            ds_part_name(identifier, DSIdentifierPart.TITLE)
+        )
+
     def _apply_palette(self) -> None:
         self._apply_border()
         self._title_label.set_palette(self.palette)
 
     def _apply_border(self) -> None:
-        # Seletor por objectName: um seletor de tipo cascateia a borda para os
+        # Seletor por papel de estilo: um seletor de tipo cascateia a borda para os
         # filhos (QLabel herda de QFrame).
         self.setStyleSheet(
-            f"#{_OBJECT_NAME} {{ border-bottom: 1px solid {qss_color(self.palette.border_subtle)}; }}"
+            f"{ds_style_selector(DSStyleRole.SECTION_HEADER)} {{ border-bottom: 1px solid {qss_color(self.palette.border_subtle)}; }}"
         )
 
     def add_action(self, widget: QWidget) -> None:

@@ -40,8 +40,10 @@ class DSTextInput(DSMaskable, DSInputBase):
         alignment: Qt.AlignmentFlag = Qt.AlignmentFlag.AlignLeft,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
-        super().__init__(label, required, palette, parent)
+        super().__init__(label, required, palette, parent, identifier=identifier)
         self._init_maskable()
         self._edit = self._editor
         self._edit.setFont(self._field_font(mono))

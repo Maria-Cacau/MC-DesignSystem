@@ -8,9 +8,11 @@
 - Setters reflect
 - Trailing none hides the label
 - Dot color follows status
+- Identifier names text and trailing
 """
 
 import pytest
+from PyQt6.QtWidgets import QLabel
 
 from mc_designsystem.components import DSStatusBar
 from mc_designsystem.motion import DSBlinkAnimation
@@ -109,3 +111,13 @@ class TestStatusBar:
         bar.set_status(DSStatusType.ERROR)
         # Then
         assert bar._dot.color == DSStatusType.ERROR.color
+
+
+class TestStatusBarIdentifier:
+    def test_identifier_names_text_and_trailing(self, add):
+        # When
+        bar = add(DSStatusBar("Online", trailing="v1", identifier="status"))
+        # Then
+        assert bar.objectName() == "status"
+        assert bar.findChild(QLabel, "status.text").text() == "Online"
+        assert bar.findChild(QLabel, "status.trailing").text() == "v1"

@@ -6,6 +6,15 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_apply_part_name,
+    ds_part_name,
+    ds_set_style_role,
+    ds_style_selector,
+)
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -25,10 +34,9 @@ _PADDING_V = LAYOUT.space8
 _PADDING_H = LAYOUT.space14
 _GAP = LAYOUT.space8
 _BORDER_ALPHA = 0.2
-_OBJECT_NAME = "DSNotice"
 
 
-class DSNotice(DSPaletteable, DSImageable, QFrame):
+class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
     """Aviso inline com texto e ícone opcional.
 
     `accent` e `status` (nessa precedência) escolhem a variante colorida; sem nenhum dos
@@ -45,6 +53,8 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
     ```
     """
 
+    _IDENTIFIER_PARTS = (DSIdentifierPart.ICON, DSIdentifierPart.TEXT)
+
     def __init__(
         self,
         text: str,
@@ -53,10 +63,12 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
         accent: QColor | None = None,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._init_imageable(image)
-        self.setObjectName(_OBJECT_NAME)
+        ds_set_style_role(self, DSStyleRole.NOTICE)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._status = status
         self._accent = accent
@@ -67,7 +79,7 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
         self._text_label = QLabel(text)
         self._text_label.setFont(TYPOGRAPHY.caption_medium.to_qfont())
         self._text_label.setWordWrap(True)
-        self._text_label.setObjectName("DSNoticeText")
+        ds_set_style_role(self._text_label, DSStyleRole.NOTICE_TEXT)
 
         self._layout = QHBoxLayout(self)
         self._layout.setContentsMargins(_PADDING_H, _PADDING_V, _PADDING_H, _PADDING_V)
@@ -76,6 +88,7 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
 
         self._apply_image()
         self._apply_palette()
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -115,9 +128,21 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        ds_apply_part_name(self._text_label, identifier, DSIdentifierPart.TEXT)
+        self._name_icon()
+
+    def _name_icon(self) -> None:
+        if self._icon_label is not None:
+            self._icon_label.set_identifier(
+                ds_part_name(self._identifier, DSIdentifierPart.ICON)
+            )
+
     def _apply_image(self) -> None:
         if self.image is None:
             if self._icon_label is not None:
+                self._icon_label.set_identifier(None)
                 self._icon_label.deleteLater()
                 self._icon_label = None
             return
@@ -126,6 +151,7 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
                 self.image, DSIconSize.MD, self._text_color()
             )
             self._layout.insertWidget(0, self._icon_label)
+            self._name_icon()
         else:
             self._icon_label.set_image(self.image)
 
@@ -157,12 +183,12 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
             border = self.palette.border_subtle
 
         self.setStyleSheet(
-            f"#{_OBJECT_NAME} {{"
+            f"{ds_style_selector(DSStyleRole.NOTICE)} {{"
             f"  background-color: {qss_color(background)};"
             f"  border: 1px solid {qss_color(border)};"
             f"  border-radius: {LAYOUT.radius8}px;"
             "}"
-            f"#DSNoticeText {{ color: {qss_color(text)}; background: transparent; border: none; }}"
+            f"{ds_style_selector(DSStyleRole.NOTICE_TEXT)} {{ color: {qss_color(text)}; background: transparent; border: none; }}"
         )
         if self._icon_label is not None:
             self._icon_label.set_color(text)

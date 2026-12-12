@@ -6,6 +6,14 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLabel, QVBoxLayout
 
+from mc_designsystem.helpers import (
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_apply_part_name,
+    ds_part_name,
+    ds_set_style_role,
+    ds_style_selector,
+)
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -42,6 +50,12 @@ class DSEmptyState(DSImageable, DSContainer):
     ```
     """
 
+    _IDENTIFIER_PARTS = (
+        DSIdentifierPart.ICON,
+        DSIdentifierPart.TITLE,
+        DSIdentifierPart.MESSAGE,
+    )
+
     def __init__(
         self,
         title: str,
@@ -50,6 +64,8 @@ class DSEmptyState(DSImageable, DSContainer):
         bordered: bool = False,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(
             _style_for(bordered),
@@ -66,10 +82,12 @@ class DSEmptyState(DSImageable, DSContainer):
         )
 
         self._title_label = self._build_label(
-            title, _TITLE_FONT.to_qfont(), "DSEmptyStateTitle"
+            title, _TITLE_FONT.to_qfont(), DSStyleRole.EMPTY_STATE_TITLE
         )
         self._message_label = self._build_label(
-            message or "", TYPOGRAPHY.caption.to_qfont(), "DSEmptyStateMessage"
+            message or "",
+            TYPOGRAPHY.caption.to_qfont(),
+            DSStyleRole.EMPTY_STATE_MESSAGE,
         )
         self._apply_label_colors()
         self._message_label.setVisible(message is not None)
@@ -84,6 +102,7 @@ class DSEmptyState(DSImageable, DSContainer):
         layout.addWidget(self._message_label)
 
         self._apply_image()
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -103,6 +122,12 @@ class DSEmptyState(DSImageable, DSContainer):
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        self._icon_label.set_identifier(ds_part_name(identifier, DSIdentifierPart.ICON))
+        ds_apply_part_name(self._title_label, identifier, DSIdentifierPart.TITLE)
+        ds_apply_part_name(self._message_label, identifier, DSIdentifierPart.MESSAGE)
+
     def _apply_image(self) -> None:
         image = self.image
         if image is not None:
@@ -116,17 +141,22 @@ class DSEmptyState(DSImageable, DSContainer):
         self._apply_label_colors()
 
     def _apply_label_colors(self) -> None:
-        for label, color in (
-            (self._title_label, self.palette.text_muted),
-            (self._message_label, self.palette.text_subtle),
+        for label, role, color in (
+            (self._title_label, DSStyleRole.EMPTY_STATE_TITLE, self.palette.text_muted),
+            (
+                self._message_label,
+                DSStyleRole.EMPTY_STATE_MESSAGE,
+                self.palette.text_subtle,
+            ),
         ):
-            name = label.objectName()
-            # Escopo por objectName: o seletor de tipo cascatearia para os filhos.
-            label.setStyleSheet(f"#{name} {{ color: {qss_color(color)}; }}")
+            # Escopo por papel de estilo: o seletor de tipo cascatearia para os filhos.
+            label.setStyleSheet(
+                f"{ds_style_selector(role)} {{ color: {qss_color(color)}; }}"
+            )
 
-    def _build_label(self, text: str, font: QFont, name: str) -> QLabel:
+    def _build_label(self, text: str, font: QFont, role: DSStyleRole) -> QLabel:
         label = QLabel(text)
-        label.setObjectName(name)
+        ds_set_style_role(label, role)
         label.setFont(font)
         label.setWordWrap(True)
         label.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)

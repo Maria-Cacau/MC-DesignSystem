@@ -1,6 +1,7 @@
 """Tabela do design system."""
 
 import math
+from collections.abc import Hashable
 from dataclasses import replace
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QRect, QSize, Qt, pyqtSignal
@@ -19,6 +20,15 @@ from PyQt6.QtWidgets import (
 from mc_designsystem.components.scroll.scroll_bar import (
     ds_scrollbar_setup,
     ds_scrollbar_style,
+)
+from mc_designsystem.helpers import (
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_apply_part_name,
+    ds_part_name,
+    ds_set_style_role,
+    ds_style_selector,
+    ds_unique_segments,
 )
 from mc_designsystem.tokens import (
     LAYOUT,
@@ -40,9 +50,6 @@ def _check_mode(mode: DSSizeMode) -> None:
     if mode is DSSizeMode.FILL:
         raise ValueError("DSTable does not support DSSizeMode.FILL; use FIT or FIXED")
 
-
-_VIEW_NAME = "DSTableView"
-_HEADER_NAME = "DSTableHeader"
 
 _CELL_PADDING_V = LAYOUT.space8 + 1  # 9px do moodboard, fora da escala de 4pt
 _CELL_PADDING_H = LAYOUT.space12 + 1  # 13px do moodboard, fora da escala de 4pt
@@ -102,7 +109,7 @@ def _as_badge(value) -> DSTableBadge | None:
 
 def _view_qss(palette: DSPalette) -> str:
     return (
-        f"#{_VIEW_NAME} {{ background-color: {qss_color(palette.surface)}; border: none; }}"
+        f"{ds_style_selector(DSStyleRole.TABLE_VIEW)} {{ background-color: {qss_color(palette.surface)}; border: none; }}"
         + ds_scrollbar_style(palette)
     )
 
@@ -268,13 +275,13 @@ class _DSHeader(QHeaderView):
         self.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
         self.setFixedHeight(_header_height())
         # A área à direita da última seção (quando um max_width deixa sobra) não passa por paintSection.
-        self.setObjectName(_HEADER_NAME)
+        ds_set_style_role(self, DSStyleRole.TABLE_HEADER)
         self.apply_palette(palette)
 
     def apply_palette(self, palette: DSPalette) -> None:
         self.palette = palette
         self.setStyleSheet(
-            f"#{_HEADER_NAME} {{ background-color: {qss_color(palette.surface_subtle)}; border: none; }}"
+            f"{ds_style_selector(DSStyleRole.TABLE_HEADER)} {{ background-color: {qss_color(palette.surface_subtle)}; border: none; }}"
         )
         self.viewport().update()
 
@@ -430,11 +437,11 @@ class _DSBand(QWidget):
 class _DSSlot(QFrame):
     """Moldura de um widget livre (faixa acima ou abaixo da tabela) com o separador voltado para a tabela."""
 
-    def __init__(self, name: str, border_side: str, palette: DSPalette) -> None:
+    def __init__(self, role: DSStyleRole, border_side: str, palette: DSPalette) -> None:
         super().__init__()
-        self._name = name
+        self._role = role
         self._border_side = border_side
-        self.setObjectName(name)
+        ds_set_style_role(self, role)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.apply_palette(palette)
         self._layout = QHBoxLayout(self)
@@ -444,7 +451,7 @@ class _DSSlot(QFrame):
 
     def apply_palette(self, palette: DSPalette) -> None:
         self.setStyleSheet(
-            f"#{self._name} {{ border: none; {self._border_side}: 1px solid {qss_color(palette.border_subtle)}; }}"
+            f"{ds_style_selector(self._role)} {{ border: none; {self._border_side}: 1px solid {qss_color(palette.border_subtle)}; }}"
         )
 
     @property
@@ -493,16 +500,32 @@ class DSTable(DSContainer):
     ```
     """
 
+    _IDENTIFIER_PARTS = (
+        DSIdentifierPart.TABLE,
+        DSIdentifierPart.HEADER,
+        DSIdentifierPart.HEADER_ROW,
+        DSIdentifierPart.FOOTER_ROW,
+        DSIdentifierPart.CUSTOM_HEADER,
+        DSIdentifierPart.CUSTOM_FOOTER,
+        DSIdentifierPart.CELL,
+    )
+
     def __init__(
         self,
         columns: list[DSTableColumn],
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(
             DSContainerStyle.PLAIN, shadow=True, palette=palette, parent=parent
         )
+        explicit = [column.key for column in columns if column.key is not None]
+        if len(set(explicit)) != len(explicit):
+            raise ValueError(f"Duplicate column keys: {explicit!r}")
         self._columns = [replace(column) for column in columns]
+        self._badge_cells: dict[tuple[int, int], DSBadge] = {}
         self._show_header = True
         self._height_mode = DSSizeMode.FIT
         self._fixed_height = _DEFAULT_FIXED_HEIGHT
@@ -512,14 +535,18 @@ class DSTable(DSContainer):
         self._delegate = _DSRowDelegate(self._columns, self.palette)
         self._view = self._build_view()
 
-        self._header_slot = _DSSlot("DSTableHeaderSlot", "border-bottom", self.palette)
+        self._header_slot = _DSSlot(
+            DSStyleRole.TABLE_HEADER_SLOT, "border-bottom", self.palette
+        )
         self._header_band = _DSBand(
             self._columns, self.palette, 0, _HEADER_BORDER, DSPaletteRole.BORDER_SUBTLE
         )
         self._footer_band = _DSBand(
             self._columns, self.palette, _FOOTER_BORDER, 0, DSPaletteRole.BORDER
         )
-        self._footer_slot = _DSSlot("DSTableFooterSlot", "border-top", self.palette)
+        self._footer_slot = _DSSlot(
+            DSStyleRole.TABLE_FOOTER_SLOT, "border-top", self.palette
+        )
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -536,10 +563,11 @@ class DSTable(DSContainer):
         self._view.resized.connect(self._apply_widths)
         self._view.horizontalHeader().sectionResized.connect(self._sync_bands)
         self._apply_height()
+        self._init_identifier(identifier)
 
     def _build_view(self) -> _DSTableView:
         view = _DSTableView()
-        view.setObjectName(_VIEW_NAME)
+        ds_set_style_role(view, DSStyleRole.TABLE_VIEW)
         view.setStyleSheet(_view_qss(self.palette))
         ds_scrollbar_setup(view)
         view.setModel(self._model)
@@ -566,6 +594,7 @@ class DSTable(DSContainer):
         """Substitui as linhas. Cada linha traz um valor por coluna."""
         self._model.set_rows(rows)
         self._delegate.hover_row = -1
+        self._badge_cells = {}
         for r, row in enumerate(self._model.rows):
             for c, column in enumerate(self._columns):
                 badge = (
@@ -574,11 +603,46 @@ class DSTable(DSContainer):
                     else None
                 )
                 if badge is not None:
-                    self._view.setIndexWidget(
-                        self._model.index(r, c), self._badge_cell(badge, c, column)
-                    )
+                    cell = self._badge_cell(badge, c, column)
+                    self._badge_cells[(r, c)] = cell.findChild(DSBadge)
+                    self._view.setIndexWidget(self._model.index(r, c), cell)
+        self._name_badge_cells(self._identifier)
         self._refresh_content_widths()
         self._apply_height()
+
+    def cell_index(self, row: int, column: Hashable) -> QModelIndex:
+        """Índice da célula na `row` (posição, a partir de 0) e na coluna de `column` (`key` ou posição).
+
+        Coluna desconhecida ou linha fora da tabela levanta `ValueError`.
+        """
+        if not 0 <= row < self._model.rowCount():
+            raise ValueError(f"Unknown row: {row!r}")
+        return self._model.index(row, self._column_position(column))
+
+    def cell_rect(self, row: int, column: Hashable) -> QRect:
+        """Retângulo da célula nas coordenadas do viewport da view, para clicar nela em testes.
+
+        A view é `findChild(QTableView)`; o clique vai em `view.viewport()`. Coluna desconhecida ou
+        linha fora da tabela levanta `ValueError`.
+        """
+        return self._view.visualRect(self.cell_index(row, column))
+
+    def header_rect(self, column: Hashable) -> QRect:
+        """Retângulo do cabeçalho da coluna de `column` (`key` ou posição), nas coordenadas do viewport do cabeçalho.
+
+        O cabeçalho é `view.horizontalHeader()`; o clique vai em `header.viewport()`. Com o cabeçalho
+        oculto devolve um retângulo vazio; coluna desconhecida levanta `ValueError`.
+        """
+        position = self._column_position(column)
+        if not self._show_header:
+            return QRect()
+        header = self._view.horizontalHeader()
+        return QRect(
+            header.sectionViewportPosition(position),
+            0,
+            header.sectionSize(position),
+            header.height(),
+        )
 
     def set_row_highlight(self, index: int, status: DSStatusType | None) -> None:
         """Destaca (ou, com None, limpa) o fundo de uma linha."""
@@ -680,6 +744,44 @@ class DSTable(DSContainer):
         if self.footer_row is not None:
             lines.append("\t".join(_cell_text(value) for value in self.footer_row))
         return "\n".join(lines)
+
+    # ── Identificador ────────────────────────────────────────────────────────
+
+    def _column_key(self, position: int) -> Hashable:
+        key = self._columns[position].key
+        return position if key is None else key
+
+    def _column_position(self, column: Hashable) -> int:
+        for position in range(len(self._columns)):
+            if self._column_key(position) == column:
+                return position
+        raise ValueError(f"Unknown column: {column!r}")
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        if identifier is not None:
+            ds_unique_segments([self._column_key(i) for i in range(len(self._columns))])
+        for part, widget in (
+            (DSIdentifierPart.TABLE, self._view),
+            (DSIdentifierPart.HEADER, self._view.horizontalHeader()),
+            (DSIdentifierPart.HEADER_ROW, self._header_band),
+            (DSIdentifierPart.FOOTER_ROW, self._footer_band),
+            (DSIdentifierPart.CUSTOM_HEADER, self._header_slot),
+            (DSIdentifierPart.CUSTOM_FOOTER, self._footer_slot),
+        ):
+            ds_apply_part_name(widget, identifier, part)
+        self._name_badge_cells(identifier)
+
+    def _name_badge_cells(self, identifier: str | None) -> None:
+        for (row, position), badge in self._badge_cells.items():
+            badge.set_identifier(
+                ds_part_name(
+                    identifier,
+                    DSIdentifierPart.CELL,
+                    row,
+                    self._column_key(position),
+                )
+            )
 
     # ── Interno ──────────────────────────────────────────────────────────────
 

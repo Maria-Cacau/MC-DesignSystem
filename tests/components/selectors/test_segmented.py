@@ -40,29 +40,54 @@ TestSegmentedMultiple:
 - Set option enabled toggles clickability
 
 TestSegmentedKeyboard:
-- Focus starts at first selected
-- Focus starts at first enabled when empty
-- Focus skips disabled first option
-- Multiple arrows move focus without selecting
-- Multiple space return and enter toggle focused
-- Multiple without allow empty space keeps last selected
-- Focus skips trailing disabled option
-- Single arrow selects next enabled
-- Single arrow from empty selects first
+- Options are native checkable buttons
+- Single mode buttons are exclusive and multiple mode ones are not
+- Single arrows select the next enabled and stop at the edge
+- Single arrow from an unselected focused option only moves focus
+- Single mode is one tab stop
 - Single space on selected deselects
+- Multiple arrows move focus without selecting
+- Multiple space return and enter toggle the focused option
+- Multiple without allow empty space keeps last selected
+- Focused option shows the hover look only in multiple mode
 
 TestSegmentedLayout:
 - Option rects are integer snapped and contiguous
+- Buttons match the reference option rects at every width
 - Size hint and height
+
+TestSegmentedIdentifier:
+- Identifier names a button per option
+- Button text is the option text
+- Button geometry is the option rect and follows resize
+- Option rect locates the option to click
+- Disabled option has a disabled button
+- Option index is the position and unknown key raises
+- No names without identifier
+- Set identifier none clears the names
+- Set identifier renames the buttons
+- Colliding keys raise
+- Set options with colliding keys leaves the selector unchanged
+- Set options renames the buttons
+- Set options keeps no button of the previous options
 """
 
 import pytest
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QPoint, Qt
+from PyQt6.QtGui import QCursor
+from PyQt6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
+    QHBoxLayout,
+    QLineEdit,
+    QWidget,
+)
 
 from mc_designsystem.components import DSOption, DSSegmented
 from tests.mocks import SignalRecorderMock
 from tests.support.animation import is_running
 from tests.support.options import A, B, C, D
+from tests.support.segmented import reference_option_rects
 
 K = Qt.Key
 
@@ -84,23 +109,29 @@ def make(qtbot):
     return build
 
 
+def buttons(segmented):
+    return segmented.findChildren(QAbstractButton)
+
+
+def button_of(segmented, key):
+    return buttons(segmented)[segmented.option_index(key)]
+
+
 @pytest.fixture
 def click(qtbot):
     def press(segmented, key):
-        index = [option.key for option in segmented.options].index(key)
-        qtbot.mouseClick(
-            segmented,
-            Qt.MouseButton.LeftButton,
-            pos=segmented._option_rect(index).center().toPoint(),
-        )
+        qtbot.mouseClick(button_of(segmented, key), Qt.MouseButton.LeftButton)
 
     return press
 
 
-def focus(segmented, qtbot):
+def focus(segmented, qtbot, key="a"):
+    target = button_of(segmented, key)
     segmented.activateWindow()
-    segmented.setFocus()
-    qtbot.waitUntil(segmented.hasFocus)
+    qtbot.waitUntil(segmented.isActiveWindow)
+    target.setFocus()
+    qtbot.waitUntil(target.hasFocus)
+    return target
 
 
 class TestSegmentedSelection:
@@ -253,7 +284,7 @@ class TestSegmentedIndicator:
         # When
         segmented.set_selected([])
         # Then
-        assert not segmented._has_indicator()
+        assert segmented._indicator_rect.isNull()
 
     def test_indicator_does_not_slide_from_empty(self, make):
         # Given
@@ -320,7 +351,7 @@ class TestSegmentedMultiple:
         # Then
         assert segmented.multiple
         assert segmented.selected_options == ()
-        assert not segmented._has_indicator()
+        assert segmented._indicator_rect.isNull()
 
     def test_multiple_toggles_in_option_order(self, make, click):
         # Given
@@ -410,7 +441,7 @@ class TestSegmentedMultiple:
         click(segmented, "c")
         # Then
         assert keys(segmented) == ("a", "c")
-        assert not segmented._has_indicator()
+        assert segmented._indicator_rect.isNull()
 
     def test_set_allow_empty_false_blocks_emptying(self, make, click):
         # Given
@@ -438,121 +469,172 @@ class TestSegmentedMultiple:
 
 
 class TestSegmentedKeyboard:
-    def test_focus_starts_at_first_selected(self, make, qtbot):
-        # Given
-        segmented, _ = make(multiple=True, selected=["b"])
+    def test_options_are_native_checkable_buttons(self, make):
         # When
-        focus(segmented, qtbot)
+        segmented, _ = make()
         # Then
-        assert segmented._focus_index == 1
+        assert len(buttons(segmented)) == 4
+        assert all(button.isCheckable() for button in buttons(segmented))
+        assert [button.text() for button in buttons(segmented)] == list("ABCD")
 
-    def test_focus_starts_at_first_enabled_when_empty(self, make, qtbot):
+    def test_single_mode_buttons_are_exclusive_and_multiple_ones_are_not(self, make):
         # Given
-        segmented, _ = make(multiple=True)
+        single, _ = make()
+        multiple, _ = make(multiple=True)
+        # When / Then
+        assert all(button.autoExclusive() for button in buttons(single))
+        assert not any(button.autoExclusive() for button in buttons(multiple))
         # When
-        focus(segmented, qtbot)
+        multiple.set_multiple(False)
+        single.set_multiple(True)
         # Then
-        assert segmented._focus_index == 0
+        assert all(button.autoExclusive() for button in buttons(multiple))
+        assert not any(button.autoExclusive() for button in buttons(single))
 
-    def test_focus_skips_disabled_first_option(self, make, qtbot):
+    def test_checked_state_follows_the_selection(self, make, click):
         # Given
-        segmented, _ = make(multiple=True)
-        segmented.set_option_enabled("a", False)
+        segmented, _ = make(selected="a")
         # When
-        focus(segmented, qtbot)
+        click(segmented, "c")
         # Then
-        assert segmented._focus_index == 1
+        assert [button.isChecked() for button in buttons(segmented)] == [
+            False,
+            False,
+            True,
+            False,
+        ]
+        # When
+        click(segmented, "c")
+        # Then
+        assert not any(button.isChecked() for button in buttons(segmented))
 
-    def test_multiple_arrows_move_focus_without_selecting(self, make, qtbot):
-        # Given
-        segmented, emitted = make(multiple=True, selected=["b"])
-        # When
-        focus(segmented, qtbot)
-        qtbot.keyClick(segmented, K.Key_Right)
-        # Then
-        assert segmented._focus_index == 2
-        assert keys(segmented) == ("b",)
-        assert emitted == []
-        # When
-        qtbot.keyClick(segmented, K.Key_Right)
-        # Then
-        assert segmented._focus_index == 2
-
-    def test_multiple_space_return_and_enter_toggle_focused(self, make, qtbot):
-        # Given
-        segmented, emitted = make(multiple=True, selected=["b"])
-        # When
-        focus(segmented, qtbot)
-        qtbot.keyClick(segmented, K.Key_Right)
-        qtbot.keyClick(segmented, K.Key_Space)
-        # Then
-        assert keys(segmented) == ("b", "c")
-        assert emitted == [(B, C)]
-        # When
-        qtbot.keyClick(segmented, K.Key_Return)
-        # Then
-        assert keys(segmented) == ("b",)
-        # When
-        for _ in range(3):
-            qtbot.keyClick(segmented, K.Key_Left)
-        # Then
-        assert segmented._focus_index == 0
-        # When
-        qtbot.keyClick(segmented, K.Key_Enter)
-        # Then
-        assert keys(segmented) == ("a", "b")
-
-    def test_multiple_without_allow_empty_space_keeps_last_selected(self, make, qtbot):
-        # Given
-        segmented, emitted = make(multiple=True, allow_empty=False)
-        # When
-        focus(segmented, qtbot)
-        qtbot.keyClick(segmented, K.Key_Space)
-        # Then
-        assert keys(segmented) == ("a",)
-        assert emitted == []
-        # When
-        qtbot.keyClick(segmented, K.Key_Right)
-        qtbot.keyClick(segmented, K.Key_Space)
-        # Then
-        assert keys(segmented) == ("a", "b")
-
-    def test_focus_skips_trailing_disabled_option(self, make, qtbot):
-        # Given
-        segmented, _ = make(multiple=True)
-        focus(segmented, qtbot)
-        # When
-        for _ in range(3):
-            qtbot.keyClick(segmented, K.Key_Right)
-        # Then
-        assert segmented._focus_index == 2
-
-    def test_single_arrow_selects_next_enabled(self, make, qtbot):
+    def test_single_arrows_select_the_next_enabled_and_stop_at_the_edge(
+        self, make, qtbot
+    ):
         # Given
         segmented, emitted = make(selected="a")
+        target = focus(segmented, qtbot)
         # When
-        qtbot.keyClick(segmented, K.Key_Right)
+        qtbot.keyClick(target, K.Key_Right)
         # Then
         assert keys(segmented) == ("b",)
         assert emitted == [(B,)]
+        assert button_of(segmented, "b").hasFocus()
+        # When
+        qtbot.keyClick(button_of(segmented, "b"), K.Key_Right)
+        qtbot.keyClick(button_of(segmented, "c"), K.Key_Right)
+        # Then
+        assert keys(segmented) == ("c",)
+        assert button_of(segmented, "c").hasFocus()
+        # When
+        qtbot.keyClick(button_of(segmented, "c"), K.Key_Left)
+        # Then
+        assert keys(segmented) == ("b",)
 
-    def test_single_arrow_from_empty_selects_first(self, make, qtbot):
+    def test_single_arrow_from_an_unselected_focused_option_only_moves_focus(
+        self, make, qtbot
+    ):
         # Given
         segmented, _ = make()
+        target = focus(segmented, qtbot)
         # When
-        qtbot.keyClick(segmented, K.Key_Right)
+        qtbot.keyClick(target, K.Key_Right)
         # Then
-        assert keys(segmented) == ("a",)
+        assert button_of(segmented, "b").hasFocus()
+        assert keys(segmented) == ()
+        # When
+        qtbot.keyClick(button_of(segmented, "b"), K.Key_Space)
+        # Then
+        assert keys(segmented) == ("b",)
+
+    def test_single_mode_is_one_tab_stop(self, qtbot):
+        # Given
+        host = QWidget()
+        layout = QHBoxLayout(host)
+        before, after = QLineEdit(), QLineEdit()
+        segmented = DSSegmented([A, B, C], selected="c")
+        for widget in (before, segmented, after):
+            layout.addWidget(widget)
+        qtbot.addWidget(host)
+        host.show()
+        host.activateWindow()
+        qtbot.waitUntil(host.isActiveWindow)
+        before.setFocus()
+        qtbot.waitUntil(before.hasFocus)
+        # When
+        qtbot.keyClick(before, K.Key_Tab)
+        # Then
+        assert sum(button.hasFocus() for button in buttons(segmented)) == 1
+        # When
+        qtbot.keyClick(QApplication.focusWidget(), K.Key_Tab)
+        # Then
+        assert after.hasFocus()
 
     def test_single_space_on_selected_deselects(self, make, qtbot):
         # Given
         segmented, emitted = make(selected="a")
-        focus(segmented, qtbot)
+        target = focus(segmented, qtbot)
         # When
-        qtbot.keyClick(segmented, K.Key_Space)
+        qtbot.keyClick(target, K.Key_Space)
         # Then
         assert keys(segmented) == ()
         assert emitted[-1] == ()
+
+    def test_multiple_arrows_move_focus_without_selecting(self, make, qtbot):
+        # Given
+        segmented, emitted = make(multiple=True, selected=["b"])
+        target = focus(segmented, qtbot, "b")
+        # When
+        qtbot.keyClick(target, K.Key_Right)
+        # Then
+        assert button_of(segmented, "c").hasFocus()
+        assert keys(segmented) == ("b",)
+        assert emitted == []
+
+    def test_multiple_space_return_and_enter_toggle_the_focused_option(
+        self, make, qtbot
+    ):
+        # Given
+        segmented, emitted = make(multiple=True, selected=["b"])
+        target = focus(segmented, qtbot, "c")
+        # When
+        qtbot.keyClick(target, K.Key_Space)
+        # Then
+        assert keys(segmented) == ("b", "c")
+        assert emitted == [(B, C)]
+        # When
+        qtbot.keyClick(target, K.Key_Return)
+        # Then
+        assert keys(segmented) == ("b",)
+        # When
+        qtbot.keyClick(target, K.Key_Enter)
+        # Then
+        assert keys(segmented) == ("b", "c")
+
+    def test_multiple_without_allow_empty_space_keeps_last_selected(self, make, qtbot):
+        # Given
+        segmented, emitted = make(multiple=True, allow_empty=False)
+        target = focus(segmented, qtbot)
+        # When
+        qtbot.keyClick(target, K.Key_Space)
+        # Then
+        assert keys(segmented) == ("a",)
+        assert emitted == []
+        assert button_of(segmented, "a").isChecked()
+
+    def test_focused_option_shows_the_hover_look_only_in_multiple_mode(
+        self, make, qtbot
+    ):
+        # Given
+        multiple, _ = make(multiple=True)
+        single, _ = make()
+        QCursor.setPos(QPoint(10_000, 10_000))
+        # When
+        focus(multiple, qtbot)
+        focus(single, qtbot)
+        # Then
+        assert button_of(multiple, "a")._focus_hover
+        assert not button_of(single, "a")._focus_hover
 
 
 class TestSegmentedLayout:
@@ -567,9 +649,172 @@ class TestSegmentedLayout:
         )
         assert all(rects[i + 1].left() - rects[i].right() == 1 for i in range(3))
 
+    def test_buttons_match_reference_option_rects_at_every_width(self, qtbot):
+        # Given
+        for count in range(2, 6):
+            options = [DSOption(str(i), str(i)) for i in range(count)]
+            segmented = DSSegmented(options)
+            qtbot.addWidget(segmented)
+            segmented.show()
+            for width in range(60, 801, 7):
+                # When
+                segmented.resize(width, segmented.height())
+                segmented.layout().activate()
+                # Then
+                expected = reference_option_rects(
+                    segmented.width(), segmented.height(), count
+                )
+                actual = [button.geometry() for button in buttons(segmented)]
+                assert actual == expected, (count, width)
+
     def test_size_hint_and_height(self, make):
         # When
         segmented, _ = make()
         # Then
         assert segmented.minimumSizeHint().width() > 0
         assert segmented.height() == 30
+
+
+def names(selector):
+    return {
+        child.objectName(): child.text()
+        for child in selector.findChildren(QAbstractButton)
+        if child.objectName()
+    }
+
+
+class TestSegmentedIdentifier:
+    def test_identifier_names_a_button_per_option(self, add):
+        # When
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        # Then
+        assert selector.objectName() == "filters"
+        assert names(selector) == {
+            "filters.option.a": "A",
+            "filters.option.b": "B",
+            "filters.option.c": "C",
+        }
+
+    def test_button_text_is_the_option_text(self, add):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        # When
+        button = selector.findChild(QAbstractButton, "filters.option.b")
+        # Then
+        assert button.text() == "B"
+        assert button.accessibleIdentifier() == "filters.option.b"
+
+    def test_button_geometry_is_the_option_rect_and_follows_resize(self, add):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        selector.resize(360, selector.height())
+        selector.show()
+        # When
+        button = selector.findChild(QAbstractButton, "filters.option.c")
+        # Then
+        assert button.geometry() == selector.option_rect("c")
+        # When
+        selector.resize(480, selector.height())
+        # Then
+        assert button.geometry() == selector.option_rect("c")
+
+    def test_option_rect_locates_the_option_to_click(self, add, qtbot):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        selector.resize(360, selector.height())
+        selector.show()
+        # When
+        qtbot.mouseClick(
+            selector.childAt(selector.option_rect("c").center()),
+            Qt.MouseButton.LeftButton,
+        )
+        # Then
+        assert selector.selected_options == (C,)
+
+    def test_disabled_option_has_a_disabled_button(self, add):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        # When
+        selector.set_option_enabled("b", False)
+        # Then
+        assert not selector.findChild(QAbstractButton, "filters.option.b").isEnabled()
+        assert selector.findChild(QAbstractButton, "filters.option.a").isEnabled()
+
+    def test_option_index_is_the_position_and_unknown_key_raises(self, add):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        # When / Then
+        assert [selector.option_index(k) for k in "abc"] == [0, 1, 2]
+        with pytest.raises(ValueError):
+            selector.option_index("zz")
+        with pytest.raises(ValueError):
+            selector.option_rect("zz")
+
+    def test_no_names_without_identifier(self, add):
+        # When
+        selector = add(DSSegmented([A, B, C]))
+        # Then
+        assert names(selector) == {}
+
+    def test_set_identifier_none_clears_the_names(self, add):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        # When
+        selector.set_identifier(None)
+        # Then
+        assert names(selector) == {}
+
+    def test_set_identifier_renames_the_buttons(self, add):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        # When
+        selector.set_identifier("period")
+        # Then
+        assert set(names(selector)) == {
+            "period.option.a",
+            "period.option.b",
+            "period.option.c",
+        }
+
+    def test_colliding_keys_raise(self, add):
+        # When / Then
+        with pytest.raises(ValueError):
+            add(
+                DSSegmented(
+                    [DSOption("A b", "x"), DSOption("a_b", "y")], identifier="f"
+                )
+            )
+
+    def test_set_options_with_colliding_keys_leaves_the_selector_unchanged(self, add):
+        # Given
+        selector = add(DSSegmented([A, B], identifier="filters"))
+        # When / Then
+        with pytest.raises(ValueError):
+            selector.set_options([DSOption("A b", "x"), DSOption("a_b", "y")])
+        assert selector.options == (A, B)
+        assert set(names(selector)) == {"filters.option.a", "filters.option.b"}
+
+    def test_set_options_renames_the_buttons(self, add):
+        # Given
+        selector = add(DSSegmented([A, B], identifier="filters"))
+        # When
+        selector.set_options([B, C, D])
+        # Then
+        assert set(names(selector)) == {
+            "filters.option.b",
+            "filters.option.c",
+            "filters.option.d",
+        }
+
+    def test_set_options_keeps_no_button_of_the_previous_options(self, add, qtbot):
+        # Given
+        selector = add(DSSegmented([A, B], identifier="filters"))
+        # When
+        selector.set_options([B, C, D])
+        # Then
+        assert len(buttons(selector)) == 3
+        assert [b.text() for b in buttons(selector) if b.objectName()] == [
+            "B",
+            "C",
+            "D",
+        ]

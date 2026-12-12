@@ -1,9 +1,10 @@
 """Abas do design system."""
 
 from collections.abc import Hashable, Sequence
+from dataclasses import replace
 from typing import override
 
-from PyQt6.QtCore import QRectF, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, QRectF, QSignalBlocker, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import (
     QFocusEvent,
     QFontMetricsF,
@@ -11,9 +12,16 @@ from PyQt6.QtGui import (
     QMouseEvent,
     QPainter,
     QPaintEvent,
+    QPen,
 )
+from PyQt6.QtWidgets import QProxyStyle, QSizePolicy, QStyle, QTabBar
 
 from mc_designsystem.components.types import DSOption
+from mc_designsystem.helpers import (
+    DSIdentifierPart,
+    ds_part_name,
+    ds_unique_segments,
+)
 from mc_designsystem.tokens import LAYOUT, TYPOGRAPHY, DSPalette
 
 from ..palette import DSPaletteable
@@ -28,6 +36,7 @@ _TRACK_RADIUS = LAYOUT.radius8
 _TAB_RADIUS = LAYOUT.radius6
 _SHADOW_OFFSET = 1
 _RING_WIDTH = 2
+_INSET = _PADDING + _BORDER
 _KEYBOARD_FOCUS = (
     Qt.FocusReason.TabFocusReason,
     Qt.FocusReason.BacktabFocusReason,
@@ -35,17 +44,33 @@ _KEYBOARD_FOCUS = (
 )
 
 
-class DSTabs(DSPaletteable, DSSelectorBase):
+class _DSTabBarStyle(QProxyStyle):
+    @override
+    def pixelMetric(self, metric, option=None, widget=None) -> int:
+        if metric == QStyle.PixelMetric.PM_TabBarTabOverlap:
+            return 0
+        return super().pixelMetric(metric, option, widget)
+
+
+class DSTabs(DSPaletteable, DSSelectorBase, QTabBar):
     """Abas de seleção única, com um indicador que desliza até a aba escolhida.
 
-    `current` é a chave inicial; sem ela vale a primeira aba habilitada. O anel de foco só aparece
-    quando o foco veio do teclado. `current_changed` emite a chave da aba escolhida.
+    É um `QTabBar`: cada aba é nativa, com seleção por clique, setas, foco e acessibilidade do Qt,
+    e o design system só redesenha. `current` é a chave inicial; sem ela vale a primeira aba
+    habilitada. O anel de foco só aparece quando o foco veio do teclado. `current_changed` emite a
+    chave da aba escolhida.
+
+    As abas não são widgets, então com `identifier` o nome `<id>.option.<chave>` fica em
+    `tabData(posição)`, e o texto da aba é o `accessibleTabName` que o leitor de tela fala.
+    `option_index` e `option_rect` acham a posição e o retângulo da opção.
 
     ```python
     tabs = DSTabs([DSOption("orders", "Pedidos"), DSOption("clients", "Clientes")])
     tabs.current_changed.connect(show_page)
     ```
     """
+
+    _IDENTIFIER_PARTS = ()
 
     current_changed = pyqtSignal(object)
 
@@ -57,15 +82,49 @@ class DSTabs(DSPaletteable, DSSelectorBase):
         animation_ms: int = _DEFAULT_ANIMATION_MS,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         self._setup_palette(palette)
         self._font = TYPOGRAPHY.caption_medium.to_qfont()
         self._font_active = TYPOGRAPHY.caption_strong.to_qfont()
         self._keyboard_focus = False
-        super().__init__(options, current, animated, animation_ms, parent)
+        self._hover_index = -1
+        self._options = list(options)
+        super().__init__(parent)
+        self._init_selector(options, animated, animation_ms)
+        self._tab_style = _DSTabBarStyle()
+        self.setStyle(self._tab_style)
+        self.setExpanding(False)
+        self.setDrawBase(False)
+        self.setUsesScrollButtons(False)
+        self.setElideMode(Qt.TextElideMode.ElideNone)
+        self.setMouseTracking(True)
+        self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setFixedHeight(_TAB_HEIGHT + 2 * _INSET)
+        for index, option in enumerate(self._options):
+            self.addTab(option.text)
+            self.setAccessibleTabName(index, option.text)
+            self.setTabEnabled(index, option.enabled)
+        initial = self._initial_index(current)
+        self.setCurrentIndex(initial)
+        self._move_indicator(initial)
+        self._indicator_rect = self._target_indicator_rect()
+        self.currentChanged.connect(self._on_current_changed)
+        self._init_identifier(identifier)
 
     def _apply_palette(self) -> None:
         self.update()
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        if identifier is not None:
+            ds_unique_segments([option.key for option in self._options])
+        for index, option in enumerate(self._options):
+            self.setTabData(
+                index, ds_part_name(identifier, DSIdentifierPart.OPTION, option.key)
+            )
 
     @property
     def current_key(self) -> Hashable | None:
@@ -79,68 +138,120 @@ class DSTabs(DSPaletteable, DSSelectorBase):
         index = self._index_of(key)
         if index == self._current_index or not self._options[index].enabled:
             return
-        self._select(index)
+        self.setCurrentIndex(index)
 
-    # ── Hooks ────────────────────────────────────────────────────────────────
+    def set_option_enabled(self, key: Hashable, enabled: bool) -> None:
+        """Habilita ou desabilita uma aba, sem mudar a atual; chave desconhecida levanta `ValueError`."""
+        index = self._index_of(key)
+        self._options[index] = replace(self._options[index], enabled=enabled)
+        if not enabled and index == self._hover_index:
+            self._hover_index = -1
+        with QSignalBlocker(self):
+            self.setTabEnabled(index, enabled)
+            self.setCurrentIndex(self._current_index)
+        self.update()
 
-    def _control_height(self) -> int:
-        return _TAB_HEIGHT + 2 * (_PADDING + _BORDER)
+    # ── Geometria ────────────────────────────────────────────────────────────
 
-    def _minimum_width(self) -> int:
+    @override
+    def sizeHint(self) -> QSize:
         metrics = QFontMetricsF(self._font_active)
         widest = max(metrics.horizontalAdvance(option.text) for option in self._options)
-        tab = widest + 2 * _PADDING_H
         count = len(self._options)
-        inset = 2 * (_PADDING + _BORDER)
-        return int(count * tab + (count - 1) * _GAP + inset + 0.999)
+        width = count * (widest + 2 * _PADDING_H) + (count - 1) * _GAP + 2 * _INSET
+        return QSize(int(width + 0.999), self.height())
 
-    def _content_rect(self) -> QRectF:
-        inset = _PADDING + _BORDER
-        return QRectF(self.rect()).adjusted(inset, inset, -inset, -inset)
+    @override
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
 
-    def _gap(self) -> float:
-        return _GAP
+    @override
+    def tabSizeHint(self, index: int) -> QSize:
+        edges = self._tab_edges()
+        return QSize(edges[index + 1] - edges[index], self.height())
 
-    def _activate(self, index: int) -> None:
-        if index != self._current_index and self._options[index].enabled:
-            self._select(index)
+    @override
+    def _option_rect(self, index: int) -> QRectF:
+        count = len(self._options)
+        content = QRectF(self.rect()).adjusted(_INSET, _INSET, -_INSET, -_INSET)
+        width = (content.width() - _GAP * (count - 1)) / count
+        return QRectF(
+            content.left() + index * (width + _GAP),
+            content.top(),
+            width,
+            content.height(),
+        )
 
-    def _paint_track(self, painter: QPainter, rect: QRectF) -> None:
+    def _tab_edges(self) -> list[int]:
+        count = len(self._options)
+        step = (self.width() - 2 * _INSET - _GAP * (count - 1)) / count + _GAP
+        middles = [round(_INSET + i * step - _GAP / 2) for i in range(1, count)]
+        return [0, *middles, self.width()]
+
+    @override
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._animation.stop()
+        self._indicator_rect = self._target_indicator_rect()
+        self.update()
+
+    # ── Desenho ──────────────────────────────────────────────────────────────
+
+    @override
+    def paintEvent(self, event: QPaintEvent) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
         half = _BORDER / 2
         painter.setPen(self.palette.border_subtle)
         painter.setBrush(self.palette.surface_subtle)
         painter.drawRoundedRect(
-            rect.adjusted(half, half, -half, -half), _TRACK_RADIUS, _TRACK_RADIUS
+            QRectF(self.rect()).adjusted(half, half, -half, -half),
+            _TRACK_RADIUS,
+            _TRACK_RADIUS,
         )
+        if self._current_index != -1:
+            self._paint_indicator(painter)
+        for index, option in enumerate(self._options):
+            selected = index == self._current_index
+            if not option.enabled:
+                color = self.palette.text_disabled
+            elif selected or index == self._hover_index:
+                color = self.palette.text
+            else:
+                color = self.palette.text_muted
+            painter.setFont(self._font_active if selected else self._font)
+            painter.setPen(color)
+            painter.drawText(
+                self._option_rect(index), Qt.AlignmentFlag.AlignCenter, option.text
+            )
+        painter.end()
+        if self.shows_focus_ring and self._current_index != -1:
+            self._paint_focus_ring()
 
-    def _paint_indicator(self, painter: QPainter, rect: QRectF) -> None:
+    def _paint_indicator(self, painter: QPainter) -> None:
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(self.palette.shadow)
         painter.drawRoundedRect(
-            rect.translated(0, _SHADOW_OFFSET), _TAB_RADIUS, _TAB_RADIUS
+            self._indicator_rect.translated(0, _SHADOW_OFFSET),
+            _TAB_RADIUS,
+            _TAB_RADIUS,
         )
         painter.setBrush(self.palette.surface)
-        painter.drawRoundedRect(rect, _TAB_RADIUS, _TAB_RADIUS)
+        painter.drawRoundedRect(self._indicator_rect, _TAB_RADIUS, _TAB_RADIUS)
 
-    def _paint_option(
-        self,
-        painter: QPainter,
-        rect: QRectF,
-        option: DSOption,
-        selected: bool,
-        hovered: bool,
-    ) -> None:
-        if not option.enabled:
-            color = self.palette.text_disabled
-        elif selected or hovered:
-            color = self.palette.text
-        else:
-            color = self.palette.text_muted
-        painter.setFont(self._font_active if selected else self._font)
-        painter.setPen(color)
-        painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, option.text)
+    def _paint_focus_ring(self) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        half = _RING_WIDTH / 2
+        rect = self._option_rect(self._current_index).adjusted(-half, -half, half, half)
+        pen = QPen(self.palette.border_focus)
+        pen.setWidthF(_RING_WIDTH)
+        painter.setPen(pen)
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(rect, _TAB_RADIUS + half, _TAB_RADIUS + half)
 
-    # ── Foco por teclado ─────────────────────────────────────────────────────
+    # ── Mouse e foco ─────────────────────────────────────────────────────────
 
     @property
     def shows_focus_ring(self) -> bool:
@@ -148,20 +259,38 @@ class DSTabs(DSPaletteable, DSSelectorBase):
         return self.hasFocus() and self._keyboard_focus
 
     @override
-    def paintEvent(self, event: QPaintEvent) -> None:
-        super().paintEvent(event)
-        if self.shows_focus_ring and self._focus_index != -1:
-            self._paint_focus_ring()
+    def mouseMoveEvent(self, event: QMouseEvent) -> None:
+        index = self.tabAt(event.position().toPoint())
+        if index != -1 and not self._options[index].enabled:
+            index = -1
+        self.setCursor(
+            Qt.CursorShape.PointingHandCursor
+            if index != -1
+            else Qt.CursorShape.ArrowCursor
+        )
+        if index != self._hover_index:
+            self._hover_index = index
+            self.update()
+        super().mouseMoveEvent(event)
+
+    @override
+    def leaveEvent(self, event: QEvent) -> None:
+        self._hover_index = -1
+        self.unsetCursor()
+        self.update()
+        super().leaveEvent(event)
 
     @override
     def focusInEvent(self, event: QFocusEvent) -> None:
         self._keyboard_focus = event.reason() in _KEYBOARD_FOCUS
         super().focusInEvent(event)
+        self.update()
 
     @override
     def focusOutEvent(self, event: QFocusEvent) -> None:
         self._keyboard_focus = False
         super().focusOutEvent(event)
+        self.update()
 
     @override
     def keyPressEvent(self, event: QKeyEvent) -> None:
@@ -176,20 +305,13 @@ class DSTabs(DSPaletteable, DSSelectorBase):
         self.update()
         super().mousePressEvent(event)
 
-    def _paint_focus_ring(self) -> None:
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        half = _RING_WIDTH / 2
-        rect = self._option_rect(self._focus_index).adjusted(-half, -half, half, half)
-        pen = painter.pen()
-        pen.setColor(self.palette.border_focus)
-        pen.setWidthF(_RING_WIDTH)
-        painter.setPen(pen)
-        painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawRoundedRect(rect, _TAB_RADIUS + half, _TAB_RADIUS + half)
-
     # ── Interno ──────────────────────────────────────────────────────────────
 
-    def _select(self, index: int) -> None:
+    def _initial_index(self, current: Hashable | None) -> int:
+        if current is not None:
+            return self._index_of(current)
+        return next((i for i, option in enumerate(self._options) if option.enabled), 0)
+
+    def _on_current_changed(self, index: int) -> None:
         self._move_indicator(index)
         self.current_changed.emit(self.current_key)

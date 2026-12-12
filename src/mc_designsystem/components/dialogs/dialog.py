@@ -13,6 +13,15 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_part_name,
+    ds_set_style_role,
+    ds_style_selector,
+    ds_unique_segments,
+)
 from mc_designsystem.tokens import (
     LAYOUT,
     DSIcon,
@@ -49,11 +58,9 @@ _BUTTON_MIN_WIDTH = 88
 _BUTTON_HEIGHT = 32
 _DEFAULT_ACTION = "OK"
 _CANCEL_TEXT = "Cancelar"
-_OBJECT_NAME = "DSDialog"
-_BAND_NAME = "DSDialogBand"
 
 
-class DSDialog(DSPaletteable, QDialog):
+class DSDialog(DSPaletteable, DSIdentifiable, QDialog):
     """Diálogo modal com cabeçalho, conteúdo livre e faixa de botões, montado uma vez no construtor.
 
     O corpo mostra, na ordem: cabeçalho (`model`: ícone de status, título e mensagem), conteúdo livre
@@ -90,6 +97,13 @@ class DSDialog(DSPaletteable, QDialog):
     Os atalhos `message` e `confirm` montam os avisos e perguntas comuns.
     """
 
+    _IDENTIFIER_PARTS = (
+        DSIdentifierPart.TITLE,
+        DSIdentifierPart.MESSAGE,
+        DSIdentifierPart.DETAIL,
+        DSIdentifierPart.ACTION,
+    )
+
     def __init__(
         self,
         parent=None,
@@ -101,6 +115,7 @@ class DSDialog(DSPaletteable, QDialog):
         model: DSDialogModel | None = None,
         content: QWidget | None = None,
         actions: list[DSDialogAction] | None = None,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
@@ -113,8 +128,9 @@ class DSDialog(DSPaletteable, QDialog):
         self._content = content
         self._actions = tuple(actions)
         self._chosen: DSDialogAction | None = None
+        self._header_labels: dict[DSIdentifierPart, DSLabel] = {}
 
-        self.setObjectName(_OBJECT_NAME)
+        ds_set_style_role(self, DSStyleRole.DIALOG)
         self.setModal(True)
         self.setWindowTitle(window_title or title)
         self.setWindowFlag(Qt.WindowType.WindowContextHelpButtonHint, False)
@@ -140,6 +156,7 @@ class DSDialog(DSPaletteable, QDialog):
 
         self._apply_style()
         self._fit_height()
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -262,24 +279,15 @@ class DSDialog(DSPaletteable, QDialog):
         texts = QVBoxLayout()
         texts.setContentsMargins(0, 0, 0, 0)
         texts.setSpacing(_TEXT_GAP)
-        texts.addWidget(
-            DSLabel(
-                model.title,
-                DSLabelStyle.body_strong,
-                number_of_lines=0,
-                palette=self.palette,
-            )
-        )
-        for paragraph in (model.message, model.detail):
-            if paragraph:
-                texts.addWidget(
-                    DSLabel(
-                        paragraph,
-                        DSLabelStyle.body,
-                        number_of_lines=0,
-                        palette=self.palette,
-                    )
-                )
+        for part, text, style in (
+            (DSIdentifierPart.TITLE, model.title, DSLabelStyle.body_strong),
+            (DSIdentifierPart.MESSAGE, model.message, DSLabelStyle.body),
+            (DSIdentifierPart.DETAIL, model.detail, DSLabelStyle.body),
+        ):
+            if part is DSIdentifierPart.TITLE or text:
+                label = DSLabel(text, style, number_of_lines=0, palette=self.palette)
+                self._header_labels[part] = label
+                texts.addWidget(label)
         row.addLayout(texts, 1)
         return header
 
@@ -296,7 +304,7 @@ class DSDialog(DSPaletteable, QDialog):
 
     def _build_band(self) -> QFrame:
         band = QFrame()
-        band.setObjectName(_BAND_NAME)
+        ds_set_style_role(band, DSStyleRole.DIALOG_BAND)
         band.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         layout = QHBoxLayout(band)
         layout.setContentsMargins(
@@ -346,6 +354,23 @@ class DSDialog(DSPaletteable, QDialog):
                     border=base.fill if action.default else base.border,
                 )
 
+    # ── Identificador ────────────────────────────────────────────────────────
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        for part, label in self._header_labels.items():
+            label.set_identifier(ds_part_name(identifier, part))
+        keys = [
+            action.role if action.key is None else action.key
+            for action in self._actions
+        ]
+        if identifier is not None:
+            ds_unique_segments(keys)
+        for button, key in zip(self._buttons, keys):
+            button.set_identifier(
+                ds_part_name(identifier, DSIdentifierPart.ACTION, key)
+            )
+
     # ── Estilo e geometria ───────────────────────────────────────────────────
 
     def _apply_palette(self) -> None:
@@ -353,8 +378,8 @@ class DSDialog(DSPaletteable, QDialog):
 
     def _apply_style(self) -> None:
         self.setStyleSheet(
-            f"#{_OBJECT_NAME} {{ background-color: {qss_color(self.palette.surface)}; }}"
-            f"#{_BAND_NAME} {{"
+            f"{ds_style_selector(DSStyleRole.DIALOG)} {{ background-color: {qss_color(self.palette.surface)}; }}"
+            f"{ds_style_selector(DSStyleRole.DIALOG_BAND)} {{"
             f"  background-color: {qss_color(self.palette.surface_subtle)};"
             "  border: none;"
             f"  border-top: 1px solid {qss_color(self.palette.border)};"
