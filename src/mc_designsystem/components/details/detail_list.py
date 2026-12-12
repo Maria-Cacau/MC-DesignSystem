@@ -48,7 +48,7 @@ class DSDetailList(DSPaletteable, DSIdentifiable, QWidget):
     ```python
     details = DSDetailList(
         [
-            DSDetailRow("Telefone", "11 98359-6878", DSStatusType.SUCCESS, DSLabelStyle.mono),
+            DSDetailRow("Telefone", "11 90000-0000", DSStatusType.SUCCESS, DSLabelStyle.mono),
             DSDetailRow("CEP", "não informado", DSStatusType.ERROR, DSLabelStyle.body_muted),
         ],
         title="Dados enviados à Meta",
