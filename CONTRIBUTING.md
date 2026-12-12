@@ -26,6 +26,8 @@ PRs só de documentação ou de CI ficam isentos dos testes, mas não das regras
 
 Detalhes em [ADR 0010](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/ADR-0010-Fluxo-de-branches).
 
+Quando os testes novos tomam boa parte do diff, a entrega vira dois PRs em pilha (demanda e testes), no [padrão da organização](https://github.com/Maria-Cacau/.github/blob/main/.github/CONTRIBUTING.md#pull-requests-em-pilha).
+
 ## Pull request
 
 **Título:** `[KTK-n][MAJOR|MINOR|PATCH|NONE] Tipo - Área: texto` — ou a label `no-version` quando o PR não gera versão. O check `pre-merge` valida o título.
