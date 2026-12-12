@@ -6,6 +6,7 @@ from tests.stories.buttons import button
 from tests.stories.cards import stat_card
 from tests.stories.charts import bar_chart
 from tests.stories.containers import container
+from tests.stories.details import detail_list
 from tests.stories.dialogs import dialog
 from tests.stories.feedback import empty_state, notice
 from tests.stories.headers import section_header
@@ -34,6 +35,7 @@ MODULES = (
     stat_card,
     bar_chart,
     container,
+    detail_list,
     dialog,
     empty_state,
     notice,
