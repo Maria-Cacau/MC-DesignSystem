@@ -1,4 +1,7 @@
+"""Animação de piscar por variação de opacidade."""
+
 from collections.abc import Callable
+from typing import override
 
 from PyQt6.QtCore import QEasingCurve, QEvent, QObject, QVariantAnimation
 from PyQt6.QtWidgets import QWidget
@@ -9,6 +12,18 @@ _MID_KEY = 0.5
 
 
 class DSBlinkAnimation(QVariantAnimation):
+    """Animação em loop que varia a opacidade de 1.0 até `min_alpha` e volta, para indicar atividade.
+
+    A cada passo chama `on_alpha` com a opacidade atual; quem usa aplica o valor ao desenhar o
+    `target`. O ciclo dura `cycle_ms` e só roda enquanto o `target` está visível e a animação
+    habilitada; ao parar, `on_alpha` recebe 1.0. Levanta `ValueError` se `min_alpha` sair de 0.0 a 1.0.
+
+    ```python
+    blink = DSBlinkAnimation(self, self._set_alpha, cycle_ms=800)
+    blink.set_enabled(True)
+    ```
+    """
+
     def __init__(
         self,
         target: QWidget,
@@ -36,17 +51,21 @@ class DSBlinkAnimation(QVariantAnimation):
 
     @property
     def enabled(self) -> bool:
+        """Se a animação está habilitada."""
         return self._enabled
 
     @property
     def cycle_ms(self) -> int:
+        """Duração de um ciclo, em milissegundos."""
         return self.duration()
 
     @property
     def min_alpha(self) -> float:
+        """Menor opacidade do ciclo, de 0.0 a 1.0."""
         return self._min_alpha
 
     def set_enabled(self, enabled: bool) -> None:
+        """Liga ou desliga a animação; desligada, devolve a opacidade a 1.0."""
         self._enabled = enabled
         if enabled and self._target.isVisible():
             self._start()
@@ -54,14 +73,17 @@ class DSBlinkAnimation(QVariantAnimation):
             self._reset()
 
     def set_cycle_ms(self, cycle_ms: int) -> None:
+        """Define a duração de um ciclo, em milissegundos."""
         self.setDuration(cycle_ms)
 
     def set_min_alpha(self, min_alpha: float) -> None:
+        """Define a menor opacidade do ciclo; levanta `ValueError` fora de 0.0 a 1.0."""
         self._min_alpha = self._validate_alpha(min_alpha)
         self.setKeyValueAt(_MID_KEY, self._min_alpha)
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
+    @override
     def eventFilter(self, watched: QObject, event: QEvent) -> bool:
         if watched is self._target:
             if event.type() == QEvent.Type.Show and self._enabled:

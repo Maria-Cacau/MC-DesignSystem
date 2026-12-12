@@ -1,3 +1,5 @@
+"""Campos de entrada do design system: texto, área, data, seleção, caixas e grupo."""
+
 from .area_input import DSAreaInput
 from .base import DSInputBase
 from .checkbox import DSCheckbox

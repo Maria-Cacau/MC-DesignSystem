@@ -1,3 +1,7 @@
+"""Aviso inline com texto e ícone."""
+
+from typing import override
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
@@ -31,6 +35,14 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
     dois o aviso é neutro. Sem `palette`, as cores da variante vêm de `DSPalette.from_accent`
     ou `status.palette`. A imagem não tem padrão por status: quem consome escolhe.
     Tudo pode ser alterado depois de criado.
+
+    ```python
+    notice = DSNotice(
+        "Não foi possível salvar.",
+        image=DSImage.from_icon(DSIcon.WARNING),
+        status=DSStatusType.ERROR,
+    )
+    ```
     """
 
     def __init__(
@@ -69,27 +81,34 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
 
     @property
     def text(self) -> str:
+        """Texto do aviso."""
         return self._text_label.text()
 
     @property
     def status(self) -> DSStatusType | None:
+        """Status que define a variante colorida, quando houver."""
         return self._status
 
     @property
     def accent(self) -> QColor | None:
+        """Cor de acento que define a variante colorida, quando houver."""
         return self._accent
 
     def set_text(self, text: str) -> None:
+        """Atualiza o texto."""
         self._text_label.setText(text)
 
     def set_status(self, status: DSStatusType | None) -> None:
+        """Define o status e recalcula a paleta, se ela não foi informada; `None` remove o status."""
         self._status = status
         self._refresh_palette()
 
     def set_accent(self, accent: QColor | None) -> None:
+        """Define o acento e recalcula a paleta, se ela não foi informada; `None` remove o acento."""
         self._accent = accent
         self._refresh_palette()
 
+    @override
     def set_palette(self, palette: DSPalette | None) -> None:
         self._custom_palette = palette is not None
         super().set_palette(palette or self._derived_palette())

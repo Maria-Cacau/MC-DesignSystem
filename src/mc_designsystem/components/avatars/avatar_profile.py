@@ -1,3 +1,5 @@
+"""Avatar com título e subtítulo ao lado."""
+
 from PyQt6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
 from mc_designsystem.tokens import LAYOUT, DSLabelStyle, DSPalette
@@ -60,27 +62,33 @@ class DSAvatarProfile(DSPaletteable, DSImageable, QWidget):
 
     @property
     def title(self) -> str:
+        """Título exibido ao lado do avatar."""
         return self._title
 
     @property
     def subtitle(self) -> str | None:
+        """Subtítulo exibido sob o título; `None` quando oculto."""
         return self._subtitle
 
     @property
     def avatar(self) -> DSAvatar:
+        """Avatar interno, para ajustes que o perfil não repassa."""
         return self._avatar
 
     def set_title(self, title: str) -> None:
+        """Atualiza o título e o nome de que o avatar deriva as iniciais."""
         self._title = title
         self._title_label.setText(title)
         self._avatar.set_name(title)
 
     def set_subtitle(self, subtitle: str | None) -> None:
+        """Atualiza o subtítulo; `None` oculta a linha."""
         self._subtitle = subtitle
         self._subtitle_label.setText(subtitle or "")
         self._subtitle_label.setVisible(subtitle is not None)
 
     def set_initials(self, initials: str | None) -> None:
+        """Define as iniciais do avatar."""
         self._avatar.set_initials(initials)
 
     # ── Interno ──────────────────────────────────────────────────────────────

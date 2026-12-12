@@ -1,3 +1,5 @@
+"""Ícones do design system: catálogo de glifos, tamanhos e estilo."""
+
 from dataclasses import dataclass
 from enum import IntEnum, StrEnum
 
@@ -5,10 +7,10 @@ from PyQt6.QtGui import QColor
 
 
 class DSIcon(StrEnum):
-    """
-    Catálogo de glifos da fonte mc-icons (assets/fonts/mc-icons.ttf). Os valores são codepoints
-    da área privada (U+E000 em diante), nunca renumerados. Arquivo gerado: não editar à mão,
-    adicionar ícones pelo manifesto e script de build da fonte.
+    """Catálogo de glifos da fonte `mc-icons`, desenhados como texto.
+
+    Os valores são codepoints da área privada (U+E000 em diante), nunca renumerados. Arquivo
+    gerado: não editar à mão, adicionar ícones pelo manifesto e script de build da fonte.
     """
 
     PRODUCTS = "\ue000"
@@ -40,12 +42,19 @@ class DSIcon(StrEnum):
 
 
 class DSIconSize(IntEnum):
-    SM = 13  # botões
-    MD = 15  # nav items, notice, status
-    LG = 36  # empty state
+    """Tamanho do ícone em pixels, por contexto de uso.
+
+    `SM` é o dos botões; `MD`, o de itens de navegação, notice e status; `LG`, o do estado vazio.
+    """
+
+    SM = 13
+    MD = 15
+    LG = 36
 
 
 @dataclass(frozen=True)
 class DSIconStyle:
+    """Tamanho e cor de um ícone; sem `color`, o ícone herda a cor do texto ao redor."""
+
     size: int
-    color: QColor | None = None  # None = herda cor do contexto (texto adjacente)
+    color: QColor | None = None

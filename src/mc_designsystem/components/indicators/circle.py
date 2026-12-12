@@ -1,3 +1,7 @@
+"""Círculo preenchido, usado como ponto de status."""
+
+from typing import override
+
 from PyQt6.QtCore import QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import QHBoxLayout, QSizePolicy, QWidget
@@ -12,7 +16,12 @@ class DSCircle(DSPaletteable, QWidget):
     """Círculo preenchido, com um widget opcional centralizado. Sem `color`, usa `palette.fill`.
 
     Sem `content` ocupa só a largura do diâmetro e centraliza na vertical (ponto de status);
-    com `content` vira um quadrado fixo do tamanho do diâmetro.
+    com `content` vira um quadrado fixo do tamanho do diâmetro. O atributo `blink` pisca o círculo.
+
+    ```python
+    dot = DSCircle(6, QColor("#2F7D4F"))
+    dot.blink.set_enabled(True)
+    ```
     """
 
     def __init__(
@@ -40,14 +49,17 @@ class DSCircle(DSPaletteable, QWidget):
 
     @property
     def color(self) -> QColor:
+        """Cor em uso: a explícita ou, na falta dela, `palette.fill`."""
         return self._explicit_color or self.palette.fill
 
     @property
     def diameter(self) -> int:
+        """Diâmetro, em pixels."""
         return self._diameter
 
     @property
     def content(self) -> QWidget | None:
+        """Widget centralizado dentro do círculo, quando houver."""
         return self._content
 
     def set_color(self, color: QColor | None) -> None:
@@ -56,14 +68,17 @@ class DSCircle(DSPaletteable, QWidget):
         self.update()
 
     def set_diameter(self, diameter: int) -> None:
+        """Altera o diâmetro e reajusta o tamanho do widget."""
         self._diameter = diameter
         self._apply_size()
         self.updateGeometry()
         self.update()
 
+    @override
     def sizeHint(self) -> QSize:
         return QSize(self._diameter, self._diameter)
 
+    @override
     def paintEvent(self, event) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)

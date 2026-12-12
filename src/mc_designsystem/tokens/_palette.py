@@ -1,3 +1,5 @@
+"""Paleta de cores por papel, consumida pelos componentes."""
+
 from dataclasses import dataclass, field
 from enum import StrEnum
 
@@ -21,7 +23,10 @@ def _token(color, alpha: float | None = None):
 
 
 class DSPaletteRole(StrEnum):
-    """Papéis da `DSPalette`; o valor é o nome do campo correspondente."""
+    """Papel de cor da `DSPalette`, para escolher uma cor por valor.
+
+    O valor é o nome do campo correspondente; `palette.color(role)` devolve a cor.
+    """
 
     SURFACE = "surface"
     SURFACE_SUBTLE = "surface_subtle"
@@ -46,10 +51,16 @@ class DSPaletteRole(StrEnum):
 
 @dataclass(frozen=True)
 class DSPalette:
-    """Paleta única consumida por todos os componentes, em papéis e não em peças.
+    """Conjunto de cores por papel (superfície, texto, borda, acento) que todo componente consome.
 
-    `DSPalette()` é a paleta do app; trocar um papel recolore todo componente que o usa.
-    `on_accent` é o texto/ícone sobre `accent`. `focus_ring` e `shadow` são derivados dos papéis `accent` e `text`.
+    Os componentes pedem papéis, não cores: `DSPalette()` é a paleta do app, e trocar um papel
+    recolore todo componente que o usa. Os campos `on_*` são o texto ou ícone sobre o papel de mesmo
+    nome. É imutável — derive variações com `dataclasses.replace` ou com `from_accent`.
+
+    ```python
+    palette = DSPalette.from_accent(QColor("#7A3E2B"))
+    button = DSButton("Salvar", palette=palette)
+    ```
     """
 
     surface: QColor = _token(COLORS.bg_surface)
@@ -73,15 +84,17 @@ class DSPalette:
     border_focus: QColor = _token(COLORS.border_focus)
 
     def color(self, role: DSPaletteRole) -> QColor:
-        """Cor do papel informado."""
+        """Cor do papel `role`."""
         return getattr(self, role.value)
 
     @property
     def focus_ring(self) -> QColor:
+        """Anel de foco, derivado de `accent` com transparência."""
         return with_alpha(self.accent, _FOCUS_RING_ALPHA)
 
     @property
     def shadow(self) -> QColor:
+        """Sombra, derivada de `text` com transparência."""
         return with_alpha(self.text, _SHADOW_ALPHA)
 
     @classmethod
@@ -103,7 +116,7 @@ class DSPalette:
 
     @classmethod
     def dark_brand(cls) -> "DSPalette":
-        """Superfície escura da sidebar: texto claro sobre o brand."""
+        """Paleta escura, com texto claro sobre a cor da marca — a da sidebar."""
         return cls(
             surface=QColor(COLORS.bg_brand),
             fill=QColor(COLORS.fg_inverse),

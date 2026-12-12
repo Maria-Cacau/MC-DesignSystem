@@ -1,3 +1,5 @@
+"""Leitura dos arquivos empacotados em `assets/`."""
+
 from importlib.resources import files
 
 

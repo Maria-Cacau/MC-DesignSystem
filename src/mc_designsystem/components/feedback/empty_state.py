@@ -1,3 +1,7 @@
+"""Estado vazio centralizado."""
+
+from typing import override
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLabel, QVBoxLayout
@@ -30,7 +34,12 @@ class DSEmptyState(DSImageable, DSContainer):
     """Estado vazio centralizado: ícone, título e mensagem opcionais.
 
     Por padrão não tem borda nem fundo, como nas telas reais; `bordered=True`
-    desenha a casca (fundo e borda) do container, sem sombra.
+    desenha a casca (fundo e borda) do container, sem sombra. Sem `image`, mostra o ícone padrão de
+    monitor.
+
+    ```python
+    empty = DSEmptyState("Nenhum pedido", "Os pedidos aparecem aqui.")
+    ```
     """
 
     def __init__(
@@ -79,6 +88,7 @@ class DSEmptyState(DSImageable, DSContainer):
     # ── API pública ──────────────────────────────────────────────────────────
 
     def set_title(self, title: str) -> None:
+        """Atualiza o título."""
         self._title_label.setText(title)
 
     def set_message(self, message: str | None) -> None:
@@ -86,6 +96,7 @@ class DSEmptyState(DSImageable, DSContainer):
         self._message_label.setText(message or "")
         self._message_label.setVisible(message is not None)
 
+    @override
     def set_bordered(self, bordered: bool) -> None:
         self._style = _style_for(bordered)
         super().set_bordered(bordered)

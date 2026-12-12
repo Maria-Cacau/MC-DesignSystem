@@ -1,4 +1,7 @@
+"""Diálogo modal do design system."""
+
 from dataclasses import replace
+from typing import override
 
 from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtWidgets import (
@@ -51,7 +54,7 @@ _BAND_NAME = "DSDialogBand"
 
 
 class DSDialog(DSPaletteable, QDialog):
-    """Diálogo modal com a barra de título do sistema, montado uma única vez no construtor.
+    """Diálogo modal com cabeçalho, conteúdo livre e faixa de botões, montado uma vez no construtor.
 
     O corpo mostra, na ordem: cabeçalho (`model`: ícone de status, título e mensagem), conteúdo livre
     (`content`, qualquer QWidget, exibido como está) e a faixa de botões (`actions`). A altura acompanha
@@ -142,18 +145,22 @@ class DSDialog(DSPaletteable, QDialog):
 
     @property
     def title(self) -> str:
+        """Título do diálogo; vira o da janela quando não há `window_title`."""
         return self._title
 
     @property
     def model(self) -> DSDialogModel | None:
+        """Cabeçalho exibido, ou `None` quando não há."""
         return self._model
 
     @property
     def content(self) -> QWidget | None:
+        """Widget livre entre o cabeçalho e os botões."""
         return self._content
 
     @property
     def actions(self) -> tuple[DSDialogAction, ...]:
+        """Ações da faixa de botões, na ordem de exibição."""
         return self._actions
 
     @property
@@ -163,9 +170,12 @@ class DSDialog(DSPaletteable, QDialog):
 
     @property
     def chosen(self) -> DSDialogAction | None:
+        """Ação que fechou o diálogo; `None` se foi cancelado ou ainda está aberto."""
         return self._chosen
 
+    @override
     def exec(self) -> DSDialogAction | None:
+        """Abre o diálogo e devolve a ação escolhida, ou `None` se foi cancelado."""
         self._chosen = None
         super().exec()
         return self._chosen
@@ -179,7 +189,7 @@ class DSDialog(DSPaletteable, QDialog):
         action_text: str = _DEFAULT_ACTION,
         window_title: str | None = None,
     ) -> None:
-        """Aviso com um único botão primário, que é o padrão."""
+        """Mostra um aviso com um único botão, e espera ele ser fechado."""
         dialog = cls._for_model(
             parent,
             model,
@@ -199,7 +209,11 @@ class DSDialog(DSPaletteable, QDialog):
         destructive: bool = False,
         window_title: str | None = None,
     ) -> bool:
-        """Pergunta com a ação e `Cancelar`; o padrão (Enter) é `Cancelar`. `True` só se a ação foi escolhida."""
+        """Pergunta se a ação deve seguir; `True` só quando ela é escolhida.
+
+        O diálogo mostra a ação e `Cancelar`, e o Enter aciona `Cancelar` — confirmar exige escolha
+        explícita. `destructive` pinta a ação com a cor de erro.
+        """
         role = (
             DSDialogActionRole.DESTRUCTIVE
             if destructive
@@ -214,6 +228,7 @@ class DSDialog(DSPaletteable, QDialog):
 
     # ── Fechamento ───────────────────────────────────────────────────────────
 
+    @override
     def reject(self) -> None:
         cancel = next((a for a in self._actions if a.role.cancels), None)
         if cancel is None:
@@ -346,6 +361,7 @@ class DSDialog(DSPaletteable, QDialog):
             "}"
         )
 
+    @override
     def event(self, event: QEvent) -> bool:
         handled = super().event(event)
         if event.type() == QEvent.Type.LayoutRequest:

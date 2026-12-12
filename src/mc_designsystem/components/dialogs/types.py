@@ -1,3 +1,5 @@
+"""Tipos que descrevem as ações e o conteúdo do `DSDialog`."""
+
 from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
@@ -10,7 +12,10 @@ if TYPE_CHECKING:
 
 
 class DSDialogActionRole(Enum):
-    """Papel de uma ação na faixa de botões do diálogo."""
+    """Papel de uma ação do diálogo: define o visual do botão e se ele cancela.
+
+    `PRIMARY` é preenchido; `SECONDARY` e `CANCEL` são contornados; `DESTRUCTIVE` é contornado na cor de erro.
+    """
 
     PRIMARY = "primary"
     SECONDARY = "secondary"
@@ -19,13 +24,18 @@ class DSDialogActionRole(Enum):
 
     @property
     def cancels(self) -> bool:
-        """A ação que o Esc e o fechar da janela acionam."""
+        """Se a ação cancela — é a que o Esc e o fechar da janela acionam."""
         return self is DSDialogActionRole.CANCEL
 
 
 @dataclass(frozen=True)
 class DSDialogAction:
-    """Um botão da faixa inferior. `default` é o botão acionado pelo Enter; `palette`, quando dado, substitui a paleta do papel no botão. `on_trigger` roda ao acionar a ação, com o diálogo: `True` fecha o diálogo com a ação, `False` o mantém aberto; sem ele, a ação sempre fecha."""
+    """Botão da faixa inferior do diálogo e o que acontece ao acioná-lo.
+
+    `default` marca o botão acionado pelo Enter (no máximo um por diálogo); `palette` substitui a
+    paleta do papel. `on_trigger` recebe o diálogo e devolve `False` para mantê-lo aberto — é onde
+    mora a validação do conteúdo; sem ele, a ação sempre fecha.
+    """
 
     text: str
     role: DSDialogActionRole = DSDialogActionRole.PRIMARY
@@ -36,7 +46,11 @@ class DSDialogAction:
 
 @dataclass(frozen=True)
 class DSDialogModel:
-    """Conteúdo textual de um aviso ou confirmação. `status=None` omite o ícone; `icon` troca o glifo padrão do status (a cor segue o status); `detail` é um segundo parágrafo opcional."""
+    """Cabeçalho de um aviso ou confirmação: ícone de status, título e mensagem.
+
+    `status=None` omite o ícone; `icon` troca o glifo padrão do status, que continua definindo a cor;
+    `detail` é um segundo parágrafo opcional.
+    """
 
     title: str
     message: str

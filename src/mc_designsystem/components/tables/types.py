@@ -1,3 +1,5 @@
+"""Tipos que descrevem colunas, linhas e células do `DSTable`."""
+
 from dataclasses import dataclass
 from enum import Enum
 
@@ -8,6 +10,12 @@ from mc_designsystem.tokens import DSLabelStyle, DSStatusType
 
 
 class DSCellKind(Enum):
+    """Tipo de conteúdo de uma coluna do `DSTable`, que define a fonte das células.
+
+    `TEXT` usa a fonte do corpo; `MONO` e `NUMBER` usam a monoespaçada (`NUMBER` em negrito);
+    `BADGE` mostra um `DSBadge` por célula e espera `DSTableBadge` como valor.
+    """
+
     TEXT = "text"
     MONO = "mono"
     NUMBER = "number"
@@ -15,6 +23,7 @@ class DSCellKind(Enum):
 
     @property
     def label_style(self) -> DSLabelStyle:
+        """Estilo de texto das células deste tipo."""
         match self:
             case DSCellKind.MONO:
                 return DSLabelStyle.mono
@@ -53,6 +62,8 @@ class DSTableRow:
 @dataclass
 class DSTableColumn:
     """Descrição de uma coluna. Sem `width` e sem `stretch` a largura é automática.
+
+    `min_width` e `max_width` limitam a largura em qualquer modo; `align` vale para o texto e o badge.
 
     `wrap=True` quebra o texto em várias linhas e a linha da tabela cresce; o padrão elide com "…".
     `highlight` pinta o fundo das células do corpo da coluna (cabeçalho e faixas não mudam).

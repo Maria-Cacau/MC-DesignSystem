@@ -1,3 +1,5 @@
+"""Tipos de status e suas cores."""
+
 from enum import Enum
 
 from PyQt6.QtGui import QColor
@@ -7,6 +9,8 @@ from ._palette import DSPalette
 
 
 class DSStatusType(Enum):
+    """Tipo semântico de status (sucesso, aviso, erro, informação), que define as cores de badge e notice."""
+
     SUCCESS = "success"
     WARNING = "warning"
     ERROR = "error"
@@ -14,6 +18,7 @@ class DSStatusType(Enum):
 
     @property
     def color(self) -> QColor:
+        """Cor do texto e do ícone do status."""
         match self:
             case DSStatusType.SUCCESS:
                 return COLORS.status_success_fg
@@ -26,6 +31,7 @@ class DSStatusType(Enum):
 
     @property
     def background(self) -> QColor:
+        """Cor de fundo do status."""
         match self:
             case DSStatusType.SUCCESS:
                 return COLORS.status_success_bg

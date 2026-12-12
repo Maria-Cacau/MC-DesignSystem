@@ -1,3 +1,5 @@
+"""Rótulo de ícone em fonte."""
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QLabel
@@ -10,7 +12,15 @@ _OBJECT_NAME = "DSIconLabel"
 
 
 class DSIconLabel(QLabel):
-    """Glifo de ícone como texto, na família mc-icons. Se a fonte não carregar, mostra um glifo provisório."""
+    """Rótulo quadrado que mostra um `DSIcon` como glifo da fonte mc-icons.
+
+    Se a fonte não estiver carregada, mostra um glifo provisório no lugar. O tamanho do `DSIconSize`
+    é o lado do rótulo e o tamanho da fonte; `color` é a cor do glifo.
+
+    ```python
+    label = DSIconLabel(DSIcon.CHECK, DSIconSize.MD, QColor("#2F7D4F"))
+    ```
+    """
 
     def __init__(
         self, icon: DSIcon, size: DSIconSize, color: QColor, parent=None
@@ -24,7 +34,9 @@ class DSIconLabel(QLabel):
         self.set_color(color)
 
     def set_icon(self, icon: DSIcon) -> None:
+        """Troca o ícone exibido."""
         self.setText(glyph(icon))
 
     def set_color(self, color: QColor) -> None:
+        """Troca a cor do glifo."""
         self.setStyleSheet(f"#{_OBJECT_NAME} {{ color: {qss_color(color)}; }}")

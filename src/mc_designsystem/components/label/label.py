@@ -1,3 +1,7 @@
+"""Rótulo de texto com tipografia do design system."""
+
+from typing import override
+
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtGui import QColor, QResizeEvent
 from PyQt6.QtWidgets import QLabel
@@ -10,6 +14,18 @@ _DEFAULT_ALIGNMENT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 
 
 class DSLabel(DSPaletteable, QLabel):
+    """Rótulo de texto com tipografia e cor definidas por um `DSLabelStyle`.
+
+    A cor sai do papel do estilo na paleta; atribuir `color` a sobrescreve (chame `set_palette` ou
+    recrie o rótulo para reaplicar). Com `number_of_lines=1` o texto é cortado com "…" ao faltar
+    espaço; com outro valor o texto quebra linha, hoje sem limite de linhas. Estilos em maiúsculas
+    convertem o texto na exibição.
+
+    ```python
+    title = DSLabel("Pedidos", DSLabelStyle.body_strong)
+    ```
+    """
+
     def __init__(
         self,
         text: str,
@@ -34,12 +50,14 @@ class DSLabel(DSPaletteable, QLabel):
 
     # ── API pública ──────────────────────────────────────────────────────────
 
+    @override
     def setText(self, text: str) -> None:
         self._full_text = text
         self._update_text()
 
     @property
     def alignment_flag(self) -> Qt.AlignmentFlag:
+        """Alinhamento do texto."""
         return super().alignment()
 
     @alignment_flag.setter
@@ -70,10 +88,12 @@ class DSLabel(DSPaletteable, QLabel):
         elided = metrics.elidedText(text, Qt.TextElideMode.ElideRight, self.width())
         super().setText(elided)
 
+    @override
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         self._update_text()
 
+    @override
     def minimumSizeHint(self) -> QSize:
         # QLabel calcula o sizeHint a partir do texto completo — sem isso, o
         # layout nunca aperta o widget o suficiente pra disparar o elide.

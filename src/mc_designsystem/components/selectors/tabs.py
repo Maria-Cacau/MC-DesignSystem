@@ -1,4 +1,7 @@
+"""Abas do design system."""
+
 from collections.abc import Hashable, Sequence
+from typing import override
 
 from PyQt6.QtCore import QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import (
@@ -33,6 +36,17 @@ _KEYBOARD_FOCUS = (
 
 
 class DSTabs(DSPaletteable, DSSelectorBase):
+    """Abas de seleção única, com um indicador que desliza até a aba escolhida.
+
+    `current` é a chave inicial; sem ela vale a primeira aba habilitada. O anel de foco só aparece
+    quando o foco veio do teclado. `current_changed` emite a chave da aba escolhida.
+
+    ```python
+    tabs = DSTabs([DSOption("orders", "Pedidos"), DSOption("clients", "Clientes")])
+    tabs.current_changed.connect(show_page)
+    ```
+    """
+
     current_changed = pyqtSignal(object)
 
     def __init__(
@@ -55,12 +69,13 @@ class DSTabs(DSPaletteable, DSSelectorBase):
 
     @property
     def current_key(self) -> Hashable | None:
+        """Chave da aba selecionada."""
         if self._current_index == -1:
             return None
         return self._options[self._current_index].key
 
     def set_current(self, key: Hashable) -> None:
-        """Ignora opções desabilitadas; levanta ValueError para chave desconhecida."""
+        """Seleciona a aba de `key`; aba desabilitada é ignorada e chave desconhecida levanta `ValueError`."""
         index = self._index_of(key)
         if index == self._current_index or not self._options[index].enabled:
             return
@@ -132,25 +147,30 @@ class DSTabs(DSPaletteable, DSSelectorBase):
         """Anel de foco visível: só com foco vindo do teclado, nunca de clique."""
         return self.hasFocus() and self._keyboard_focus
 
+    @override
     def paintEvent(self, event: QPaintEvent) -> None:
         super().paintEvent(event)
         if self.shows_focus_ring and self._focus_index != -1:
             self._paint_focus_ring()
 
+    @override
     def focusInEvent(self, event: QFocusEvent) -> None:
         self._keyboard_focus = event.reason() in _KEYBOARD_FOCUS
         super().focusInEvent(event)
 
+    @override
     def focusOutEvent(self, event: QFocusEvent) -> None:
         self._keyboard_focus = False
         super().focusOutEvent(event)
 
+    @override
     def keyPressEvent(self, event: QKeyEvent) -> None:
         if not self._keyboard_focus:
             self._keyboard_focus = True
             self.update()
         super().keyPressEvent(event)
 
+    @override
     def mousePressEvent(self, event: QMouseEvent) -> None:
         self._keyboard_focus = False
         self.update()

@@ -1,3 +1,7 @@
+"""Container base com fundo, borda e sombra."""
+
+from typing import override
+
 from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QPainterPath, QRegion, QResizeEvent
 from PyQt6.QtWidgets import QFrame
@@ -12,6 +16,17 @@ _OBJECT_NAME = "DSContainer"
 
 
 class DSContainer(DSPaletteable, QFrame):
+    """Quadro de cantos arredondados que serve de base a cards e painéis.
+
+    O fundo vem de `style` e a borda de `bordered`. Os filhos são recortados pelos cantos
+    arredondados. Com `shadow=True` aplica a sombra pequena dos tokens; `padding` fica em
+    `container.padding` para quem monta o layout interno usar.
+
+    ```python
+    panel = DSContainer(DSContainerStyle.SOFT, shadow=False)
+    ```
+    """
+
     def __init__(
         self,
         style: DSContainerStyle = DSContainerStyle.PLAIN,
@@ -38,10 +53,11 @@ class DSContainer(DSPaletteable, QFrame):
 
     @property
     def bordered(self) -> bool:
+        """Se o container desenha borda."""
         return self._bordered
 
     def set_bordered(self, bordered: bool) -> None:
-        """Sem borda o raio é mantido (afeta só o clip dos filhos)."""
+        """Liga ou desliga a borda; sem ela o raio é mantido e afeta só o recorte dos filhos."""
         self._bordered = bordered
         self._apply_style()
 
@@ -78,6 +94,7 @@ class DSContainer(DSPaletteable, QFrame):
 
     # ── Clip to bounds ───────────────────────────────────────────────────────
 
+    @override
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
         self._update_mask()

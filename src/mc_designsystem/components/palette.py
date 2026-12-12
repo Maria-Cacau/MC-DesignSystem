@@ -1,15 +1,23 @@
+"""Mixin de paleta dos componentes."""
+
 from mc_designsystem.tokens import DSPalette
 
 
 class DSPaletteable:
-    """Mixin de componentes coloridos por paleta: guarda a paleta e chama `_apply_palette` ao trocá-la."""
+    """Mixin de componentes coloridos por uma `DSPalette`.
+
+    O componente chama `_setup_palette` no construtor, sobrescreve `_apply_palette` para recolorir
+    o que desenha e, se tiver paleta padrão própria, `_default_palette`. `set_palette` troca a paleta
+    e dispara `_apply_palette`.
+    """
 
     @property
     def palette(self) -> DSPalette:
+        """Paleta em uso."""
         return self._palette
 
     def set_palette(self, palette: DSPalette | None) -> None:
-        """`None` volta à paleta padrão do componente."""
+        """Troca a paleta e recolore o componente; `None` volta à paleta padrão dele."""
         self._palette = palette or self._default_palette()
         self._apply_palette()
 

@@ -1,3 +1,5 @@
+"""Campo de texto de várias linhas do design system."""
+
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QPlainTextEdit, QWidget
 
@@ -28,6 +30,13 @@ class _DSAreaEdit(QPlainTextEdit):
 
 
 class DSAreaInput(DSInputBase):
+    """Campo de texto de várias linhas, com rótulo e estado de status.
+
+    `height_mode` define a altura: `FIT` cresce com o conteúdo, entre `min_height` e `max_height`;
+    `FIXED` mantém `min_height`. `FILL` não é aceito e levanta `ValueError`. A barra de rolagem só
+    aparece quando o conteúdo passa da altura. `text_changed` emite a cada alteração.
+    """
+
     text_changed = pyqtSignal(str)
 
     def __init__(
@@ -82,28 +91,35 @@ class DSAreaInput(DSInputBase):
 
     @property
     def text(self) -> str:
+        """Texto atual do campo."""
         return self._edit.toPlainText()
 
     def set_text(self, text: str) -> None:
+        """Substitui o texto do campo."""
         self._edit.setPlainText(text)
 
     def set_placeholder(self, placeholder: str) -> None:
+        """Troca o texto exibido enquanto o campo está vazio."""
         self._edit.setPlaceholderText(placeholder)
 
     @property
     def height_mode(self) -> DSSizeMode:
+        """Regra de altura do campo: `FIT` ou `FIXED`."""
         return self._height_mode
 
     def set_height_mode(self, mode: DSSizeMode) -> None:
+        """Troca a regra de altura; `FILL` levanta `ValueError`."""
         _check_mode(mode)
         self._height_mode = mode
         self._update_height()
 
     def set_min_height(self, min_height: int) -> None:
+        """Define a altura mínima da moldura, em pixels."""
         self._min_height = min_height
         self._update_height()
 
     def set_max_height(self, max_height: int | None) -> None:
+        """Define a altura máxima no modo `FIT`; `None` remove o limite."""
         self._max_height = max_height
         self._update_height()
 

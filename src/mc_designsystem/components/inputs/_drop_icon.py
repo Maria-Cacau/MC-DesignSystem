@@ -1,3 +1,5 @@
+"""Desenho do ícone de abrir lista nos campos com seta."""
+
 from PyQt6.QtCore import QRectF
 from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import QWidget

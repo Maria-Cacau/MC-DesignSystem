@@ -1,5 +1,8 @@
+"""Base dos seletores de opção lado a lado, com indicador animado."""
+
 from collections.abc import Hashable, Sequence
 from dataclasses import replace
+from typing import override
 
 from PyQt6.QtCore import (
     QEasingCurve,
@@ -19,6 +22,14 @@ _DEFAULT_ANIMATION_MS = 150
 
 
 class DSSelectorBase(QWidget):
+    """Base dos seletores que dispõem as `options` lado a lado e movem um indicador até a escolhida.
+
+    Cuida de geometria, hover, foco e teclado (setas, Espaço e Enter); as subclasses definem o
+    desenho e o que ativar. `current` é a chave inicial; sem ela vale a primeira opção habilitada.
+    `animated` e `animation_ms` controlam o deslize do indicador. Sem opções, com chaves repetidas
+    ou com `animation_ms` negativo, levanta `ValueError`.
+    """
+
     def __init__(
         self,
         options: Sequence[DSOption],
@@ -58,9 +69,11 @@ class DSSelectorBase(QWidget):
 
     @property
     def animated(self) -> bool:
+        """Se o indicador desliza até a nova opção em vez de pular."""
         return self._animated
 
     def set_animated(self, animated: bool) -> None:
+        """Liga ou desliga a animação; desligar interrompe a que estiver em curso."""
         self._animated = animated
         if not animated:
             self._animation.stop()
@@ -69,14 +82,17 @@ class DSSelectorBase(QWidget):
 
     @property
     def animation_ms(self) -> int:
+        """Duração da animação do indicador, em milissegundos."""
         return self._animation.duration()
 
     def set_animation_ms(self, animation_ms: int) -> None:
+        """Define a duração da animação; valor negativo levanta `ValueError`."""
         if animation_ms < 0:
             raise ValueError(f"animation_ms must be >= 0, got {animation_ms}")
         self._animation.setDuration(animation_ms)
 
     def set_option_enabled(self, key: Hashable, enabled: bool) -> None:
+        """Habilita ou desabilita uma opção; chave desconhecida levanta `ValueError`."""
         index = self._index_of(key)
         self._options[index] = replace(self._options[index], enabled=enabled)
         if not enabled and index == self._hover_index:
@@ -128,9 +144,11 @@ class DSSelectorBase(QWidget):
 
     # ── Geometria ────────────────────────────────────────────────────────────
 
+    @override
     def sizeHint(self) -> QSize:
         return QSize(self._minimum_width(), self._control_height())
 
+    @override
     def minimumSizeHint(self) -> QSize:
         return self.sizeHint()
 
@@ -163,6 +181,7 @@ class DSSelectorBase(QWidget):
 
     # ── Eventos ──────────────────────────────────────────────────────────────
 
+    @override
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -179,11 +198,13 @@ class DSSelectorBase(QWidget):
                 hovered=index == self._hover_index or self._is_focus_hovered(index),
             )
 
+    @override
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._animation.stop()
         self._indicator_rect = self._target_indicator_rect()
 
+    @override
     def mouseMoveEvent(self, event: QMouseEvent) -> None:
         index = self._index_at(event.position())
         if index != -1 and not self._options[index].enabled:
@@ -197,11 +218,13 @@ class DSSelectorBase(QWidget):
             self._hover_index = index
             self.update()
 
+    @override
     def leaveEvent(self, event: QEvent) -> None:
         self._hover_index = -1
         self.unsetCursor()
         self.update()
 
+    @override
     def mouseReleaseEvent(self, event: QMouseEvent) -> None:
         if event.button() != Qt.MouseButton.LeftButton:
             return
@@ -209,6 +232,7 @@ class DSSelectorBase(QWidget):
         if index != -1:
             self._activate(index)
 
+    @override
     def keyPressEvent(self, event: QKeyEvent) -> None:
         key = event.key()
         if key in (Qt.Key.Key_Left, Qt.Key.Key_Right):
@@ -225,12 +249,14 @@ class DSSelectorBase(QWidget):
         else:
             super().keyPressEvent(event)
 
+    @override
     def focusInEvent(self, event: QFocusEvent) -> None:
         super().focusInEvent(event)
         if self._focus_index == -1:
             self._focus_index = self._first_focusable()
         self.update()
 
+    @override
     def focusOutEvent(self, event: QFocusEvent) -> None:
         super().focusOutEvent(event)
         self.update()

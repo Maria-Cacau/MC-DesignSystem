@@ -1,3 +1,5 @@
+"""Botão de item da barra lateral."""
+
 from dataclasses import replace
 
 from PyQt6.QtCore import QEvent, QRectF, QSize, Qt

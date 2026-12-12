@@ -1,3 +1,5 @@
+"""Cabeçalho de seção com ações."""
+
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
@@ -17,6 +19,11 @@ class DSSectionHeader(DSPaletteable, QWidget):
     `title` pode ser alterado depois de criado. As ações entram por `add_action`,
     em qualquer quantidade, da esquerda para a direita. A margem externa abaixo
     do cabeçalho é espaçamento do layout de quem consome.
+
+    ```python
+    header = DSSectionHeader("Pedidos")
+    header.add_action(DSButton("Novo"))
+    ```
     """
 
     def __init__(
@@ -46,6 +53,7 @@ class DSSectionHeader(DSPaletteable, QWidget):
 
     @property
     def title(self) -> str:
+        """Título como informado; o label o exibe em maiúsculas."""
         # O texto do label é a versão maiúscula e truncada, não o original.
         return self._title
 

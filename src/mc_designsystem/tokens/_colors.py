@@ -1,3 +1,5 @@
+"""Tokens de cor semânticos do design system."""
+
 # Gerado por scripts/generate_color_tokens.py a partir de tokens/source/*.json. Não editar.
 from dataclasses import dataclass
 from enum import StrEnum, unique
@@ -33,7 +35,12 @@ class _DSPalette(StrEnum):
 
 @dataclass(frozen=True)
 class DSColorTokens:
-    """Único ponto de acesso a cores no app. Instanciado uma vez como COLORS."""
+    """Cores semânticas do app, nomeadas pelo uso: fundo (`bg_*`), texto (`fg_*`), borda e status.
+
+    É a única fonte de cor do design system; `COLORS` é a instância única. Os componentes não
+    leem estes tokens direto — recebem papéis da `DSPalette`, derivada deles. Os pares
+    `status_*_fg`/`status_*_bg` são texto e fundo de cada `DSStatusType`.
+    """
 
     bg_canvas: QColor
     bg_surface: QColor
@@ -88,6 +95,7 @@ COLORS = DSColorTokens(
 
 
 def with_alpha(color: QColor, alpha: float) -> QColor:
+    """Cópia de `color` com transparência `alpha` (0.0 a 1.0), sem alterar o token original."""
     # Os tokens são instâncias de QColor compartilhadas: alterar uma recoloriria todo o app.
     result = QColor(color)
     result.setAlphaF(alpha)
@@ -95,4 +103,5 @@ def with_alpha(color: QColor, alpha: float) -> QColor:
 
 
 def qss_color(color: QColor) -> str:
+    """Cor no formato `rgba(r, g, b, a)` aceito pelo QSS, com `a` de 0 a 255."""
     return f"rgba({color.red()}, {color.green()}, {color.blue()}, {color.alpha()})"
