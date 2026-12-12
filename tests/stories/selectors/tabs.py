@@ -36,7 +36,7 @@ def _tabs(options=_OPTIONS, current="open") -> DSTabs:
 
 
 def _hover_last(widget: DSTabs) -> None:
-    hover(widget, widget._option_rect(2).center().toPoint())
+    hover(widget, widget.option_rect("done").center())
 
 
 STORIES = [

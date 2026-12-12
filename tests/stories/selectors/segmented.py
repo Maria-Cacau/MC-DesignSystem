@@ -36,11 +36,33 @@ def _segmented(options=_OPTIONS, **kwargs) -> DSSegmented:
     return segmented
 
 
+_FOUR_OPTIONS = (
+    DSOption("a", "Opção 1"),
+    DSOption("b", "Opção 2"),
+    DSOption("c", "Opção 3"),
+    DSOption("d", "Opção 4"),
+)
+
+
+def _four_options() -> DSSegmented:
+    segmented = DSSegmented(_FOUR_OPTIONS, animated=False)
+    segmented.setFixedWidth(300)
+    return segmented
+
+
 def _hover_month(widget: DSSegmented) -> None:
-    hover(widget, widget._option_rect(2).center().toPoint())
+    hover(widget, widget.option_rect("month").center())
 
 
 STORIES = [
+    # Width where the leftover pixels of the strip land on a different divider than an even split.
+    DSStory(
+        DSSegmented,
+        "four-options",
+        DSStoryState.DEFAULT,
+        _four_options,
+        _SIZE,
+    ),
     DSStory(
         DSSegmented,
         "single",

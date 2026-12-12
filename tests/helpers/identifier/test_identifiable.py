@@ -50,9 +50,9 @@ PUBLIC = {
     and inspect.isclass(value)
     and issubclass(value, QWidget)
 }
-ABSTRACT = {"DSInputBase", "DSSelectorBase"}
+ABSTRACT = {"DSInputBase"}
 CONCRETE = {name: cls for name, cls in PUBLIC.items() if name not in ABSTRACT}
-QT_OWNED = re.compile(r"qt_")
+QT_OWNED = re.compile(r"qt_|Scroll(Left|Right)Button")
 
 
 def named(widget: QObject) -> dict[str, QObject]:
