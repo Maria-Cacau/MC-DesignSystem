@@ -52,7 +52,7 @@ BLUE = QColor(0, 0, 255)
 GREEN = QColor(0, 160, 0)
 RED = QColor(255, 0, 0)
 PALETTE = DSPalette(text=BLUE, text_muted=GREEN, text_subtle=RED)
-ROWS = [DSDetailRow("Telefone", "11 98359-6878"), DSDetailRow("CEP", "01001-000")]
+ROWS = [DSDetailRow("Telefone", "11 90000-0000"), DSDetailRow("CEP", "01001-000")]
 
 
 @pytest.fixture
