@@ -40,7 +40,9 @@ def ds_part_name(identifier: str | None, *segments: Hashable) -> str | None:
     return _SEPARATOR.join((identifier, *(ds_key_segment(s) for s in segments)))
 
 
-def ds_name_part(widget: QWidget, identifier: str | None, *segments: Hashable) -> None:
+def ds_apply_part_name(
+    widget: QWidget, identifier: str | None, *segments: Hashable
+) -> None:
     """Dá ao widget o nome da parte (`objectName` e `accessibleIdentifier`); sem identificador, limpa."""
     name = ds_part_name(identifier, *segments) or ""
     widget.setObjectName(name)
@@ -97,4 +99,4 @@ class DSIdentifiable:
         self._apply_identifier(identifier)
 
     def _apply_identifier(self, identifier: str | None) -> None:
-        ds_name_part(self, identifier)
+        ds_apply_part_name(self, identifier)

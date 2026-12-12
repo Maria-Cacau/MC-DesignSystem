@@ -8,7 +8,7 @@ from mc_designsystem.helpers import (
     DSIdentifiable,
     DSIdentifierPart,
     DSStyleRole,
-    ds_name_part,
+    ds_apply_part_name,
     ds_set_style_role,
     ds_style_selector,
 )
@@ -141,8 +141,8 @@ class DSStatusBar(DSPaletteable, DSIdentifiable, QFrame):
 
     def _apply_identifier(self, identifier: str | None) -> None:
         super()._apply_identifier(identifier)
-        ds_name_part(self._text_label, identifier, DSIdentifierPart.TEXT)
-        ds_name_part(self._trailing_label, identifier, DSIdentifierPart.TRAILING)
+        ds_apply_part_name(self._text_label, identifier, DSIdentifierPart.TEXT)
+        ds_apply_part_name(self._trailing_label, identifier, DSIdentifierPart.TRAILING)
 
     def _apply_palette(self) -> None:
         text = qss_color(self.palette.text_subtle)

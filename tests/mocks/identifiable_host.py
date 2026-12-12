@@ -5,7 +5,7 @@ from PyQt6.QtWidgets import QLabel, QWidget
 from mc_designsystem.helpers import (
     DSIdentifiable,
     DSIdentifierPart,
-    ds_name_part,
+    ds_apply_part_name,
     ds_unique_segments,
 )
 
@@ -24,8 +24,8 @@ class IdentifiableHostMock(DSIdentifiable, QWidget):
 
     def _apply_identifier(self, identifier):
         super()._apply_identifier(identifier)
-        ds_name_part(self.field, identifier, DSIdentifierPart.FIELD)
+        ds_apply_part_name(self.field, identifier, DSIdentifierPart.FIELD)
         if identifier is not None:
             ds_unique_segments(list(self.keys))
         for key in self.keys:
-            ds_name_part(self.items[key], identifier, DSIdentifierPart.ITEM, key)
+            ds_apply_part_name(self.items[key], identifier, DSIdentifierPart.ITEM, key)

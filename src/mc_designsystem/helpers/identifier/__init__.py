@@ -2,8 +2,8 @@
 
 from .identifiable import (
     DSIdentifiable,
+    ds_apply_part_name,
     ds_key_segment,
-    ds_name_part,
     ds_part_name,
     ds_unique_segments,
 )
@@ -12,8 +12,8 @@ from .part import DSIdentifierPart
 __all__ = [
     "DSIdentifiable",
     "DSIdentifierPart",
+    "ds_apply_part_name",
     "ds_key_segment",
-    "ds_name_part",
     "ds_part_name",
     "ds_unique_segments",
 ]

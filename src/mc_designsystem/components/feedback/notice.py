@@ -10,7 +10,7 @@ from mc_designsystem.helpers import (
     DSIdentifiable,
     DSIdentifierPart,
     DSStyleRole,
-    ds_name_part,
+    ds_apply_part_name,
     ds_part_name,
     ds_set_style_role,
     ds_style_selector,
@@ -129,7 +129,7 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
 
     def _apply_identifier(self, identifier: str | None) -> None:
         super()._apply_identifier(identifier)
-        ds_name_part(self._text_label, identifier, DSIdentifierPart.TEXT)
+        ds_apply_part_name(self._text_label, identifier, DSIdentifierPart.TEXT)
         self._name_icon()
 
     def _name_icon(self) -> None:

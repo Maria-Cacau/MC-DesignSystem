@@ -133,7 +133,9 @@ def search_host(qtbot):
 @pytest.fixture
 def searching(search_host):
     search_host.set_searchable(True)
-    return search_host
+    yield search_host
+    if search_host._completer is not None:
+        search_host._completer.popup().hide()
 
 
 @pytest.fixture
@@ -565,16 +567,12 @@ class TestSelectInputSearch:
         searching._show_all_suggestions()
         # Then
         assert searching._completer.maxVisibleItems() == 4
-        # When
-        searching._completer.popup().hide()
 
     def test_browse_lists_every_option(self, searching):
         # When
         searching._show_all_suggestions()
         # Then
         assert len(shown(searching)) == len(PRODUCTS)
-        # When
-        searching._completer.popup().hide()
 
     def test_set_options_refills_search_model(self, searching):
         # When

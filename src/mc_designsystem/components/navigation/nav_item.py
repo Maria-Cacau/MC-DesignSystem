@@ -10,7 +10,7 @@ from mc_designsystem.helpers import (
     DSIdentifiable,
     DSIdentifierPart,
     DSStyleRole,
-    ds_name_part,
+    ds_apply_part_name,
     ds_set_style_role,
     ds_style_selector,
 )
@@ -119,7 +119,7 @@ class _DSNavItemButton(DSPaletteable, DSImageable, DSIdentifiable, QAbstractButt
 
     def _apply_identifier(self, identifier: str | None) -> None:
         super()._apply_identifier(identifier)
-        ds_name_part(self._text_label, identifier, DSIdentifierPart.LABEL)
+        ds_apply_part_name(self._text_label, identifier, DSIdentifierPart.LABEL)
 
     def _apply_palette(self) -> None:
         self._apply_state()

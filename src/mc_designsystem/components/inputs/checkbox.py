@@ -9,7 +9,7 @@ from mc_designsystem.components.types import DSOption
 from mc_designsystem.helpers import (
     DSIdentifiable,
     DSIdentifierPart,
-    ds_name_part,
+    ds_apply_part_name,
     ds_unique_segments,
 )
 from mc_designsystem.helpers.selection import DSSelectable
@@ -63,7 +63,7 @@ class DSCheckbox(DSPaletteable, DSSelectable, DSIdentifiable, QWidget):
         if identifier is not None:
             ds_unique_segments(list(self._boxes))
         for key, box in self._boxes.items():
-            ds_name_part(box, identifier, DSIdentifierPart.ITEM, key)
+            ds_apply_part_name(box, identifier, DSIdentifierPart.ITEM, key)
 
     def _apply_palette(self) -> None:
         for box in self._boxes.values():
@@ -107,7 +107,7 @@ class DSCheckbox(DSPaletteable, DSSelectable, DSIdentifiable, QWidget):
         while self._layout.count():
             item = self._layout.takeAt(0)
             if item.widget() is not None:
-                ds_name_part(item.widget(), None)
+                ds_apply_part_name(item.widget(), None)
                 item.widget().deleteLater()
         self._boxes = {}
         for option in self.options:

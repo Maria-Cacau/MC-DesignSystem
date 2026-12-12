@@ -9,7 +9,7 @@ from PyQt6.QtWidgets import QLabel, QVBoxLayout
 from mc_designsystem.helpers import (
     DSIdentifierPart,
     DSStyleRole,
-    ds_name_part,
+    ds_apply_part_name,
     ds_part_name,
     ds_set_style_role,
     ds_style_selector,
@@ -124,8 +124,8 @@ class DSEmptyState(DSImageable, DSContainer):
     def _apply_identifier(self, identifier: str | None) -> None:
         super()._apply_identifier(identifier)
         self._icon_label.set_identifier(ds_part_name(identifier, DSIdentifierPart.ICON))
-        ds_name_part(self._title_label, identifier, DSIdentifierPart.TITLE)
-        ds_name_part(self._message_label, identifier, DSIdentifierPart.MESSAGE)
+        ds_apply_part_name(self._title_label, identifier, DSIdentifierPart.TITLE)
+        ds_apply_part_name(self._message_label, identifier, DSIdentifierPart.MESSAGE)
 
     def _apply_image(self) -> None:
         image = self.image

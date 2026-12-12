@@ -6,7 +6,7 @@ from PyQt6.QtCore import QDate, QLocale, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QTextCharFormat
 from PyQt6.QtWidgets import QCalendarWidget, QDateEdit, QToolButton, QWidget
 
-from mc_designsystem.helpers import DSIdentifierPart, ds_name_part
+from mc_designsystem.helpers import DSIdentifierPart, ds_apply_part_name
 from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSIconSize, DSPalette, qss_color
 
 from ..images.image import DSImage
@@ -99,7 +99,9 @@ class DSDateInput(DSInputBase):
 
     def _apply_identifier(self, identifier: str | None) -> None:
         super()._apply_identifier(identifier)
-        ds_name_part(self._edit.calendarWidget(), identifier, DSIdentifierPart.CALENDAR)
+        ds_apply_part_name(
+            self._edit.calendarWidget(), identifier, DSIdentifierPart.CALENDAR
+        )
 
     def _apply_palette(self) -> None:
         super()._apply_palette()

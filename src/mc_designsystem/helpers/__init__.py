@@ -3,8 +3,8 @@
 from .identifier import (
     DSIdentifiable,
     DSIdentifierPart,
+    ds_apply_part_name,
     ds_key_segment,
-    ds_name_part,
     ds_part_name,
     ds_unique_segments,
 )
@@ -22,8 +22,8 @@ __all__ = [
     "DSMaskable",
     "DSSelectable",
     "DSStyleRole",
+    "ds_apply_part_name",
     "ds_key_segment",
-    "ds_name_part",
     "ds_part_name",
     "ds_set_style_role",
     "ds_style_selector",

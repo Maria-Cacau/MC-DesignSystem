@@ -7,6 +7,7 @@ from PyQt6.QtCore import QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QFontMetricsF, QPainter, QPainterPath
 
 from mc_designsystem.components.types import DSOption
+from mc_designsystem.helpers import ds_unique_segments
 from mc_designsystem.helpers.selection import DSSelectable
 from mc_designsystem.tokens import LAYOUT, TYPOGRAPHY, DSPalette
 
@@ -67,6 +68,11 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
         self._sync_indicator()
 
     # ── Hooks da seleção ─────────────────────────────────────────────────────
+
+    @override
+    def _validate_options(self, options: Sequence[DSOption]) -> None:
+        if self._identifier is not None:
+            ds_unique_segments([option.key for option in options])
 
     def _on_options_changed(self) -> None:
         if self._hover_index >= len(self._options) or (

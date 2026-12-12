@@ -15,7 +15,7 @@ from mc_designsystem.helpers import (
     DSIdentifiable,
     DSIdentifierPart,
     DSStyleRole,
-    ds_name_part,
+    ds_apply_part_name,
     ds_set_style_role,
     ds_style_selector,
 )
@@ -229,9 +229,9 @@ class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
 
     def _apply_identifier(self, identifier: str | None) -> None:
         super()._apply_identifier(identifier)
-        ds_name_part(self._editor, identifier, DSIdentifierPart.FIELD)
-        ds_name_part(self._label, identifier, DSIdentifierPart.LABEL)
-        ds_name_part(self._message, identifier, DSIdentifierPart.ERROR)
+        ds_apply_part_name(self._editor, identifier, DSIdentifierPart.FIELD)
+        ds_apply_part_name(self._label, identifier, DSIdentifierPart.LABEL)
+        ds_apply_part_name(self._message, identifier, DSIdentifierPart.ERROR)
 
     def _apply_palette(self) -> None:
         self._frame.apply_palette(self.palette, self._editor_qss(self.palette))

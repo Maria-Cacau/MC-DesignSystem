@@ -21,7 +21,7 @@ from mc_designsystem.components.types import DSOption
 from mc_designsystem.helpers import (
     DSIdentifiable,
     DSIdentifierPart,
-    ds_name_part,
+    ds_apply_part_name,
     ds_unique_segments,
 )
 
@@ -153,7 +153,7 @@ class DSSelectorBase(DSIdentifiable, QWidget):
         while len(self._anchors) < wanted:
             self._anchors.append(_DSOptionAnchor(self))
         for index, (anchor, option) in enumerate(zip(self._anchors, self._options)):
-            ds_name_part(anchor, identifier, DSIdentifierPart.OPTION, option.key)
+            ds_apply_part_name(anchor, identifier, DSIdentifierPart.OPTION, option.key)
             anchor.setAccessibleName(option.text)
             anchor.setEnabled(option.enabled)
             anchor.setGeometry(self._option_rect(index).toRect())

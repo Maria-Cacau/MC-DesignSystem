@@ -24,7 +24,7 @@ from mc_designsystem.components.scroll.scroll_bar import (
 from mc_designsystem.helpers import (
     DSIdentifierPart,
     DSStyleRole,
-    ds_name_part,
+    ds_apply_part_name,
     ds_part_name,
     ds_set_style_role,
     ds_style_selector,
@@ -751,7 +751,7 @@ class DSTable(DSContainer):
             (DSIdentifierPart.CUSTOM_HEADER, self._header_slot),
             (DSIdentifierPart.CUSTOM_FOOTER, self._footer_slot),
         ):
-            ds_name_part(widget, identifier, part)
+            ds_apply_part_name(widget, identifier, part)
         self._name_badge_cells(identifier)
 
     def _name_badge_cells(self, identifier: str | None) -> None:

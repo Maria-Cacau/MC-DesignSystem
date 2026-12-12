@@ -11,7 +11,10 @@
 - Parts are also exposed as accessible identifiers
 - Accessible name stays untouched
 - Key segments follow the type of the key
+- Declared parts default to none
+- Other key types raise
 - Part name joins identifier and segments
+- Part name without identifier is none
 """
 
 from enum import Enum

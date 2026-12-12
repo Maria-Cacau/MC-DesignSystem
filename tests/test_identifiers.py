@@ -5,6 +5,7 @@
 - Every declared part exists under the identifier
 - Only the root and its parts are named
 - Clearing the identifier clears every name
+- Components are unnamed without identifier
 - No stylesheet selects a widget by object name
 """
 

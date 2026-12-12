@@ -15,7 +15,7 @@ from mc_designsystem.components.types import DSOption
 from mc_designsystem.helpers import (
     DSIdentifierPart,
     DSStyleRole,
-    ds_name_part,
+    ds_apply_part_name,
     ds_style_selector,
 )
 from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSPalette, qss_color
@@ -241,12 +241,14 @@ class DSSelectInput(DSInputBase):
     def _apply_identifier(self, identifier: str | None) -> None:
         super()._apply_identifier(identifier)
         view = self._combo.view()
-        ds_name_part(view, identifier, DSIdentifierPart.POPUP)
-        ds_name_part(
+        ds_apply_part_name(view, identifier, DSIdentifierPart.POPUP)
+        ds_apply_part_name(
             view.window(), identifier, DSIdentifierPart.POPUP, DSIdentifierPart.WINDOW
         )
         if self._completer is not None:
-            ds_name_part(self._completer.popup(), identifier, DSIdentifierPart.POPUP)
+            ds_apply_part_name(
+                self._completer.popup(), identifier, DSIdentifierPart.POPUP
+            )
 
     def option_index(self, key: Hashable) -> QModelIndex:
         """Índice da opção de `key` na lista aberta; inválido se a busca a filtrou fora.
@@ -372,7 +374,7 @@ class DSSelectInput(DSInputBase):
         self._delegate = _DSSearchDelegate(self.palette, popup)
         popup.setItemDelegate(self._delegate)
         self._completer = completer
-        ds_name_part(popup, self._identifier, DSIdentifierPart.POPUP)
+        ds_apply_part_name(popup, self._identifier, DSIdentifierPart.POPUP)
         self._style_search_popup()
         line.setCompleter(completer)
         completer.highlighted[str].connect(self._restore_typed)

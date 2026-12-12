@@ -720,6 +720,15 @@ class TestSegmentedIdentifier:
                 )
             )
 
+    def test_set_options_with_colliding_keys_leaves_the_selector_unchanged(self, add):
+        # Given
+        selector = add(DSSegmented([A, B], identifier="filters"))
+        # When / Then
+        with pytest.raises(ValueError):
+            selector.set_options([DSOption("A b", "x"), DSOption("a_b", "y")])
+        assert selector.options == (A, B)
+        assert set(anchors(selector)) == {"filters.option.a", "filters.option.b"}
+
     def test_set_options_renames_the_anchors(self, add):
         # Given
         selector = add(DSSegmented([A, B], identifier="filters"))
