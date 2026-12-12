@@ -4,7 +4,7 @@ from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
 from mc_designsystem.tokens import LAYOUT, DSPalette, DSStatusType, qss_color
 
-from ..indicators.dot import DSDot
+from ..indicators.circle import DSCircle
 from ..palette import DSPaletteable
 from .types import DSBadgeSize
 
@@ -54,7 +54,7 @@ class DSBadge(DSPaletteable, QFrame):
         )
         layout.setSpacing(_GAP)
 
-        self._dot = DSDot(self.palette.on_tint, diameter=size.dot_size)
+        self._dot = DSCircle(size.dot_size, self.palette.on_tint)
 
         layout.addWidget(self._dot)
         layout.addWidget(self._label, 0, Qt.AlignmentFlag.AlignVCenter)
