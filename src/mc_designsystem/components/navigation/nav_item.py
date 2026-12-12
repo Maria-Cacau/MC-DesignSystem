@@ -7,6 +7,7 @@ from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QSizePolicy
 
 from mc_designsystem.helpers import (
+    DSHoverable,
     DSIdentifiable,
     DSIdentifierPart,
     DSStyleRole,
@@ -42,7 +43,9 @@ _BAR_HEIGHT = 14
 _BAR_RADIUS = 2
 
 
-class _DSNavItemButton(DSPaletteable, DSImageable, DSIdentifiable, QAbstractButton):
+class _DSNavItemButton(
+    DSPaletteable, DSImageable, DSIdentifiable, DSHoverable, QAbstractButton
+):
     """Botão de item da sidebar (privado do pacote; a API pública é `DSNavItem` + `DSSidebar`): ícone, texto e tag opcional.
 
     É um botão checkable: `setChecked(True)` marca o item ativo, e vários itens
@@ -70,7 +73,6 @@ class _DSNavItemButton(DSPaletteable, DSImageable, DSIdentifiable, QAbstractButt
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
 
-        self._hovered = False
         self._icon_label: DSImageLabel | None = None
         self._tag = tag
         self._tag_color = tag_color
@@ -142,20 +144,9 @@ class _DSNavItemButton(DSPaletteable, DSImageable, DSIdentifiable, QAbstractButt
     def minimumSizeHint(self) -> QSize:
         return self.layout().minimumSize()
 
-    def enterEvent(self, event) -> None:
-        self._hovered = True
-        self.update()
-        super().enterEvent(event)
-
-    def leaveEvent(self, event) -> None:
-        self._hovered = False
-        self.update()
-        super().leaveEvent(event)
-
     def changeEvent(self, event) -> None:
         super().changeEvent(event)
         if event.type() == QEvent.Type.EnabledChange:
-            self._hovered = False
             self._apply_state()
 
     def paintEvent(self, event) -> None:
@@ -167,7 +158,7 @@ class _DSNavItemButton(DSPaletteable, DSImageable, DSIdentifiable, QAbstractButt
         if self.isEnabled():
             if self.isChecked():
                 overlay = with_alpha(self.palette.fill, _ACTIVE_ALPHA)
-            elif self._hovered:
+            elif self.is_hovered:
                 overlay = with_alpha(self.palette.fill, _HOVER_ALPHA)
         if overlay is not None:
             painter.setPen(Qt.PenStyle.NoPen)

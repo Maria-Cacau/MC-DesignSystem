@@ -1,5 +1,6 @@
-"""Máscaras, seleção, validadores, papéis de estilo e identificadores compartilhados pelos componentes."""
+"""Máscaras, seleção, hover, validadores, papéis de estilo e identificadores compartilhados pelos componentes."""
 
+from .hover import DSHoverable
 from .identifier import (
     DSIdentifiable,
     DSIdentifierPart,
@@ -14,6 +15,7 @@ from .style_role import DSStyleRole, ds_set_style_role, ds_style_selector
 from .validators import DSInputValidator
 
 __all__ = [
+    "DSHoverable",
     "DSIdentifiable",
     "DSIdentifierPart",
     "DSInputMask",

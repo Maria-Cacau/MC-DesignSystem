@@ -3,43 +3,38 @@
 from collections.abc import Callable
 from typing import override
 
-from PyQt6.QtCore import QPointF, QRectF, QSize
-from PyQt6.QtGui import QColor, QFont, QPainter
+from PyQt6.QtCore import QRectF, QSize, Qt
+from PyQt6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import (
     QWIDGETSIZE_MAX,
-    QGraphicsOpacityEffect,
     QPushButton,
     QSizePolicy,
 )
 
 from mc_designsystem.handlers import DSLoadingHandler
-from mc_designsystem.helpers import DSIdentifiable
 from mc_designsystem.tokens import (
     LAYOUT,
     DSFontFamily,
     DSIconSize,
     DSPalette,
     DSTypographyToken,
-    qss_color,
 )
 
-from ..icons._icon_paint import paint_icon
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
-from ..palette import DSPaletteable
-from .states import DSButtonState
+from .base import DSButtonBase
+from .states import DSButtonState, DSButtonVisualState
 from .types import DSButtonType, DSButtonWidth
 
-_DISABLED_OPACITY = 0.35
-_ICON_TEXT_GAP = 6
-_QT_ICON_TEXT_GAP = 3
+_ICON_SPACING = 4
+_ICON_SPACING_WITH_TEXT = 7
 
 _BUTTON_FONT = DSTypographyToken(DSFontFamily.SANS, 13, QFont.Weight.Medium)
 
+_DISABLED_OPACITY = 0.35
 
-class DSButton(
-    DSPaletteable, DSImageable, DSIdentifiable, DSLoadingHandler, QPushButton
-):
+
+class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
     """Botão de comando com tipo visual, estado e ícone opcional.
 
     O `type` define altura, cores e largura mínima; o `width_mode` decide se o botão respeita essa
@@ -71,8 +66,8 @@ class DSButton(
         super().__init__(text, parent)
         self._init_loading()
         self._init_imageable(image)
-        self._setup_palette(palette)
-        self.setFont(_BUTTON_FONT.to_qfont())
+        self._init_button_base(_BUTTON_FONT, palette)
+        self.setFont(self._content_font)
 
         self._label = text
         self._type = type
@@ -101,73 +96,96 @@ class DSButton(
         self._apply_width()
 
     def _apply_image(self) -> None:
-        color = self._apply_style()
-        self._icon_color = color
-        if self.is_loading:
-            return
-        if self.image is None:
-            self.setIcon(DSImage().icon)
-            return
-        extra = _ICON_TEXT_GAP - _QT_ICON_TEXT_GAP if self._label else 0
-        width = DSIconSize.SM + extra
-        if self.image.is_icon:
-            self.setIcon(DSImage.blank(width, DSIconSize.SM).icon)
+        self.updateGeometry()
+        self.update()
+
+    @override
+    def visual_state(self) -> DSButtonVisualState:
+        state = super().visual_state()
+        if state is not DSButtonVisualState.DISABLED and self.isDown():
+            return DSButtonVisualState.PRESSED
+        return state
+
+    @override
+    def sizeHint(self) -> QSize:
+        metrics = self.fontMetrics()
+        image = None if self.is_loading else self.image
+        text = self.text()
+        if text:
+            width, height = metrics.horizontalAdvance(text), metrics.height()
+        elif image is None:
+            size = metrics.size(Qt.TextFlag.TextShowMnemonic, "XXXX")
+            width, height = size.width(), metrics.height()
         else:
-            icon = self.image.resolved(DSIconSize.SM, color).padded(right=extra)
-            self.setIcon(icon.icon)
-        self.setIconSize(QSize(width, DSIconSize.SM))
+            width, height = 0, 0
+        if image is not None:
+            width += DSIconSize.SM + (
+                _ICON_SPACING_WITH_TEXT if text else _ICON_SPACING
+            )
+            height = max(height, DSIconSize.SM)
+        border = 2 if self._resolve_colors()[3] is not None else 0
+        return QSize(width + 2 * LAYOUT.space14 + border, height + border)
+
+    @override
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
 
     @override
     def paintEvent(self, event) -> None:
-        super().paintEvent(event)
-        image = self.image
-        if image is None or not image.is_icon or self._state == DSButtonState.LOADING:
+        if self.isEnabled():
+            painter = QPainter(self)
+            self._paint_button(painter)
+            painter.end()
             return
-        resolved = image.resolved(DSIconSize.SM, self._icon_color)
-        size = resolved.icon_size
-        icon_width = self.iconSize().width()
-        text_width = (
-            self.fontMetrics().horizontalAdvance(self.text()) + _QT_ICON_TEXT_GAP
-            if self.text()
-            else 0
-        )
-        content = self.rect().adjusted(LAYOUT.space14, 0, -LAYOUT.space14, 0)
-        left = content.left() + (content.width() - icon_width - text_width) / 2
-        top = (self.height() - size) / 2
+        ratio = self.devicePixelRatioF()
+        layer = QPixmap(self.size() * ratio)
+        layer.setDevicePixelRatio(ratio)
+        layer.fill(Qt.GlobalColor.transparent)
+        layer_painter = QPainter(layer)
+        self._paint_button(layer_painter)
+        layer_painter.end()
         painter = QPainter(self)
-        paint_icon(
-            painter,
-            QRectF(
-                QPointF(int(left), round(top) + resolved.icon_offset_y),
-                QSize(size, size).toSizeF(),
-            ),
-            resolved.icon_glyph,
-            size,
-            resolved.icon_color,
-        )
+        painter.setOpacity(_DISABLED_OPACITY)
+        painter.drawPixmap(0, 0, layer)
         painter.end()
+
+    def _paint_button(self, painter: QPainter) -> None:
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        background, border = self._surface_colors(self.visual_state())
+        rect = QRectF(self.rect())
+        radius = LAYOUT.radius4
+        if border is not None:
+            painter.setPen(QPen(border, 1))
+            rect = rect.adjusted(0.5, 0.5, -0.5, -0.5)
+            radius -= 0.5
+        else:
+            painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(background)
+        painter.drawRoundedRect(rect, radius, radius)
+        content = QRectF(self.rect()).adjusted(LAYOUT.space14, 0, -LAYOUT.space14, 0)
+        self._paint_content(painter, content, None if self.is_loading else self.image)
+
+    @override
+    def _content_color(self, state: DSButtonVisualState) -> QColor:
+        return self._resolve_colors()[2]
+
+    def _surface_colors(
+        self, state: DSButtonVisualState
+    ) -> tuple[QColor, QColor | None]:
+        background, hover, _, border = self._resolve_colors()
+        match state:
+            case DSButtonVisualState.HOVER | DSButtonVisualState.PRESSED:
+                return hover, border
+            case _:
+                return background, border
 
     def update_state(self, state: DSButtonState) -> None:
         """Aplica o estado; toda transição parte do estado padrão, sem herdar o anterior."""
         self._state = state
-
-        # Todo estado parte da mesma base — sem isso, um DISABLED anterior
-        # deixaria a opacidade e o enabled=False presos numa transição pra
-        # LOADING, já que só DEFAULT limpava esses dois explicitamente.
         self.set_loading(state == DSButtonState.LOADING)
-        self.setEnabled(True)
-        self.setGraphicsEffect(None)
-
-        match state:
-            case DSButtonState.DEFAULT:
-                self.setText(self._label)
-
-            case DSButtonState.DISABLED:
-                self.setText(self._label)
-                self.setEnabled(False)
-                effect = QGraphicsOpacityEffect(self)
-                effect.setOpacity(_DISABLED_OPACITY)
-                self.setGraphicsEffect(effect)
+        self.setEnabled(state != DSButtonState.DISABLED)
+        if state != DSButtonState.LOADING:
+            self.setText(self._label)
 
     def set_action(self, callback: Callable[[], None]) -> None:
         """Conecta `callback` ao clique."""
@@ -175,10 +193,11 @@ class DSButton(
 
     def refresh_style(self) -> None:
         """Reaplica as cores; necessário após alterar `color` ou `text_color`."""
-        self._apply_image()
+        self.update()
 
     def _apply_palette(self) -> None:
-        self._apply_image()
+        self.updateGeometry()
+        self.update()
 
     # ── Largura ──────────────────────────────────────────────────────────────
 
@@ -200,25 +219,6 @@ class DSButton(
             self.setMinimumWidth(self._type.min_width)
 
     # ── Estilo ───────────────────────────────────────────────────────────────
-
-    def _apply_style(self) -> QColor:
-        bg, bg_hover, text, border = self._resolve_colors()
-
-        border_css = f"1px solid {qss_color(border)}" if border else "none"
-        rules = [
-            (
-                "QPushButton {"
-                f"  background-color: {qss_color(bg)};"
-                f"  color: {qss_color(text)};"
-                f"  border-radius: {LAYOUT.radius4}px;"
-                f"  border: {border_css};"
-                f"  padding: 0 {LAYOUT.space14}px;"
-                "}"
-            ),
-            f"QPushButton:hover {{ background-color: {qss_color(bg_hover)}; }}",
-        ]
-        self.setStyleSheet(" ".join(rules))
-        return text
 
     def _resolve_colors(self) -> tuple[QColor, QColor, QColor, QColor | None]:
         palette = self.palette
@@ -256,11 +256,10 @@ class DSButton(
 
     def _hide_loading_content(self) -> None:
         self.setText("")
-        self.setIcon(DSImage().icon)
 
     def _show_loading_content(self) -> None:
         self.setText(self._label)
-        self._apply_image()
+        self.updateGeometry()
 
     def _on_loading_tick(self, frame: str) -> None:
         self.setText(frame)

@@ -59,7 +59,6 @@ class TestComponentsRender:
         # When
         button.resize(button.sizeHint())
         # Then
-        assert not button.icon().isNull()
         assert not button.grab().isNull()
 
     @pytest.mark.parametrize(
