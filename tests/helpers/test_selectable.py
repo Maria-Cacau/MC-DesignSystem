@@ -199,7 +199,16 @@ def test_without_allow_empty_multiple_keeps_last_selected(loaded):
     assert host.selected_options == (C,)
 
 
-def test_set_option_enabled_updates_option_and_deselects_nothing_by_itself(loaded):
+def test_disabling_a_selected_option_keeps_it_selected(loaded):
+    host, _ = loaded
+    host.set_selected(["a"])
+    host.set_option_enabled("a", False)
+    assert host.selected_options[0].key == "a"
+    host.toggle("a")
+    assert host.selected_options[0].key == "a"
+
+
+def test_set_option_enabled_updates_option(loaded):
     host, _ = loaded
     host.set_option_enabled("a", False)
     assert not host.is_enabled("a")
