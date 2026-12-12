@@ -40,6 +40,7 @@ class DSIcon(StrEnum):
     CHEVRON_LEFT = "\ue018"
     CHEVRON_RIGHT = "\ue019"
     META = "\ue01a"
+    SETTINGS = "\ue01b"
 
 
 class DSIconSize(IntEnum):
