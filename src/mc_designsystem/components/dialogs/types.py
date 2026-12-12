@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from mc_designsystem.helpers import DSInputMask
-from mc_designsystem.tokens import DSIcon, DSStatusType
+from mc_designsystem.tokens import DSIcon, DSPalette, DSStatusType
 
 
 class DSDialogActionRole(Enum):
@@ -26,11 +26,12 @@ class DSDialogActionRole(Enum):
 
 @dataclass(frozen=True)
 class DSDialogAction:
-    """Um botão da faixa inferior. `default` é o botão acionado pelo Enter."""
+    """Um botão da faixa inferior. `default` é o botão acionado pelo Enter; `palette`, quando dado, substitui a paleta do papel no botão."""
 
     text: str
     role: DSDialogActionRole = DSDialogActionRole.PRIMARY
     default: bool = False
+    palette: DSPalette | None = None
 
 
 @dataclass(frozen=True)

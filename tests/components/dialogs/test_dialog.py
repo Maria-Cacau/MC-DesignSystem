@@ -19,6 +19,7 @@ Confirm
 - Non default secondary button keeps the light border
 - Disabled primary uses the subtle surface and text
 - Enabled primary stays filled
+- Action palette replaces the role palette
 
 Header
 - Status icon follows the status
@@ -33,6 +34,8 @@ Content and actions
 - Set content places the widget
 - Set content replaces the previous widget
 - Set actions keeps order roles and default
+- Set actions rejects more than one default
+- Set content schedules the old widget for deletion
 - Buttons are right aligned in the given order
 - Escape without cancel action closes with none
 - Enter triggers the default action
@@ -55,6 +58,7 @@ Form
 - Mask is applied to the field
 - Form without validate accepts
 - Enter on an incomplete form keeps the dialog open
+- Tab order goes through the fields then the action buttons
 """
 
 import pytest
@@ -106,7 +110,7 @@ def click(dialog, text):
     next(b for b in dialog.buttons if b.text() == text).click()
 
 
-class TestMessage:
+class TestDSDialogMessage:
     def test_message_returns_after_the_action(self):
         # Given
         on_modal(lambda dialog: click(dialog, "OK"))
@@ -129,7 +133,7 @@ class TestMessage:
         seen = []
         on_modal(lambda dialog: (seen.append(dialog.actions), dialog.reject()))
         # When
-        DSDialog.message(None, MODEL, "Entendi")
+        DSDialog.message(None, MODEL, action_text="Entendi")
         # Then
         assert [a.text for a in seen[0]] == ["Entendi"]
         assert seen[0][0].default
@@ -154,7 +158,7 @@ class TestMessage:
         assert seen == ["Planilhas"]
 
 
-class TestConfirm:
+class TestDSDialogConfirm:
     def test_confirm_returns_true_when_the_action_is_chosen(self):
         # Given
         on_modal(lambda dialog: click(dialog, "Remover"))
@@ -275,7 +279,7 @@ class TestConfirm:
         )
 
 
-class TestHeader:
+class TestDSDialogHeader:
     @pytest.mark.parametrize(
         ("status", "icon"),
         [
@@ -351,7 +355,7 @@ class TestHeader:
         assert dialog.height() > short_height
 
 
-class TestContentAndActions:
+class TestDSDialogContentAndActions:
     def test_set_content_places_the_widget(self, make_dialog):
         # Given
         dialog = make_dialog()
@@ -491,7 +495,7 @@ def form(make_dialog):
     return build
 
 
-class TestForm:
+class TestDSDialogForm:
     def test_form_window_title_is_its_title(self, form):
         # When
         dialog = form()
@@ -605,9 +609,9 @@ class TestForm:
         # When
         result = DSDialog.form(
             None,
-            title="Conectar",
-            action="Conectar",
-            fields=FIELDS,
+            "Conectar",
+            "Conectar",
+            FIELDS,
             validate=ValidatorMock(),
         )
         # Then
@@ -617,7 +621,7 @@ class TestForm:
         # Given
         on_modal(lambda dialog: click(dialog, "Cancelar"))
         # When
-        result = DSDialog.form(None, title="Conectar", action="Conectar", fields=FIELDS)
+        result = DSDialog.form(None, "Conectar", "Conectar", FIELDS)
         # Then
         assert result is None
 
@@ -658,3 +662,58 @@ class TestForm:
         # Then
         assert dialog.isVisible()
         assert dialog.chosen is None
+
+
+class TestDSDialogActionPalette:
+    def test_action_palette_replaces_the_role_palette(self, make_dialog):
+        # Given
+        dialog = make_dialog()
+        custom = DSPalette(text=DSStatusType.WARNING.color)
+        # When
+        dialog.set_actions([DSDialogAction("Remover", DESTRUCTIVE, palette=custom)])
+        # Then
+        assert dialog.buttons[0].palette == custom
+
+
+class TestDSDialogActionsGuard:
+    def test_set_actions_rejects_more_than_one_default(self, make_dialog):
+        # Given
+        dialog = make_dialog()
+        actions = [
+            DSDialogAction("A", PRIMARY, default=True),
+            DSDialogAction("B", CANCEL, default=True),
+        ]
+        # When / Then
+        with pytest.raises(ValueError):
+            dialog.set_actions(actions)
+
+
+class TestDSDialogLifecycle:
+    def test_set_content_schedules_the_old_widget_for_deletion(
+        self, make_dialog, qtbot
+    ):
+        # Given
+        dialog = make_dialog()
+        first = QWidget()
+        dialog.set_content(first)
+        # When
+        with qtbot.waitSignal(first.destroyed, timeout=1000):
+            dialog.set_content(QWidget())
+        # Then
+        assert dialog.content is not first
+
+    def test_tab_order_goes_through_the_fields_then_the_action_buttons(self, form):
+        # Given
+        dialog = form()
+        dialog.show()
+        order = []
+        widget = dialog.inputs["link"]._edit
+        # When
+        for _ in range(4):
+            order.append(widget)
+            widget = widget.nextInFocusChain()
+            while not widget.focusPolicy() & Qt.FocusPolicy.TabFocus:
+                widget = widget.nextInFocusChain()
+        # Then
+        assert order[1] is dialog.inputs["nome"]._edit
+        assert order[2:] == [dialog.buttons[0], dialog.buttons[1]]

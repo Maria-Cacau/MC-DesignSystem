@@ -177,6 +177,8 @@ class DSDialog(DSPaletteable, QDialog):
         self._body_changed()
 
     def set_actions(self, actions: list[DSDialogAction]) -> None:
+        if sum(action.default for action in actions) > 1:
+            raise ValueError("Only one action can be the default.")
         self._actions = tuple(actions)
         self._rebuild_buttons()
 
@@ -202,8 +204,8 @@ class DSDialog(DSPaletteable, QDialog):
         cls,
         parent,
         model: DSDialogModel,
-        action_text: str = _DEFAULT_ACTION,
         *,
+        action_text: str = _DEFAULT_ACTION,
         window_title: str | None = None,
     ) -> None:
         """Aviso com um único botão primário, que é o padrão."""
@@ -220,8 +222,8 @@ class DSDialog(DSPaletteable, QDialog):
         parent,
         model: DSDialogModel,
         action: str,
-        destructive: bool = False,
         *,
+        destructive: bool = False,
         window_title: str | None = None,
     ) -> bool:
         """Pergunta com a ação e `Cancelar`; o padrão (Enter) é `Cancelar`. `True` só se a ação foi escolhida."""
@@ -242,10 +244,10 @@ class DSDialog(DSPaletteable, QDialog):
     def form(
         cls,
         parent,
-        *,
         title: str,
         action: str,
         fields: list[DSDialogField],
+        *,
         validate: DSDialogValidator | None = None,
     ) -> dict[str, str] | None:
         """Formulário de campos de texto. Devolve `{chave: valor}` ou `None` se cancelado."""
@@ -442,6 +444,8 @@ class DSDialog(DSPaletteable, QDialog):
 
     def _button_palette(self, action: DSDialogAction) -> DSPalette:
         base = self.palette
+        if action.palette is not None:
+            return action.palette
         match action.role:
             case DSDialogActionRole.PRIMARY:
                 return base
