@@ -1,0 +1,110 @@
+{
+  "bg": {
+    "canvas": {
+      "$type": "color",
+      "$value": "{warm.50}"
+    },
+    "surface": {
+      "$type": "color",
+      "$value": "{warm.0}"
+    },
+    "surface-subtle": {
+      "$type": "color",
+      "$value": "{warm.100}"
+    },
+    "brand": {
+      "$type": "color",
+      "$value": "{brown.900}"
+    },
+    "brand-hovered": {
+      "$type": "color",
+      "$value": "{brown.800}"
+    },
+    "accent": {
+      "$type": "color",
+      "$value": "{orange.300}"
+    }
+  },
+  "fg": {
+    "default": {
+      "$type": "color",
+      "$value": "{warm.900}"
+    },
+    "muted": {
+      "$type": "color",
+      "$value": "{warm.700}"
+    },
+    "subtle": {
+      "$type": "color",
+      "$value": "{warm.500}"
+    },
+    "on-brand": {
+      "$type": "color",
+      "$value": "{warm.200}"
+    },
+    "inverse": {
+      "$type": "color",
+      "$value": "{warm.0}"
+    },
+    "on-brand-muted": {
+      "$type": "color",
+      "$value": "{warm.600}"
+    }
+  },
+  "border": {
+    "default": {
+      "$type": "color",
+      "$value": "{warm.300}"
+    },
+    "subtle": {
+      "$type": "color",
+      "$value": "{warm.150}"
+    },
+    "focus": {
+      "$type": "color",
+      "$value": "{orange.500}"
+    }
+  },
+  "status": {
+    "success": {
+      "fg": {
+        "$type": "color",
+        "$value": "{green.600}"
+      },
+      "bg": {
+        "$type": "color",
+        "$value": "{green.50}"
+      }
+    },
+    "warning": {
+      "fg": {
+        "$type": "color",
+        "$value": "{amber.500}"
+      },
+      "bg": {
+        "$type": "color",
+        "$value": "{amber.50}"
+      }
+    },
+    "error": {
+      "fg": {
+        "$type": "color",
+        "$value": "{red.600}"
+      },
+      "bg": {
+        "$type": "color",
+        "$value": "{red.50}"
+      }
+    },
+    "info": {
+      "fg": {
+        "$type": "color",
+        "$value": "{blue.600}"
+      },
+      "bg": {
+        "$type": "color",
+        "$value": "{blue.50}"
+      }
+    }
+  }
+}

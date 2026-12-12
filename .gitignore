@@ -11,6 +11,8 @@ build/
 htmlcov/
 .DS_Store
 docs/
+snapshot-report.json
+snapshot-tmp/
 
 # Graphify: only graph.json and GRAPH_REPORT.md are versioned
 graphify-out/*
