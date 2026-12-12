@@ -2,14 +2,18 @@
 
 TestDSDetailList
 - Empty list without title has zero height
-- Height is rows times 20 plus the 4 px gaps
+- Height is rows times the row height plus the row spacing
 - Title adds its block to the height
 - Title setter shows and hides the title
 - Label width setter moves the value column
-- Row rect stacks the rows with a 4 px gap
+- Row rect stacks the rows with the default spacing
 - Row rect starts below the title
 - Row rect out of range raises
 - Set rows replaces the rows and updates the height
+- Row spacing defaults to 8
+- Row spacing keyword sets the distance between rows
+- Row spacing setter changes the row distance and the total height
+- Row height grows when the font is taller than 20 px
 
 TestDSDetailListPainting
 - Success status paints the icon in the success color
@@ -32,11 +36,12 @@ from PyQt6.QtGui import QColor, QFontMetrics
 from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.components import DSDetailList, DSDetailRow
+from mc_designsystem.components.details import detail_list as detail_list_module
 from mc_designsystem.tokens import DSIconSize, DSLabelStyle, DSPalette, DSStatusType
 from tests.support.details import region_bounds, render
 
-ROW_HEIGHT = 20
-GAP = 4
+MIN_ROW_HEIGHT = 20
+DEFAULT_SPACING = 8
 ICON_SLOT = int(DSIconSize.SM) + 8
 ICON_TOLERANCE = (
     16  # diagonal icon strokes are antialiased and rarely reach the pure color
@@ -55,6 +60,12 @@ def make(qtbot):
         return details
 
     return build
+
+
+def row_height() -> int:
+    fonts = (DSLabelStyle.body.text_style, DSLabelStyle.mono.text_style)
+    heights = (QFontMetrics(style.to_qfont()).height() for style in fonts)
+    return max(MIN_ROW_HEIGHT, *heights)
 
 
 def title_block() -> int:
@@ -77,12 +88,12 @@ class TestDSDetailList:
         assert height == 0
         assert details.minimumSizeHint().height() == 0
 
-    @pytest.mark.parametrize(
-        ("count", "expected"),
-        [(1, ROW_HEIGHT), (2, 2 * ROW_HEIGHT + GAP), (3, 3 * ROW_HEIGHT + 2 * GAP)],
-    )
-    def test_height_is_rows_times_20_plus_the_gaps(self, make, count, expected):
+    @pytest.mark.parametrize("count", [1, 2, 3])
+    def test_height_is_rows_times_the_row_height_plus_the_row_spacing(
+        self, make, count
+    ):
         # Given
+        expected = count * row_height() + (count - 1) * DEFAULT_SPACING
         rows = [DSDetailRow(f"Item {i}", "x") for i in range(count)]
         details = make(rows)
         # When
@@ -147,15 +158,16 @@ class TestDSDetailList:
         # Then
         assert details.sizeHint().width() == before + 40
 
-    def test_row_rect_stacks_the_rows_with_a_4_px_gap(self, make):
+    def test_row_rect_stacks_the_rows_with_the_default_spacing(self, make):
         # Given
         details = make(ROWS + [DSDetailRow("Nome", "Maria")])
         details.resize(300, details.sizeHint().height())
         # When
         rects = [details.row_rect(i) for i in range(3)]
         # Then
-        assert [rect.top() for rect in rects] == [0, 24, 48]
-        assert all(rect.height() == ROW_HEIGHT for rect in rects)
+        step = row_height() + DEFAULT_SPACING
+        assert [rect.top() for rect in rects] == [0, step, 2 * step]
+        assert all(rect.height() == row_height() for rect in rects)
         assert all(rect.width() == 300 for rect in rects)
 
     def test_row_rect_starts_below_the_title(self, make):
@@ -166,7 +178,7 @@ class TestDSDetailList:
         second = details.row_rect(1)
         # Then
         assert first.top() == title_block()
-        assert second.top() == title_block() + ROW_HEIGHT + GAP
+        assert second.top() == title_block() + row_height() + DEFAULT_SPACING
 
     @pytest.mark.parametrize("index", [-1, 2, 10])
     def test_row_rect_out_of_range_raises(self, make, index):
@@ -184,7 +196,63 @@ class TestDSDetailList:
         details.set_rows(new_rows)
         # Then
         assert details.rows == tuple(new_rows)
-        assert details.sizeHint().height() == 4 * ROW_HEIGHT + 3 * GAP
+        assert details.sizeHint().height() == 4 * row_height() + 3 * DEFAULT_SPACING
+
+    def test_row_spacing_defaults_to_8(self, make):
+        # Given
+        details = make(ROWS)
+        # When
+        spacing = details.row_spacing
+        # Then
+        assert spacing == 8
+
+    def test_row_spacing_keyword_sets_the_distance_between_rows(self, make):
+        # Given
+        details = make(ROWS, row_spacing=16)
+        # When
+        distance = details.row_rect(1).top() - details.row_rect(0).top()
+        # Then
+        assert details.row_spacing == 16
+        assert distance == row_height() + 16
+
+    def test_row_spacing_setter_changes_the_row_distance_and_the_total_height(
+        self, make
+    ):
+        # Given
+        details = make(ROWS)
+        before = details.sizeHint().height()
+        # When
+        details.row_spacing = 20
+        distance = details.row_rect(1).top() - details.row_rect(0).top()
+        # Then
+        assert details.row_spacing == 20
+        assert distance == row_height() + 20
+        assert details.sizeHint().height() == before + 20 - DEFAULT_SPACING
+        assert details.minimumSizeHint().height() == before + 20 - DEFAULT_SPACING
+
+    def test_row_height_grows_when_the_font_is_taller_than_20_px(
+        self, make, monkeypatch
+    ):
+        # Given
+        class TallMetrics:
+            def __init__(self, font):
+                pass
+
+            def height(self) -> int:
+                return 30
+
+            def horizontalAdvance(self, text: str) -> int:
+                return 0
+
+        monkeypatch.setattr(detail_list_module, "QFontMetrics", TallMetrics)
+        details = make(ROWS)
+        details.resize(300, details.sizeHint().height())
+        # When
+        rects = [details.row_rect(0), details.row_rect(1)]
+        # Then
+        assert all(rect.height() == 30 for rect in rects)
+        assert rects[1].top() - rects[0].top() == 30 + DEFAULT_SPACING
+        assert details.sizeHint().height() == 2 * 30 + DEFAULT_SPACING
 
     def test_set_rows_to_empty_collapses_the_height(self, make):
         # Given
