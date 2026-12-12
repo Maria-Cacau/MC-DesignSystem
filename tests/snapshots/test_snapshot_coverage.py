@@ -4,7 +4,7 @@
 - Every declared state has a story or a pending entry
 - A pending entry never has a story
 - Story ids are unique
-- Every baseline belongs to a story
+- Every baseline belongs to a story, whatever the case of its extension
 - Missing baselines are listed by id
 - Story id joins slug, variant and state
 - Component slug is snake case with the ds prefix
@@ -77,15 +77,16 @@ class TestSnapshotCoverage:
         # Then
         assert not duplicated
 
-    def test_every_baseline_belongs_to_a_story(self):
+    def test_every_baseline_belongs_to_a_story_whatever_the_case_of_its_extension(self):
         # Given
         known = {f"{story.id}.png" for story in REGISTRY}
 
         # When
         orphans = [
             path.relative_to(SNAPSHOTS).as_posix()
-            for path in SNAPSHOTS.rglob("*.png")
-            if path.relative_to(SNAPSHOTS).as_posix() not in known
+            for path in SNAPSHOTS.rglob("*")
+            if path.suffix.lower() == ".png"
+            and path.relative_to(SNAPSHOTS).as_posix() not in known
         ]
 
         # Then
