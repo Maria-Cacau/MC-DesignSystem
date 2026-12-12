@@ -52,6 +52,7 @@ class DSSelectable:
         keys = [option.key for option in options]
         if len(set(keys)) != len(keys):
             raise ValueError(f"Duplicate option keys: {keys!r}")
+        self._validate_options(options)
         previous = self.selected_options
         self._options = list(options)
         self._selected = set()
@@ -113,6 +114,9 @@ class DSSelectable:
 
     def _on_selection_changed(self) -> None:
         pass
+
+    def _validate_options(self, options: Sequence["DSOption"]) -> None:
+        """Hook: levanta `ValueError` para recusar `options` antes de qualquer mudança de estado."""
 
     def _on_options_changed(self) -> None:
         pass

@@ -6,6 +6,15 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QButtonGroup, QFrame, QVBoxLayout, QWidget
 
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_part_name,
+    ds_set_style_role,
+    ds_style_selector,
+    ds_unique_segments,
+)
 from mc_designsystem.tokens import (
     LAYOUT,
     DSLabelStyle,
@@ -19,14 +28,12 @@ from ..palette import DSPaletteable
 from .nav_item import _DSNavItemButton
 from .types import DSNavGroup, DSNavItem
 
-_OBJECT_NAME = "DSSidebar"
-
 _WIDTH = 220
 _DIVIDER_ALPHA = 0.08
 _HEADER_PADDING = LAYOUT.space14
 
 
-class DSSidebar(DSPaletteable, QFrame):
+class DSSidebar(DSPaletteable, DSIdentifiable, QFrame):
     """Barra lateral de navegação: header opcional, grupos e itens de seleção exclusiva.
 
     Os itens empilham no topo; o espaço restante fica vazio. `item_selected`
@@ -44,6 +51,8 @@ class DSSidebar(DSPaletteable, QFrame):
     ```
     """
 
+    _IDENTIFIER_PARTS = (DSIdentifierPart.ITEM,)
+
     item_selected = pyqtSignal(object)
 
     def __init__(
@@ -53,10 +62,12 @@ class DSSidebar(DSPaletteable, QFrame):
         group_spacing: int = LAYOUT.space12,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
-        self.setObjectName(_OBJECT_NAME)
+        ds_set_style_role(self, DSStyleRole.SIDEBAR)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFixedWidth(_WIDTH)
         self._apply_background()
@@ -86,6 +97,7 @@ class DSSidebar(DSPaletteable, QFrame):
         self.set_header(header)
         for group in groups:
             self.add_group(group.title, group.items)
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -112,8 +124,10 @@ class DSSidebar(DSPaletteable, QFrame):
     def add_group(self, title: str | None, items: Sequence[DSNavItem]) -> None:
         """Acrescenta ao fim um grupo de itens; `title=None` os agrupa sem rótulo.
 
-        Chave já usada levanta `ValueError`.
+        Chave já usada, ou que gere nome repetido com o identificador, levanta `ValueError` e nada é
+        acrescentado.
         """
+        self._check_new_keys([item.key for item in items])
         if title is not None:
             label = DSLabel(title, DSLabelStyle.nav_group, palette=self.palette)
             self._apply_group_margins(label)
@@ -121,6 +135,7 @@ class DSSidebar(DSPaletteable, QFrame):
             self._layout.addWidget(label)
         for item in items:
             self._add_item(item)
+        self._apply_identifier(self._identifier)
 
     def set_current(self, key: Hashable) -> None:
         """Marca o item de `key` como ativo, sem emitir `item_selected`; chave desconhecida ou item desabilitado é ignorado."""
@@ -131,6 +146,13 @@ class DSSidebar(DSPaletteable, QFrame):
     def set_item_enabled(self, key: Hashable, enabled: bool) -> None:
         """Habilita ou desabilita o item de `key`."""
         self._buttons[key].setEnabled(enabled)
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        if identifier is not None:
+            ds_unique_segments(list(self._buttons))
+        for key, button in self._buttons.items():
+            button.set_identifier(ds_part_name(identifier, DSIdentifierPart.ITEM, key))
 
     def _apply_palette(self) -> None:
         self._apply_background()
@@ -147,7 +169,7 @@ class DSSidebar(DSPaletteable, QFrame):
 
     def _apply_background(self) -> None:
         self.setStyleSheet(
-            f"#{_OBJECT_NAME} {{ background-color: {qss_color(self.palette.surface)}; border: none; }}"
+            f"{ds_style_selector(DSStyleRole.SIDEBAR)} {{ background-color: {qss_color(self.palette.surface)}; border: none; }}"
         )
 
     def set_item_tag(
@@ -158,9 +180,14 @@ class DSSidebar(DSPaletteable, QFrame):
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
+    def _check_new_keys(self, new_keys: list[Hashable]) -> None:
+        keys = [*self._buttons, *new_keys]
+        if len(set(keys)) != len(keys):
+            raise ValueError(f"Chave duplicada na sidebar: {new_keys!r}")
+        if self._identifier is not None:
+            ds_unique_segments(keys)
+
     def _add_item(self, item: DSNavItem) -> None:
-        if item.key in self._buttons:
-            raise ValueError(f"Chave duplicada na sidebar: {item.key!r}")
         button = _DSNavItemButton(
             item.text, item.image, item.tag, item.tag_color, self.palette
         )
@@ -205,7 +232,7 @@ class DSSidebar(DSPaletteable, QFrame):
 
 def _make_divider(palette: DSPalette) -> QFrame:
     divider = QFrame()
-    divider.setObjectName("DSSidebarDivider")
+    ds_set_style_role(divider, DSStyleRole.SIDEBAR_DIVIDER)
     divider.setFixedHeight(1)
     _style_divider(divider, palette)
     return divider
@@ -214,5 +241,5 @@ def _make_divider(palette: DSPalette) -> QFrame:
 def _style_divider(divider: QFrame, palette: DSPalette) -> None:
     color = qss_color(with_alpha(palette.fill, _DIVIDER_ALPHA))
     divider.setStyleSheet(
-        f"#DSSidebarDivider {{ background-color: {color}; border: none; }}"
+        f"{ds_style_selector(DSStyleRole.SIDEBAR_DIVIDER)} {{ background-color: {color}; border: none; }}"
     )

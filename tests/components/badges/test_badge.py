@@ -19,11 +19,14 @@
 - Pill radius is half of the height
 - Small badge is shorter than medium
 - Width grows with text
+- Identifier names the root
+- Set identifier none clears the name
 """
 
 import re
 
 import pytest
+from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.components import DSBadge, DSBadgeSize
 from mc_designsystem.tokens import (
@@ -205,3 +208,23 @@ class TestBadge:
         assert (
             make("a").sizeHint().width() < make("a much longer text").sizeHint().width()
         )
+
+
+class TestBadgeIdentifier:
+    def test_identifier_names_the_root(self, add):
+        # Given
+        host = add(QWidget())
+        # When
+        widget = DSBadge("New", identifier="status", parent=host)
+        # Then
+        assert widget.identifier == "status"
+        assert host.findChild(DSBadge, "status") is widget
+
+    def test_set_identifier_none_clears_the_name(self, add):
+        # Given
+        widget = add(DSBadge("New", identifier="status"))
+        # When
+        widget.set_identifier(None)
+        # Then
+        assert widget.identifier is None
+        assert widget.objectName() == ""

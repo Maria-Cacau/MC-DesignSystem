@@ -10,13 +10,18 @@
 - Mono uses the mono family
 - Default font is body
 - Alignment is applied to the editor
+- Identifier names field label and error
+- Typing into the named field changes the text
+- Named error shows the status message
+- Set identifier none clears the parts
 """
 
 import pytest
 from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QLabel, QLineEdit
 
 from mc_designsystem.components import DSInputType, DSTextInput
-from mc_designsystem.tokens import TYPOGRAPHY
+from mc_designsystem.tokens import TYPOGRAPHY, DSStatusType
 from tests.mocks import SignalRecorderMock
 
 
@@ -113,3 +118,43 @@ class TestTextInput:
         field = make(alignment=Qt.AlignmentFlag.AlignRight)
         # Then
         assert field._edit.alignment() & Qt.AlignmentFlag.AlignRight
+
+
+class TestTextInputIdentifier:
+    def test_identifier_names_field_label_and_error(self, add):
+        # When
+        field = add(DSTextInput("Name", identifier="customer"))
+        # Then
+        assert field.objectName() == "customer"
+        assert field.findChild(QLineEdit, "customer.field") is not None
+        assert field.findChild(QLabel, "customer.label").text() != ""
+        assert field.findChild(QLabel, "customer.error") is not None
+
+    def test_typing_into_the_named_field_changes_the_text(self, add, qtbot):
+        # Given
+        field = add(DSTextInput("Name", identifier="customer"))
+        field.show()
+        # When
+        qtbot.keyClicks(field.findChild(QLineEdit, "customer.field"), "abc")
+        # Then
+        assert field.text == "abc"
+
+    def test_named_error_shows_the_status_message(self, add):
+        # Given
+        field = add(DSTextInput("Name", identifier="customer"))
+        field.show()
+        # When
+        field.set_status(DSStatusType.ERROR, "Required")
+        # Then
+        error = field.findChild(QLabel, "customer.error")
+        assert error.text() == "Required"
+        assert error.isVisible()
+
+    def test_set_identifier_none_clears_the_parts(self, add):
+        # Given
+        field = add(DSTextInput("Name", identifier="customer"))
+        # When
+        field.set_identifier(None)
+        # Then
+        assert field.findChild(QLineEdit, "customer.field") is None
+        assert field.findChild(QLabel, "customer.error") is None

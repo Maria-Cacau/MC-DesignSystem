@@ -6,6 +6,14 @@ from PyQt6.QtCore import QEvent, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QSizePolicy
 
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_apply_part_name,
+    ds_set_style_role,
+    ds_style_selector,
+)
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -21,9 +29,6 @@ from ..images.image import DSImage
 from ..images.imageable import DSImageable
 from ..palette import DSPaletteable
 
-_OBJECT_NAME = "DSNavItem"
-_TEXT_NAME = "DSNavItemText"
-
 _PADDING_V = LAYOUT.space4
 _PADDING_H = LAYOUT.space8
 _GAP = LAYOUT.space8
@@ -37,13 +42,15 @@ _BAR_HEIGHT = 14
 _BAR_RADIUS = 2
 
 
-class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
+class _DSNavItemButton(DSPaletteable, DSImageable, DSIdentifiable, QAbstractButton):
     """Botão de item da sidebar (privado do pacote; a API pública é `DSNavItem` + `DSSidebar`): ícone, texto e tag opcional.
 
     É um botão checkable: `setChecked(True)` marca o item ativo, e vários itens
     num QButtonGroup exclusivo se coordenam sozinhos. Desabilitado, perde o
     hover e não recebe cliques.
     """
+
+    _IDENTIFIER_PARTS = (DSIdentifierPart.LABEL,)
 
     def __init__(
         self,
@@ -53,11 +60,12 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
         tag_color: QColor | None = None,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._init_imageable(image)
         self._setup_palette(palette or DSPalette.dark_brand())
-        self.setObjectName(_OBJECT_NAME)
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -68,7 +76,7 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
         self._tag_color = tag_color
 
         self._text_label = QLabel(text)
-        self._text_label.setObjectName(_TEXT_NAME)
+        ds_set_style_role(self._text_label, DSStyleRole.NAV_ITEM_TEXT)
         self._text_label.setAttribute(
             Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
         )
@@ -92,6 +100,7 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
         self._sync_tag()
         self._apply_state()
         self.toggled.connect(lambda _: self._apply_state())
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -108,6 +117,10 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
     @property
     def tag_color(self) -> QColor | None:
         return self._tag_color
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        ds_apply_part_name(self._text_label, identifier, DSIdentifierPart.LABEL)
 
     def _apply_palette(self) -> None:
         self._apply_state()
@@ -222,7 +235,7 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
             font.setWeight(QFont.Weight.DemiBold)
         self._text_label.setFont(font)
         self._text_label.setStyleSheet(
-            f"#{_TEXT_NAME} {{ color: {qss_color(color)}; background: transparent; border: none; }}"
+            f"{ds_style_selector(DSStyleRole.NAV_ITEM_TEXT)} {{ color: {qss_color(color)}; background: transparent; border: none; }}"
         )
         if self._icon_label is not None:
             self._icon_label.set_color(color)

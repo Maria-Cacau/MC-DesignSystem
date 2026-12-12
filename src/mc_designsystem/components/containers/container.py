@@ -6,16 +6,21 @@ from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QPainterPath, QRegion, QResizeEvent
 from PyQt6.QtWidgets import QFrame
 
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSStyleRole,
+    ds_set_style_role,
+    ds_style_selector,
+)
 from mc_designsystem.tokens import LAYOUT, DSPalette, DSShadows, qss_color
 
 from ..palette import DSPaletteable
 from .style import DSContainerStyle
 
 _DEFAULT_PADDING = LAYOUT.space16
-_OBJECT_NAME = "DSContainer"
 
 
-class DSContainer(DSPaletteable, QFrame):
+class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
     """Quadro de cantos arredondados que serve de base a cards e painéis.
 
     O fundo vem de `style` e a borda de `bordered`. Os filhos são recortados pelos cantos
@@ -35,6 +40,8 @@ class DSContainer(DSPaletteable, QFrame):
         bordered: bool = True,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
@@ -42,12 +49,13 @@ class DSContainer(DSPaletteable, QFrame):
         self.padding = padding
         self._bordered = bordered
 
-        self.setObjectName(_OBJECT_NAME)
+        ds_set_style_role(self, DSStyleRole.CONTAINER)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._apply_style()
 
         if shadow:
             DSShadows.sm.apply(self)
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -82,10 +90,10 @@ class DSContainer(DSPaletteable, QFrame):
             if self._bordered
             else "none"
         )
-        # Seletor por objectName: QLabel herda de QFrame, então "QFrame { }"
+        # Seletor por papel de estilo: QLabel herda de QFrame, então "QFrame { }"
         # cascateia borda e fundo para os filhos.
         self.setStyleSheet(
-            f"#{_OBJECT_NAME} {{"
+            f"{ds_style_selector(DSStyleRole.CONTAINER)} {{"
             f"  background-color: {qss_color(background)};"
             f"  border: {border};"
             f"  border-radius: {LAYOUT.radius8}px;"

@@ -7,11 +7,14 @@
 - Stat card fixed width locks the width
 - Stat card flexible width releases the maximum
 - Stat card card width setter
+- Identifier names title value and subtitle
+- Identifier keeps the container root named
 """
 
 from PyQt6.QtWidgets import QWIDGETSIZE_MAX
 
 from mc_designsystem.components import (
+    DSLabel,
     DSStatCard,
 )
 from tests.support.values import BLUE
@@ -78,3 +81,21 @@ class TestStatCard:
         card.card_width = 240
         # Then
         assert card.minimumWidth() == 240
+
+
+class TestStatCardIdentifier:
+    def test_identifier_names_title_value_and_subtitle(self, add):
+        # Given
+        card = add(DSStatCard("Orders", "12", subtitle="today", identifier="orders"))
+        # When
+        value = card.findChild(DSLabel, "orders.value")
+        # Then
+        assert value.text() == "12"
+        assert card.findChild(DSLabel, "orders.title") is not None
+        assert card.findChild(DSLabel, "orders.subtitle").text() == "today"
+
+    def test_identifier_keeps_the_container_root_named(self, add):
+        # When
+        card = add(DSStatCard("Orders", "12", identifier="orders"))
+        # Then
+        assert card.objectName() == "orders"

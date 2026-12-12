@@ -10,12 +10,15 @@
 - Single line label does not wrap
 - Alignment flag setter
 - Font matches text style
+- Identifier names the root
+- Set identifier none clears the name
 """
 
 from dataclasses import replace
 
 import pytest
 from PyQt6.QtCore import Qt
+from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.components import DSLabel
 from mc_designsystem.tokens import COLORS, DSLabelStyle, DSPalette, qss_color
@@ -107,3 +110,23 @@ class TestLabel:
     def test_font_matches_text_style(self, make, style):
         # When / Then
         assert make("x", style).font() == style.text_style.to_qfont()
+
+
+class TestLabelIdentifier:
+    def test_identifier_names_the_root(self, add):
+        # Given
+        host = add(QWidget())
+        # When
+        widget = DSLabel("Hello", identifier="status", parent=host)
+        # Then
+        assert widget.identifier == "status"
+        assert host.findChild(DSLabel, "status") is widget
+
+    def test_set_identifier_none_clears_the_name(self, add):
+        # Given
+        widget = add(DSLabel("Hello", identifier="status"))
+        # When
+        widget.set_identifier(None)
+        # Then
+        assert widget.identifier is None
+        assert widget.objectName() == ""

@@ -33,15 +33,30 @@ TestTabsFocusRing:
 - Focus ring depends on focus reason
 - Focus out hides ring
 - Click leaves no ring and arrow afterwards shows it
+
+TestTabsIdentifier:
+- Identifier names an anchor per option
+- Anchor exposes the option text as accessible name
+- Anchor covers the option rect and follows resize
+- Option rect locates the option to click
+- Anchors do not take the mouse
+- Disabled option has a disabled anchor
+- Option index is the position and unknown key raises
+- No anchors without identifier
+- Set identifier none removes the anchors
+- Set identifier renames the anchors
+- Colliding keys raise
 """
 
 import pytest
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
+from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.components import DSOption, DSPalette, DSSelectorBase, DSTabs
 from tests.mocks import SignalRecorderMock
 from tests.support.animation import is_running
+from tests.support.options import A, B, C
 
 
 def opts():
@@ -310,3 +325,120 @@ class TestTabsFocusRing:
         qtbot.keyClick(focusable, Qt.Key.Key_Left)
         # Then
         assert focusable.shows_focus_ring
+
+
+def anchors(selector):
+    return {
+        child.objectName(): child.accessibleName()
+        for child in selector.findChildren(QWidget)
+        if child.objectName()
+    }
+
+
+class TestTabsIdentifier:
+    def test_identifier_names_an_anchor_per_option(self, add):
+        # When
+        selector = add(DSTabs([A, B, C], identifier="filters"))
+        # Then
+        assert selector.objectName() == "filters"
+        assert anchors(selector) == {
+            "filters.option.a": "A",
+            "filters.option.b": "B",
+            "filters.option.c": "C",
+        }
+
+    def test_anchor_exposes_the_option_text_as_accessible_name(self, add):
+        # Given
+        selector = add(DSTabs([A, B, C], identifier="filters"))
+        # When
+        anchor = selector.findChild(QWidget, "filters.option.b")
+        # Then
+        assert anchor.accessibleName() == "B"
+        assert anchor.accessibleIdentifier() == "filters.option.b"
+
+    def test_anchor_covers_the_option_rect_and_follows_resize(self, add):
+        # Given
+        selector = add(DSTabs([A, B, C], identifier="filters"))
+        selector.resize(360, selector.height())
+        selector.show()
+        # When
+        anchor = selector.findChild(QWidget, "filters.option.c")
+        # Then
+        assert anchor.geometry() == selector.option_rect("c")
+        # When
+        selector.resize(480, selector.height())
+        # Then
+        assert anchor.geometry() == selector.option_rect("c")
+
+    def test_option_rect_locates_the_option_to_click(self, add, qtbot):
+        # Given
+        selector = add(DSTabs([A, B, C], identifier="filters"))
+        selector.resize(360, selector.height())
+        selector.show()
+        # When
+        qtbot.mouseClick(
+            selector,
+            Qt.MouseButton.LeftButton,
+            pos=selector.option_rect("c").center(),
+        )
+        # Then
+        assert selector.current_key == "c"
+
+    def test_anchors_do_not_take_the_mouse(self, add):
+        # Given
+        selector = add(DSTabs([A, B, C], identifier="filters"))
+        # When
+        anchor = selector.findChild(QWidget, "filters.option.a")
+        # Then
+        assert anchor.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        assert anchor.focusPolicy() == Qt.FocusPolicy.NoFocus
+
+    def test_disabled_option_has_a_disabled_anchor(self, add):
+        # Given
+        selector = add(DSTabs([A, B, C], identifier="filters"))
+        # When
+        selector.set_option_enabled("b", False)
+        # Then
+        assert not selector.findChild(QWidget, "filters.option.b").isEnabled()
+        assert selector.findChild(QWidget, "filters.option.a").isEnabled()
+
+    def test_option_index_is_the_position_and_unknown_key_raises(self, add):
+        # Given
+        selector = add(DSTabs([A, B, C], identifier="filters"))
+        # When / Then
+        assert [selector.option_index(k) for k in "abc"] == [0, 1, 2]
+        with pytest.raises(ValueError):
+            selector.option_index("zz")
+        with pytest.raises(ValueError):
+            selector.option_rect("zz")
+
+    def test_no_anchors_without_identifier(self, add):
+        # When
+        selector = add(DSTabs([A, B, C]))
+        # Then
+        assert anchors(selector) == {}
+
+    def test_set_identifier_none_removes_the_anchors(self, add):
+        # Given
+        selector = add(DSTabs([A, B, C], identifier="filters"))
+        # When
+        selector.set_identifier(None)
+        # Then
+        assert anchors(selector) == {}
+
+    def test_set_identifier_renames_the_anchors(self, add):
+        # Given
+        selector = add(DSTabs([A, B, C], identifier="filters"))
+        # When
+        selector.set_identifier("period")
+        # Then
+        assert set(anchors(selector)) == {
+            "period.option.a",
+            "period.option.b",
+            "period.option.c",
+        }
+
+    def test_colliding_keys_raise(self, add):
+        # When / Then
+        with pytest.raises(ValueError):
+            add(DSTabs([DSOption("A b", "x"), DSOption("a_b", "y")], identifier="f"))
