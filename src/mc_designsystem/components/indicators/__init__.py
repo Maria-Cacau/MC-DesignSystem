@@ -1,1 +1,1 @@
-from .dot import DSDot
+from .circle import DSCircle

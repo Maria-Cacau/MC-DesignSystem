@@ -7,14 +7,13 @@ from .dialogs import (
     DSDialog,
     DSDialogAction,
     DSDialogActionRole,
-    DSDialogField,
     DSDialogModel,
 )
 from .feedback import DSEmptyState, DSNotice
 from .headers import DSSectionHeader
 from .icons import DSIconLabel
 from .images import DSImage, DSImageable
-from .indicators import DSDot
+from .indicators import DSCircle
 from .inputs import (
     DSAreaInput,
     DSCheckbox,

@@ -1,7 +1,7 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
-from mc_designsystem.components.indicators import DSDot
+from mc_designsystem.components.indicators import DSCircle
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -13,6 +13,7 @@ from mc_designsystem.tokens import (
 from ..palette import DSPaletteable
 
 _HEIGHT = 28
+_DOT_DIAMETER = 6
 _PADDING_H = LAYOUT.space14
 _GAP = LAYOUT.space8
 _RADIUS = LAYOUT.radius8
@@ -38,7 +39,7 @@ class DSStatusBar(DSPaletteable, QFrame):
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFixedHeight(_HEIGHT)
 
-        self._dot = DSDot(status.color, parent=self)
+        self._dot = DSCircle(_DOT_DIAMETER, status.color, parent=self)
 
         self._text_label = QLabel(text)
         self._text_label.setObjectName(_TEXT_NAME)
