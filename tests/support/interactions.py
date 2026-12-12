@@ -1,11 +1,8 @@
 """State techniques of the snapshot stories, applied after the widget is shown."""
 
 from PyQt6.QtCore import QPoint, Qt
-from PyQt6.QtGui import QColor, QPixmap
 from PyQt6.QtTest import QTest
-from PyQt6.QtWidgets import QWidget
-
-from mc_designsystem.components import DSImage
+from PyQt6.QtWidgets import QLineEdit, QPlainTextEdit, QTextEdit, QWidget
 
 
 def hover(target: QWidget, pos: QPoint | None = None) -> None:
@@ -14,12 +11,13 @@ def hover(target: QWidget, pos: QPoint | None = None) -> None:
 
 
 def focus(target: QWidget) -> None:
-    """Gives keyboard focus to `target`, as a Tab key would."""
+    """Gives keyboard focus to `target`, as a Tab key would, without a text caret.
+
+    The caret blinks on a timer, so a capture would randomly include it or not. A line edit
+    draws no caret while read-only; a text edit does with a zero-width caret.
+    """
     target.setFocus(Qt.FocusReason.TabFocusReason)
-
-
-def solid_image(color: str = "#7C5A3B", size: int = 40) -> DSImage:
-    """Deterministic stand-in for a photo."""
-    pixmap = QPixmap(size, size)
-    pixmap.fill(QColor(color))
-    return DSImage.from_pixmap(pixmap)
+    if isinstance(target, QLineEdit):
+        target.setReadOnly(True)
+    elif isinstance(target, QPlainTextEdit | QTextEdit):
+        target.setCursorWidth(0)

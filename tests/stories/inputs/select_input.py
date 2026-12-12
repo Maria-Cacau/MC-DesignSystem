@@ -21,24 +21,24 @@ _SIZE = QSize(320, 110)
 _ERROR_SIZE = QSize(320, 130)
 _OPTIONS = (
     DSOption("pix", "Pix"),
-    DSOption("card", "Credit card"),
-    DSOption("cash", "Cash"),
+    DSOption("card", "Cartão de crédito"),
+    DSOption("cash", "Dinheiro"),
 )
 _CODED = (
-    DSOption("br", "Brazil", code="BR"),
+    DSOption("br", "Brasil", code="BR"),
     DSOption("pt", "Portugal", code="PT"),
 )
 
 
 def _select(options=_OPTIONS, **kwargs) -> DSSelectInput:
-    field = DSSelectInput(options, "Payment method", **kwargs)
+    field = DSSelectInput(options, "Forma de pagamento", **kwargs)
     field.setFixedWidth(280)
     return field
 
 
 def _error() -> DSSelectInput:
     field = _select(current="pix")
-    field.set_status(DSStatusType.ERROR, "Payment method is not available.")
+    field.set_status(DSStatusType.ERROR, "Esta forma de pagamento não está disponível.")
     return field
 
 

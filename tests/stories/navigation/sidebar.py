@@ -27,20 +27,20 @@ def _groups(**second_item) -> list[DSNavGroup]:
         DSNavGroup(
             None,
             [
-                DSNavItem("home", "Dashboard", DSImage.from_icon(DSIcon.MONITOR)),
-                DSNavItem("orders", "Orders", DSImage.from_icon(DSIcon.NEW_ORDER)),
+                DSNavItem("home", "Painel", DSImage.from_icon(DSIcon.MONITOR)),
+                DSNavItem("orders", "Pedidos", DSImage.from_icon(DSIcon.NEW_ORDER)),
             ],
         ),
         DSNavGroup(
-            "Catalog",
+            "Catálogo",
             [
                 DSNavItem(
                     "products",
-                    "Products",
+                    "Produtos",
                     DSImage.from_icon(DSIcon.PRODUCTS),
                     **second_item,
                 ),
-                DSNavItem("delivery", "Delivery", DSImage.from_icon(DSIcon.DELIVERY)),
+                DSNavItem("delivery", "Entregas", DSImage.from_icon(DSIcon.DELIVERY)),
             ],
         ),
     ]

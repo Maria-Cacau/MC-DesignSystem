@@ -13,7 +13,7 @@ _DEFAULT = DSStoryState.DEFAULT
 
 
 def _bar(status: DSStatusType = DSStatusType.SUCCESS, **kwargs) -> DSStatusBar:
-    bar = DSStatusBar("Synced with the store", status, **kwargs)
+    bar = DSStatusBar("Sincronizado com a loja", status, **kwargs)
     bar.setFixedWidth(340)
     return bar
 

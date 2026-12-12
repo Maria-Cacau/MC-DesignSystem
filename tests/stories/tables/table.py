@@ -25,16 +25,16 @@ DECLARED_STATES = frozenset(
 )
 _SIZE = QSize(500, 230)
 _ROWS = [
-    ["Maria Cacau", "ORD-0001", "128.50", DSTableBadge("Paid", DSStatusType.SUCCESS)],
-    ["João Silva", "ORD-0002", "64.00", DSTableBadge("Pending", DSStatusType.WARNING)],
-    ["Ana Souza", "ORD-0003", "212.90", DSTableBadge("Late", DSStatusType.ERROR)],
+    ["Maria Cacau", "ORD-0001", "128.50", DSTableBadge("Pago", DSStatusType.SUCCESS)],
+    ["João Silva", "ORD-0002", "64.00", DSTableBadge("Pendente", DSStatusType.WARNING)],
+    ["Ana Souza", "ORD-0003", "212.90", DSTableBadge("Atrasado", DSStatusType.ERROR)],
 ]
 
 
 def _columns() -> list[DSTableColumn]:
     return [
-        DSTableColumn("Customer", DSCellKind.TEXT, width=120),
-        DSTableColumn("Order", DSCellKind.MONO, width=120),
+        DSTableColumn("Cliente", DSCellKind.TEXT, width=120),
+        DSTableColumn("Pedido", DSCellKind.MONO, width=120),
         DSTableColumn(
             "Total", DSCellKind.NUMBER, align=Qt.AlignmentFlag.AlignRight, width=100
         ),

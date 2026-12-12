@@ -17,7 +17,7 @@ def _container(**kwargs) -> DSContainer:
     container = DSContainer(**kwargs)
     container.setFixedSize(200, 72)
     layout = QVBoxLayout(container)
-    layout.addWidget(DSLabel("Container"))
+    layout.addWidget(DSLabel("Resumo do pedido"))
     return container
 
 

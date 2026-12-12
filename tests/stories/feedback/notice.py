@@ -16,7 +16,7 @@ _DEFAULT = DSStoryState.DEFAULT
 
 def _notice(**kwargs) -> DSNotice:
     notice = DSNotice(
-        "The order was updated.", image=DSImage.from_icon(DSIcon.INFO), **kwargs
+        "O pedido foi atualizado.", image=DSImage.from_icon(DSIcon.INFO), **kwargs
     )
     notice.setFixedWidth(300)
     return notice

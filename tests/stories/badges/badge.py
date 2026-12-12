@@ -18,7 +18,7 @@ def _story(variant: str, **kwargs) -> DSStory:
         DSBadge,
         variant,
         DSStoryState.DEFAULT,
-        lambda: DSBadge("Delivered", **kwargs),
+        lambda: DSBadge("Entregue", **kwargs),
         _SIZE,
     )
 

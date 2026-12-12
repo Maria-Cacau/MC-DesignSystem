@@ -21,18 +21,18 @@ DECLARED_STATES = frozenset(
 )
 _SIZE = QSize(320, 170)
 _ERROR_SIZE = QSize(320, 190)
-_NOTES = "Deliver after 6 pm.\nRing the bell twice.\nFragile: chocolate figures."
+_NOTES = "Entregar depois das 18h.\nTocar a campainha duas vezes.\nFrágil: figuras de chocolate."
 
 
 def _area(**kwargs) -> DSAreaInput:
-    field = DSAreaInput("Notes", **kwargs)
+    field = DSAreaInput("Observações", **kwargs)
     field.setFixedWidth(280)
     return field
 
 
 def _error() -> DSAreaInput:
     field = _area(text=_NOTES)
-    field.set_status(DSStatusType.ERROR, "Notes are too long.")
+    field.set_status(DSStatusType.ERROR, "As observações estão muito longas.")
     return field
 
 
@@ -47,7 +47,7 @@ STORIES = [
         DSAreaInput,
         "placeholder",
         DSStoryState.EMPTY,
-        lambda: _area(placeholder="Delivery notes"),
+        lambda: _area(placeholder="Observações de entrega"),
         _SIZE,
     ),
     DSStory(

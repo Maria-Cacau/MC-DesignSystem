@@ -26,14 +26,14 @@ _DATE = date(2026, 12, 24)
 
 
 def _date_input() -> DSDateInput:
-    field = DSDateInput("Delivery date", date=_DATE)
+    field = DSDateInput("Data de entrega", date=_DATE)
     field.setFixedWidth(280)
     return field
 
 
 def _error() -> DSDateInput:
     field = _date_input()
-    field.set_status(DSStatusType.ERROR, "Pick a business day.")
+    field.set_status(DSStatusType.ERROR, "Escolha um dia útil.")
     return field
 
 

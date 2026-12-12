@@ -34,7 +34,7 @@ def _build(button_type, state=DSButtonState.DEFAULT, **kwargs):
         is_icon = button_type is DSButtonType.ICON
         options = {"image": DSImage.from_icon(DSIcon.SEARCH)} if is_icon else {}
         button = DSButton(
-            "" if is_icon else "Save order", button_type, **options, **kwargs
+            "" if is_icon else "Salvar pedido", button_type, **options, **kwargs
         )
         button.update_state(state)
         return button

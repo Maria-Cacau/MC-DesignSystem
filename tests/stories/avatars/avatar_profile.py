@@ -3,7 +3,7 @@
 from PyQt6.QtCore import QSize
 
 from mc_designsystem.components import DSAvatarProfile
-from tests.support.interactions import solid_image
+from tests.support.images import logo_image
 from tests.support.story import DSStory, DSStoryState
 
 COMPONENT = DSAvatarProfile
@@ -24,14 +24,14 @@ STORIES = [
         DSAvatarProfile,
         "title-subtitle",
         _DEFAULT,
-        lambda: DSAvatarProfile("Maria Cacau", subtitle="Owner"),
+        lambda: DSAvatarProfile("Maria Cacau", subtitle="Proprietária"),
         _SIZE,
     ),
     DSStory(
         DSAvatarProfile,
         "image",
         _DEFAULT,
-        lambda: DSAvatarProfile("Maria Cacau", "Owner", image=solid_image()),
+        lambda: DSAvatarProfile("Maria Cacau", "Proprietária", image=logo_image()),
         _SIZE,
     ),
 ]

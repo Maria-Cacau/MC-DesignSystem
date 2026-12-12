@@ -19,14 +19,14 @@ DECLARED_STATES = frozenset(
 )
 _SIZE = QSize(340, 80)
 _OPTIONS = (
-    DSOption("day", "Day"),
-    DSOption("week", "Week"),
-    DSOption("month", "Month"),
+    DSOption("day", "Dia"),
+    DSOption("week", "Semana"),
+    DSOption("month", "Mês"),
 )
 _DISABLED_OPTIONS = (
-    DSOption("day", "Day"),
-    DSOption("week", "Week", enabled=False),
-    DSOption("month", "Month"),
+    DSOption("day", "Dia"),
+    DSOption("week", "Semana", enabled=False),
+    DSOption("month", "Mês"),
 )
 
 
@@ -71,6 +71,8 @@ STORIES = [
         _SIZE,
         interact=_hover_month,
     ),
+    # Kept on purpose: in single mode the focused option is the selected one, so the component
+    # draws nothing for focus and this renders exactly like "single" selected on "day".
     DSStory(
         DSSegmented,
         "single",

@@ -5,7 +5,7 @@ from PyQt6.QtGui import QColor
 
 from mc_designsystem.components import DSAvatar
 from mc_designsystem.tokens import DSPalette
-from tests.support.interactions import solid_image
+from tests.support.images import logo_image
 from tests.support.story import DSStory, DSStoryState
 
 COMPONENT = DSAvatar
@@ -19,7 +19,7 @@ STORIES = [
     DSStory(
         DSAvatar, "from-name", _DEFAULT, lambda: DSAvatar(name="Maria Cacau"), _SIZE
     ),
-    DSStory(DSAvatar, "image", _DEFAULT, lambda: DSAvatar(image=solid_image()), _SIZE),
+    DSStory(DSAvatar, "image", _DEFAULT, lambda: DSAvatar(image=logo_image()), _SIZE),
     DSStory(
         DSAvatar,
         "accent-palette",

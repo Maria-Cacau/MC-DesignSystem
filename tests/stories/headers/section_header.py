@@ -13,11 +13,11 @@ _DEFAULT = DSStoryState.DEFAULT
 
 
 def _header(with_actions: bool) -> DSSectionHeader:
-    header = DSSectionHeader("Open orders")
+    header = DSSectionHeader("Pedidos em aberto")
     header.setFixedWidth(380)
     if with_actions:
-        header.add_action(DSButton("Export", DSButtonType.SECONDARY))
-        header.add_action(DSButton("New order"))
+        header.add_action(DSButton("Exportar", DSButtonType.SECONDARY))
+        header.add_action(DSButton("Novo pedido"))
     return header
 
 

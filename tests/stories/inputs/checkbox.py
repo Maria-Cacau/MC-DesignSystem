@@ -20,8 +20,8 @@ _SIZE = QSize(240, 130)
 _WIDE_SIZE = QSize(420, 80)
 _OPTIONS = (
     DSOption("choc", "Chocolate"),
-    DSOption("honey", "Honey"),
-    DSOption("nuts", "Nuts", enabled=False),
+    DSOption("honey", "Mel"),
+    DSOption("nuts", "Castanhas", enabled=False),
 )
 _FIRST = "choc"
 

@@ -13,7 +13,7 @@ _DEFAULT = DSStoryState.DEFAULT
 
 
 def _empty_state(**kwargs) -> DSEmptyState:
-    state = DSEmptyState("No orders yet", **kwargs)
+    state = DSEmptyState("Nenhum pedido ainda", **kwargs)
     state.setFixedWidth(280)
     return state
 
@@ -24,14 +24,14 @@ STORIES = [
         DSEmptyState,
         "full",
         _DEFAULT,
-        lambda: _empty_state(message="New orders will show up here."),
+        lambda: _empty_state(message="Os novos pedidos aparecem aqui."),
         _SIZE,
     ),
     DSStory(
         DSEmptyState,
         "bordered",
         _DEFAULT,
-        lambda: _empty_state(message="New orders will show up here.", bordered=True),
+        lambda: _empty_state(message="Os novos pedidos aparecem aqui.", bordered=True),
         _SIZE,
     ),
 ]

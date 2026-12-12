@@ -25,7 +25,7 @@ _ERROR_SIZE = QSize(320, 130)
 
 
 def _input(**kwargs) -> DSTextInput:
-    field = DSTextInput("Customer", **kwargs)
+    field = DSTextInput("Cliente", **kwargs)
     field.setFixedWidth(280)
     return field
 
@@ -36,7 +36,7 @@ def _filled(**kwargs) -> DSTextInput:
 
 def _error() -> DSTextInput:
     field = _filled()
-    field.set_status(DSStatusType.ERROR, "This customer is already registered.")
+    field.set_status(DSStatusType.ERROR, "Este cliente já está cadastrado.")
     return field
 
 
@@ -65,7 +65,7 @@ STORIES = [
         DSTextInput,
         "placeholder",
         DSStoryState.EMPTY,
-        lambda: _input(placeholder="Full name"),
+        lambda: _input(placeholder="Nome completo"),
         _SIZE,
     ),
     DSStory(DSTextInput, "filled", DSStoryState.FILLED, _filled, _SIZE),
@@ -73,7 +73,7 @@ STORIES = [
         DSTextInput,
         "required",
         DSStoryState.DEFAULT,
-        lambda: _input(required=True, placeholder="Full name"),
+        lambda: _input(required=True, placeholder="Nome completo"),
         _SIZE,
     ),
     DSStory(

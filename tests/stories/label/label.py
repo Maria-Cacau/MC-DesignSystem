@@ -10,7 +10,7 @@ COMPONENT = DSLabel
 DECLARED_STATES = frozenset({DSStoryState.DEFAULT})
 PENDING = []
 _SIZE = QSize(320, 72)
-_TEXT = "Chocolate truffle 12,50"
+_TEXT = "Trufa de chocolate 12,50"
 _ON_DARK = frozenset(
     {
         DSLabelStyle.nav_title,
@@ -30,7 +30,7 @@ def _label(style: DSLabelStyle) -> DSLabel:
 
 def _multiline() -> DSLabel:
     label = DSLabel(
-        "Handmade chocolate truffles filled with ganache, packed in a gift box",
+        "Trufas de chocolate artesanais recheadas com ganache, embaladas em caixa de presente",
         DSLabelStyle.body,
         number_of_lines=2,
     )

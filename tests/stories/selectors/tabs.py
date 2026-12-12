@@ -18,14 +18,14 @@ DECLARED_STATES = frozenset(
 )
 _SIZE = QSize(380, 90)
 _OPTIONS = (
-    DSOption("open", "Open"),
-    DSOption("paid", "Paid"),
-    DSOption("done", "Done"),
+    DSOption("open", "Abertos"),
+    DSOption("paid", "Pagos"),
+    DSOption("done", "Entregues"),
 )
 _DISABLED_OPTIONS = (
-    DSOption("open", "Open"),
-    DSOption("paid", "Paid", enabled=False),
-    DSOption("done", "Done"),
+    DSOption("open", "Abertos"),
+    DSOption("paid", "Pagos", enabled=False),
+    DSOption("done", "Entregues"),
 )
 
 
