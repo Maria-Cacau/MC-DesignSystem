@@ -49,9 +49,10 @@ class TestImageable:
         assert calls == [1]
 
     def test_set_image_none_clears_it_and_runs_the_hook(self, image_widget, image):
-        # When
+        # Given
         image_widget.set_image(image)
         calls = MethodSpy(image_widget, "_apply_image").calls
+        # When
         image_widget.set_image(None)
         # Then
         assert image_widget.image is None

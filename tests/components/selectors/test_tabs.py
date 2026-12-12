@@ -40,6 +40,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 
 from mc_designsystem.components import DSOption, DSPalette, DSSelectorBase, DSTabs
+from tests.helpers.animation import is_running
 from tests.mocks import SignalRecorderMock
 
 
@@ -74,10 +75,6 @@ def click(qtbot, tabs, index):
     qtbot.mouseClick(
         tabs, Qt.MouseButton.LeftButton, pos=tabs._option_rect(index).center().toPoint()
     )
-
-
-def is_running(tabs):
-    return tabs._animation.state().name == "Running"
 
 
 @pytest.fixture
@@ -202,8 +199,9 @@ class TestTabsInteraction:
         assert emitted == []
 
     def test_current_is_kept_when_disabled(self, tabs):
-        # When
+        # Given
         tabs.set_current("c")
+        # When
         tabs.set_option_enabled("c", False)
         # Then
         assert tabs.current_key == "c"
@@ -217,8 +215,9 @@ class TestTabsAnimation:
         assert is_running(tabs)
 
     def test_set_animated_false_jumps_indicator(self, tabs):
-        # When
+        # Given
         tabs.set_animated(False)
+        # When
         tabs.set_current("c")
         # Then
         assert tabs.animated is False
@@ -230,8 +229,9 @@ class TestTabsAnimation:
         assert make(animated=False).animated is False
 
     def test_zero_duration_jumps_indicator(self, tabs):
-        # When
+        # Given
         tabs.set_animation_ms(0)
+        # When
         tabs.set_current("c")
         # Then
         assert not is_running(tabs)
@@ -293,8 +293,9 @@ class TestTabsFocusRing:
         assert focusable.shows_focus_ring is expected
 
     def test_focus_out_hides_ring(self, focusable):
-        # When
+        # Given
         focusable.setFocus(Qt.FocusReason.TabFocusReason)
+        # When
         focusable.clearFocus()
         # Then
         assert not focusable.shows_focus_ring

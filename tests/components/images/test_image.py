@@ -195,11 +195,12 @@ class TestImageSources:
     def test_from_bytes_loads_png(self, source):
         # Given
         buffer = QBuffer()
-        # When
         buffer.open(QIODevice.OpenModeFlag.WriteOnly)
         source.save(buffer, "PNG")
+        # When
+        image = DSImage.from_bytes(bytes(buffer.data()))
         # Then
-        assert DSImage.from_bytes(bytes(buffer.data())).image == source.toImage()
+        assert image.image == source.toImage()
 
     def test_from_bytes_with_garbage_has_no_image(self, qapp):
         # When / Then

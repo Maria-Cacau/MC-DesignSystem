@@ -216,8 +216,9 @@ class TestSelectInputOptions:
         assert select.current_key == 2
 
     def test_set_current_to_same_key_does_not_emit(self, select, emitted):
-        # When
+        # Given
         select.set_current(2)
+        # When
         select.set_current(2)
         # Then
         assert emitted == [2]
@@ -228,17 +229,19 @@ class TestSelectInputOptions:
             select.set_current("nope")
 
     def test_set_current_none_emits_none(self, select, emitted):
-        # When
+        # Given
         select.set_current("a")
+        # When
         select.set_current(None)
         # Then
         assert emitted[-1] is None
         assert select.current_key is None
 
     def test_set_options_keeps_current_when_still_present(self, select, emitted):
-        # When
+        # Given
         select.set_current("a")
         emitted.clear()
+        # When
         select.set_options([DSOption("x", "X"), DSOption("a", "A2")])
         # Then
         assert select.current_key == "a"
@@ -246,18 +249,20 @@ class TestSelectInputOptions:
         assert emitted == []
 
     def test_set_options_emits_none_when_current_disappears(self, select, emitted):
-        # When
+        # Given
         select.set_current("a")
         emitted.clear()
+        # When
         select.set_options([DSOption("x", "X")])
         # Then
         assert select.current_key is None
         assert emitted == [None]
 
     def test_set_options_without_keep_current_resets(self, select, emitted):
-        # When
+        # Given
         select.set_current("a")
         emitted.clear()
+        # When
         select.set_options(OPTIONS, keep_current=False)
         # Then
         assert select.current_key is None
@@ -379,17 +384,19 @@ class TestSelectInputSearch:
         assert index.data(Qt.ItemDataRole.UserRole + 3) == "Nenhum resultado"
 
     def test_message_row_disappears_when_there_is_a_match(self, searching, type_text):
-        # When
+        # Given
         searching.set_empty_message("Nenhum resultado")
         type_text("zzz")
+        # When
         names = type_text("tab")
         # Then
         assert len(names) >= 2
         assert "" not in names
 
     def test_pick_by_activation_sets_current_once(self, searching, type_text, picked):
-        # When
+        # Given
         type_text("tablete 1")
+        # When
         activate_first(searching)
         # Then
         assert picked == ["tb2"]
@@ -397,35 +404,39 @@ class TestSelectInputSearch:
         assert searching._combo.lineEdit().text() == "Tablete 100g"
 
     def test_exact_text_on_focus_out_selects_option(self, searching, picked):
-        # When
+        # Given
         searching._combo.lineEdit().setText("Caixa presente")
+        # When
         focus_out(searching)
         # Then
         assert searching.current_key == "cx1"
         assert picked == ["cx1"]
 
     def test_text_of_current_option_does_not_emit_again(self, searching, picked):
-        # When
+        # Given
         searching._combo.lineEdit().setText("Caixa presente")
         focus_out(searching)
         picked.clear()
+        # When
         focus_out(searching)
         # Then
         assert picked == []
         assert searching.current_key == "cx1"
 
     def test_text_of_disabled_option_does_not_select(self, searching):
-        # When
+        # Given
         searching._combo.lineEdit().setText("Tablete desativado")
+        # When
         focus_out(searching)
         # Then
         assert searching.current_key is None
 
     def test_focus_out_with_non_matching_text_clears_current(self, searching, picked):
-        # When
+        # Given
         searching.set_current("tb1")
         picked.clear()
         searching._combo.lineEdit().setText("Bombom tru")
+        # When
         focus_out(searching)
         # Then
         assert searching.current_key is None
@@ -435,8 +446,9 @@ class TestSelectInputSearch:
     def test_focus_out_with_junk_and_no_current_clears_without_emitting(
         self, searching, picked
     ):
-        # When
+        # Given
         searching._combo.lineEdit().setText("junk")
+        # When
         focus_out(searching)
         # Then
         assert searching._combo.lineEdit().text() == ""
@@ -451,11 +463,12 @@ class TestSelectInputSearch:
     def test_arrows_with_popup_closed_do_not_select(
         self, searching, type_text, qtbot, picked
     ):
-        # When
+        # Given
         searching.set_current("tb1")
         picked.clear()
         type_text("tab")
         searching._completer.popup().hide()
+        # When
         line = searching._combo.lineEdit()
         qtbot.keyClick(line, Qt.Key.Key_Down)
         qtbot.keyClick(line, Qt.Key.Key_Up)
@@ -467,11 +480,12 @@ class TestSelectInputSearch:
     def test_arrows_in_popup_keep_typed_text_and_escape_restores_it(
         self, searching, type_text, qtbot, picked
     ):
-        # When
+        # Given
         searching.set_current("tb1")
         picked.clear()
         type_text("tab")
         popup = searching._completer.popup()
+        # When
         for _ in range(2):
             qtbot.keyClick(popup, Qt.Key.Key_Down)
         qtbot.keyClick(popup, Qt.Key.Key_Escape)
@@ -483,8 +497,9 @@ class TestSelectInputSearch:
     def test_focus_out_after_arrows_without_enter_clears_current(
         self, searching, type_text, qtbot, picked
     ):
-        # When
+        # Given
         type_text("tab")
+        # When
         popup = searching._completer.popup()
         for _ in range(2):
             qtbot.keyClick(popup, Qt.Key.Key_Down)
@@ -497,9 +512,10 @@ class TestSelectInputSearch:
     def test_enter_after_arrows_selects_and_emits_once(
         self, searching, type_text, qtbot, picked
     ):
-        # When
+        # Given
         type_text("tablete 1")
         popup = searching._completer.popup()
+        # When
         qtbot.keyClick(popup, Qt.Key.Key_Down)
         qtbot.keyClick(popup, Qt.Key.Key_Return)
         # Then
@@ -509,10 +525,11 @@ class TestSelectInputSearch:
     def test_mouse_click_on_suggestion_selects_and_emits_once(
         self, searching, type_text, qtbot, picked
     ):
-        # When
+        # Given
         type_text("caixa")
         view = searching._completer.popup()
         first = view.visualRect(view.model().index(0, 0)).center()
+        # When
         qtbot.mouseClick(view.viewport(), Qt.MouseButton.LeftButton, pos=first)
         # Then
         assert picked == ["cx1"]
@@ -557,8 +574,9 @@ class TestSelectInputSearch:
         assert searching._search_model.item(1).isEnabled()
 
     def test_disabling_search_keeps_current_and_placeholder(self, searching):
-        # When
+        # Given
         searching.set_current("bm1")
+        # When
         searching.set_searchable(False)
         # Then
         assert not searching._combo.isEditable()

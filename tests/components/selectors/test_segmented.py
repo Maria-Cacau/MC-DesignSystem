@@ -60,6 +60,7 @@ import pytest
 from PyQt6.QtCore import Qt
 
 from mc_designsystem.components import DSOption, DSSegmented
+from tests.helpers.animation import is_running
 from tests.helpers.options import A, B, C, D
 from tests.mocks import SignalRecorderMock
 
@@ -68,10 +69,6 @@ K = Qt.Key
 
 def keys(segmented):
     return tuple(option.key for option in segmented.selected_options)
-
-
-def is_running(segmented):
-    return segmented._animation.state().name == "Running"
 
 
 @pytest.fixture
@@ -132,8 +129,8 @@ class TestSegmentedSelection:
     def test_click_on_selected_deselects(self, make, click):
         # Given
         segmented, emitted = make()
-        # When
         click(segmented, "b")
+        # When
         click(segmented, "b")
         # Then
         assert keys(segmented) == ()
@@ -142,8 +139,8 @@ class TestSegmentedSelection:
     def test_click_on_other_moves_selection(self, make, click):
         # Given
         segmented, emitted = make()
-        # When
         click(segmented, "a")
+        # When
         click(segmented, "c")
         # Then
         assert keys(segmented) == ("c",)
@@ -408,8 +405,8 @@ class TestSegmentedMultiple:
     def test_set_multiple_true_allows_many_and_hides_indicator(self, make, click):
         # Given
         segmented, _ = make(selected="a")
-        # When
         segmented.set_multiple(True)
+        # When
         click(segmented, "c")
         # Then
         assert keys(segmented) == ("a", "c")
@@ -418,8 +415,8 @@ class TestSegmentedMultiple:
     def test_set_allow_empty_false_blocks_emptying(self, make, click):
         # Given
         segmented, _ = make(selected="a")
-        # When
         segmented.set_allow_empty(False)
+        # When
         click(segmented, "a")
         # Then
         assert keys(segmented) == ("a",)
@@ -460,8 +457,8 @@ class TestSegmentedKeyboard:
     def test_focus_skips_disabled_first_option(self, make, qtbot):
         # Given
         segmented, _ = make(multiple=True)
-        # When
         segmented.set_option_enabled("a", False)
+        # When
         focus(segmented, qtbot)
         # Then
         assert segmented._focus_index == 1
@@ -523,8 +520,8 @@ class TestSegmentedKeyboard:
     def test_focus_skips_trailing_disabled_option(self, make, qtbot):
         # Given
         segmented, _ = make(multiple=True)
-        # When
         focus(segmented, qtbot)
+        # When
         for _ in range(3):
             qtbot.keyClick(segmented, K.Key_Right)
         # Then
@@ -550,8 +547,8 @@ class TestSegmentedKeyboard:
     def test_single_space_on_selected_deselects(self, make, qtbot):
         # Given
         segmented, emitted = make(selected="a")
-        # When
         focus(segmented, qtbot)
+        # When
         qtbot.keyClick(segmented, K.Key_Space)
         # Then
         assert keys(segmented) == ()

@@ -48,13 +48,12 @@ class TestIcon:
 
     @icons
     def test_icon_renders_at_least_one_visible_pixel(self, icon):
-        # Given
-        image = DSImage.from_icon(icon).resolved(16, QColor("black")).image
         # When
+        image = DSImage.from_icon(icon).resolved(16, QColor("black")).image
+        # Then
         pixels = (
             image.pixelColor(x, y)
             for x in range(image.width())
             for y in range(image.height())
         )
-        # Then
         assert any(pixel.alpha() > 0 for pixel in pixels)

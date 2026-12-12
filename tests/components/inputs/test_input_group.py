@@ -226,6 +226,7 @@ class TestInputGroupButtonWidth:
         # Given
         host = QWidget()
         qtbot.addWidget(host)
+        _, actions, trailing = parts
         # When
         QVBoxLayout(host)
         group = make_group()
@@ -238,9 +239,6 @@ class TestInputGroupButtonWidth:
         assert group.width_mode is DSSizeMode.FIT
         assert group.sizePolicy().horizontalPolicy() == QSizePolicy.Policy.Maximum
         assert group.width() == group.sizeHint().width()
-        # Given
-        _, actions, trailing = parts
-        # When / Then
         assert (
             trailing[0].mapTo(group, trailing[0].rect().topLeft()).x()
             > actions[1].mapTo(group, actions[1].rect().topLeft()).x()
@@ -249,8 +247,8 @@ class TestInputGroupButtonWidth:
     def test_fill_after_fit_releases_the_maximum(self, make_group):
         # Given
         group = make_group()
-        # When
         group.set_width_mode(DSSizeMode.FIT)
+        # When
         group.set_width_mode(DSSizeMode.FILL)
         # Then
         assert group.maximumWidth() > 10000
@@ -305,8 +303,8 @@ class TestInputGroupSubmit:
     def test_other_keys_do_not_submit(self, submit_group, qtbot):
         # Given
         group, button, clicks = submit_group
-        # When
         group.set_submit_action(button)
+        # When
         qtbot.keyClick(group._inputs[0].focusProxy(), Qt.Key.Key_A)
         # Then
         assert clicks == []
@@ -314,9 +312,9 @@ class TestInputGroupSubmit:
     def test_clearing_submit_action_disables_enter(self, submit_group, qtbot):
         # Given
         group, button, clicks = submit_group
-        # When
         group.set_submit_action(button)
         group.set_submit_action(None)
+        # When
         for field in group._inputs:
             qtbot.keyClick(field.focusProxy(), Qt.Key.Key_Return)
         # Then
@@ -329,9 +327,9 @@ class TestInputGroupSubmit:
         group.show()
         clicks = []
         button = group.layout().itemAt(1).widget().findChild(QPushButton)
-        # When
         button.clicked.connect(lambda: clicks.append(1))
         group.set_submit_action(button)
+        # When
         qtbot.keyClick(group._inputs[0].focusProxy(), Qt.Key.Key_Return)
         # Then
         assert clicks == []

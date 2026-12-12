@@ -99,8 +99,9 @@ class TestCheckbox:
         assert emitted == [(OPTS[0],)]
 
     def test_second_click_deselects(self, qtbot, boxes, group):
-        # When
+        # Given
         qtbot.mouseClick(boxes[1], Qt.MouseButton.LeftButton, pos=box_point(boxes[1]))
+        # When
         qtbot.mouseClick(boxes[1], Qt.MouseButton.LeftButton, pos=box_point(boxes[1]))
         # Then
         assert not boxes[1].isChecked()
@@ -129,9 +130,10 @@ class TestCheckbox:
         assert group.selected_options == (OPTS[0], OPTS[1])
 
     def test_set_checked_with_same_selection_does_not_emit(self, group, emitted):
-        # When
+        # Given
         group.set_checked(["b"])
         emitted.clear()
+        # When
         group.set_checked([OPTS[1]])
         # Then
         assert emitted == []
@@ -153,9 +155,10 @@ class TestCheckbox:
         assert boxes[0].isChecked()
 
     def test_label_clickable_again(self, qtbot, group, boxes):
-        # When
+        # Given
         group.set_label_clickable(False)
         group.set_label_clickable(True)
+        # When
         qtbot.mouseClick(boxes[0], Qt.MouseButton.LeftButton, pos=label_point(boxes[0]))
         # Then
         assert boxes[0].isChecked()
@@ -171,27 +174,30 @@ class TestCheckbox:
         assert boxes[1].isEnabled()
 
     def test_single_mode_click_replaces_selection(self, qtbot, group, boxes):
-        # When
+        # Given
         group.set_multiple(False)
         qtbot.mouseClick(boxes[0], Qt.MouseButton.LeftButton, pos=box_point(boxes[0]))
+        # When
         qtbot.mouseClick(boxes[1], Qt.MouseButton.LeftButton, pos=box_point(boxes[1]))
         # Then
         assert [box.isChecked() for box in boxes] == [False, True, False]
 
     def test_without_allow_empty_box_stays_checked(self, qtbot, group, boxes, emitted):
-        # When
+        # Given
         group.set_multiple(False)
         group.set_checked(["b"])
         group.set_allow_empty(False)
         emitted.clear()
+        # When
         qtbot.mouseClick(boxes[1], Qt.MouseButton.LeftButton, pos=box_point(boxes[1]))
         # Then
         assert boxes[1].isChecked()
         assert emitted == []
 
     def test_multiple_to_single_keeps_first_box(self, group, boxes):
-        # When
+        # Given
         group.set_checked(["a", "b"])
+        # When
         group.set_multiple(False)
         # Then
         assert [box.isChecked() for box in boxes] == [True, False, False]

@@ -127,16 +127,18 @@ class TestSidebarSelection:
         assert selected == []
 
     def test_set_current_ignores_unknown_and_disabled_keys(self, sidebar):
-        # When
+        # Given
         sidebar.set_current("a")
         sidebar.set_current("zz")
+        # When
         sidebar.set_current("c")
         # Then
         assert sidebar.current_key == "a"
 
     def test_selection_is_exclusive(self, sidebar):
-        # When
+        # Given
         sidebar.set_current("a")
+        # When
         sidebar.set_current("b")
         # Then
         assert not sidebar._buttons["a"].isChecked()
@@ -170,8 +172,9 @@ class TestSidebarItems:
         assert button._tag_badge.text == "new"
 
     def test_item_tag_none_hides_the_badge(self, sidebar):
-        # When
+        # Given
         sidebar.set_item_tag("a", "new")
+        # When
         sidebar.set_item_tag("a", None)
         # Given
         button = sidebar._buttons["a"]
@@ -270,8 +273,8 @@ class TestSidebarHeader:
     def test_set_header_again_restores_area_and_divider(self, with_header):
         # Given
         sidebar, _ = with_header
-        # When
         sidebar.set_header(None)
+        # When
         sidebar.set_header(DSAvatarProfile("A B"))
         # Then
         assert sidebar._header_area is not None

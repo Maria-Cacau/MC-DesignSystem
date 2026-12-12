@@ -108,8 +108,8 @@ class TestAvatar:
     def test_set_initials_none_falls_back_to_name(self, make_avatar):
         # Given
         avatar = make_avatar(initials="MC")
-        # When
         avatar.set_name("João Silva")
+        # When
         avatar.set_initials(None)
         # Then
         assert avatar.initials == "JS"

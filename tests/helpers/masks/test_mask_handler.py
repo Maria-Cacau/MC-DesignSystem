@@ -103,8 +103,8 @@ class TestMaskHandler:
     def test_typing_past_maximum_is_locked(self, make, type_, extra):
         # Given
         field = make(M.CPF)
-        # When
         type_(field, "12345678900")
+        # When
         type_(field, extra)
         # Then
         assert field.text == "123.456.789-00"
@@ -126,8 +126,8 @@ class TestMaskHandler:
     def test_backspace_at_end(self, make, type_, key):
         # Given
         field = make(M.CPF)
-        # When
         type_(field, "1234")
+        # When
         key(field, Qt.Key.Key_Backspace)
         # Then
         assert field.text == "123"
@@ -138,9 +138,9 @@ class TestMaskHandler:
     ):
         # Given
         field = make(M.CPF)
-        # When
         type_(field, "12345")
         field._edit.setCursorPosition(4)
+        # When
         key(field, Qt.Key.Key_Backspace)
         # Then
         assert field.text == "124.5"
@@ -149,9 +149,9 @@ class TestMaskHandler:
     def test_backspace_in_the_middle(self, make, type_, key):
         # Given
         field = make(M.CPF)
-        # When
         type_(field, "12345678900")
         field._edit.setCursorPosition(6)
+        # When
         key(field, Qt.Key.Key_Backspace)
         # Then
         assert field.text == "123.467.890-0"
@@ -160,9 +160,9 @@ class TestMaskHandler:
     def test_backspace_after_phone_area_code_separator(self, make, type_, key):
         # Given
         field = make(M.PHONE)
-        # When
         type_(field, "1133334444")
         field._edit.setCursorPosition(5)
+        # When
         key(field, Qt.Key.Key_Backspace)
         # Then
         assert field.text == "(13) 3334-444"
@@ -171,9 +171,9 @@ class TestMaskHandler:
     def test_delete_over_separator_removes_next_digit(self, make, type_, key):
         # Given
         field = make(M.CPF)
-        # When
         type_(field, "12345")
         field._edit.setCursorPosition(3)
+        # When
         key(field, Qt.Key.Key_Delete)
         # Then
         assert field.text == "123.5"
@@ -182,9 +182,9 @@ class TestMaskHandler:
     def test_insert_in_the_middle_keeps_logical_cursor(self, make, type_):
         # Given
         field = make(M.CPF)
-        # When
         type_(field, "123456")
         field._edit.setCursorPosition(2)
+        # When
         type_(field, "9")
         # Then
         assert field.text == "129.345.6"
@@ -215,8 +215,8 @@ class TestMaskHandler:
     def test_letters_are_ignored(self, make, type_, qtbot):
         # Given
         field = make(M.CEP)
-        # When
         type_(field, "01a31")
+        # When
         qtbot.keyClicks(field._edit, "bc")
         # Then
         assert field.text == "0131"
@@ -370,9 +370,9 @@ class TestMaskHandler:
     ):
         # Given
         field = make(M.CURRENCY_BRL)
-        # When
         type_(field, "123")
         field._edit.setCursorPosition(0)
+        # When
         key(field, Qt.Key.Key_Backspace)
         # Then
         assert field.text == "R$ 1,23"
@@ -403,8 +403,8 @@ class TestMaskHandler:
         # Given
         field = DSTextInput("a")
         qtbot.addWidget(field)
-        # When
         field.set_mask(M.CPF)
+        # When
         field.set_mask(None)
         # Then
         assert field._edit.placeholderText() == ""
@@ -413,8 +413,8 @@ class TestMaskHandler:
         # Given
         field = DSTextInput("a")
         qtbot.addWidget(field)
-        # When
         field.set_mask(M.CPF)
+        # When
         field.set_mask(M.CEP)
         # Then
         assert field._edit.placeholderText() == "00000-000"
@@ -423,9 +423,9 @@ class TestMaskHandler:
         # Given
         field = DSTextInput("a")
         qtbot.addWidget(field)
-        # When
         field.set_mask(M.CPF)
         field.set_placeholder("x")
+        # When
         field.set_mask(None)
         # Then
         assert field._edit.placeholderText() == "x"

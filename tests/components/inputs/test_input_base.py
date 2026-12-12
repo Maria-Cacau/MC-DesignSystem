@@ -89,8 +89,8 @@ class TestInputBase:
     def test_clearing_status_hides_message(self, make):
         # Given
         field = make("Name")
-        # When
         field.set_status(DSStatusType.ERROR, "bad")
+        # When
         field.set_status(None)
         # Then
         assert field._message.isHidden()
@@ -160,7 +160,8 @@ class TestInputBase:
         qtbot.addWidget(field)
         field.show()
         field.activateWindow()
-        # When
         qtbot.waitUntil(field.isActiveWindow)
+        # When
         field.setFocus()
+        # Then
         qtbot.waitUntil(field._editor.hasFocus)

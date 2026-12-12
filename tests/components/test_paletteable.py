@@ -125,8 +125,8 @@ class TestPaletteable:
         # Given
         sidebar = DSSidebar()
         qtbot.addWidget(sidebar)
-        # When
         sidebar.set_palette(replace(DSPalette(), fill=QColor("#112233")))
+        # When
         sidebar.set_palette(None)
         # Then
         assert sidebar.palette == DARK

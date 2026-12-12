@@ -95,9 +95,9 @@ class TestScrollBarSetup:
         # Given
         area = QPlainTextEdit()
         qtbot.addWidget(area)
-        # When
         ds_scrollbar_setup(area)
         vertical, horizontal = area.verticalScrollBar(), area.horizontalScrollBar()
+        # When
         ds_scrollbar_setup(area)
         # Then
         assert area.verticalScrollBar() is vertical
@@ -136,10 +136,11 @@ class TestScrollBarStyle:
     def test_style_follows_palette(self):
         # Given
         custom = QColor("#00FF00")
-        # When
         palette = replace(DSPalette(), border=custom)
+        # When
+        style = ds_scrollbar_style(palette)
         # Then
-        assert qss_color(custom) in ds_scrollbar_style(palette)
+        assert qss_color(custom) in style
 
 
 class TestScrollBarInComponents:

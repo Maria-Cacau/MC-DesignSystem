@@ -150,11 +150,10 @@ class TestPaletteDerived:
         assert replace(DSPalette(), accent=BLUE).focus_ring == with_alpha(BLUE, 0.2)
 
     def test_shadow_is_text_with_alpha(self):
-        # When / Then
-        assert DSPalette().shadow == with_alpha(COLORS.fg_default, 0.08)
         # Given
         dark = QColor("#101010")
         # When / Then
+        assert DSPalette().shadow == with_alpha(COLORS.fg_default, 0.08)
         assert replace(DSPalette(), text=dark).shadow == with_alpha(dark, 0.08)
 
     def test_derived_colors_are_not_fields(self):

@@ -188,8 +188,9 @@ class TestTableHighlight:
         )
 
     def test_row_highlight_can_be_cleared(self, table):
-        # When
+        # Given
         table.set_row_highlight(1, DSStatusType.ERROR)
+        # When
         table.set_row_highlight(1, None)
         # Then
         assert table._model.highlight_at(1, 0) is None
@@ -209,8 +210,9 @@ class TestTableHighlight:
         assert table._model.highlight_at(0, 1) is None
 
     def test_row_highlight_wins_over_column_highlight(self, table):
-        # When
+        # Given
         table.set_column_highlight(1, DSStatusType.WARNING)
+        # When
         table.set_row_highlight(2, DSStatusType.ERROR)
         # Then
         assert table._model.highlight_at(2, 1) is DSStatusType.ERROR
@@ -318,8 +320,9 @@ class TestTableHover:
         assert table._delegate.hover_row == -1
 
     def test_set_rows_resets_hover(self, table):
-        # When
+        # Given
         table._on_hover(table._model.index(2, 0))
+        # When
         table.set_rows(rows(3))
         # Then
         assert table._delegate.hover_row == -1

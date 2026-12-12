@@ -73,8 +73,8 @@ class TestStatusBar:
         # Given
         bar = make("x", blinking=True)
         bar.show()
-        # When
         bar.set_dot_visible(False)
+        # When
         bar.set_dot_visible(True)
         # Then
         assert bar._dot.blink.state() == RUNNING

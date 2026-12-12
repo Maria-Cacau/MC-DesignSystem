@@ -52,8 +52,9 @@ class TestBlinkAnimation:
         assert blink.state() != RUNNING
 
     def test_showing_enabled_target_starts_animation(self, blink, target):
-        # When
+        # Given
         blink.set_enabled(True)
+        # When
         target.show()
         # Then
         assert blink.state() == RUNNING
@@ -67,9 +68,10 @@ class TestBlinkAnimation:
         assert blink.state() == RUNNING
 
     def test_setters_apply_while_running(self, blink, target):
-        # When
+        # Given
         blink.set_enabled(True)
         target.show()
+        # When
         blink.set_cycle_ms(400)
         blink.set_min_alpha(0.6)
         # Then
@@ -86,34 +88,37 @@ class TestBlinkAnimation:
         assert blink.min_alpha == 0.3
 
     def test_hiding_target_stops_and_restores_full_alpha(self, blink, target, alphas):
-        # When
+        # Given
         blink.set_enabled(True)
         target.show()
+        # When
         target.hide()
         # Then
         assert blink.state() != RUNNING
         assert alphas[-1] == 1.0
 
     def test_showing_again_resumes(self, blink, target):
-        # When
+        # Given
         blink.set_enabled(True)
         target.show()
         target.hide()
+        # When
         target.show()
         # Then
         assert blink.state() == RUNNING
 
     def test_disabling_stops_and_restores_full_alpha(self, blink, target, alphas):
-        # When
+        # Given
         blink.set_enabled(True)
         target.show()
+        # When
         blink.set_enabled(False)
         # Then
         assert blink.state() != RUNNING
         assert alphas[-1] == 1.0
 
     def test_showing_disabled_target_does_not_start(self, blink, target):
-        # Given
+        # When
         target.show()
-        # When / Then
+        # Then
         assert blink.state() != RUNNING

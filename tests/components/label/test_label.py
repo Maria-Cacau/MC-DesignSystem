@@ -50,8 +50,8 @@ class TestLabel:
     def test_color_override_wins_after_reapply(self, make):
         # Given
         label = make("x", DSLabelStyle.caption)
-        # When
         label.color = RED
+        # When
         label.set_palette(DSPalette())
         # Then
         assert qss_color(RED) in label.styleSheet()
@@ -74,8 +74,9 @@ class TestLabel:
         # Given
         label = make("a very long text that cannot fit in the label", number_of_lines=1)
         label.show()
+        # When
         label.resize(40, 20)
-        # When / Then
+        # Then
         assert label.text().endswith("…")
 
     def test_multi_line_label_keeps_full_text(self, make):
@@ -83,8 +84,9 @@ class TestLabel:
         text = "a very long text that cannot fit in the label"
         label = make(text, number_of_lines=2)
         label.show()
+        # When
         label.resize(40, 20)
-        # When / Then
+        # Then
         assert label.text() == text
         assert label.wordWrap()
 

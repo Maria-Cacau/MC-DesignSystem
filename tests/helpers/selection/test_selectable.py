@@ -132,8 +132,8 @@ class TestSelectable:
     def test_toggle_twice_deselects(self, loaded):
         # Given
         host, emitted = loaded
-        # When
         host.set_selected(["a", "b"])
+        # When
         host.toggle("b")
         # Then
         assert host.selected_options == (A,)
@@ -195,8 +195,8 @@ class TestSelectable:
     def test_same_selection_does_not_emit_again(self, loaded):
         # Given
         host, emitted = loaded
-        # When
         host.set_selected(["a", "b"])
+        # When
         host.set_selected(["b", "a"])
         # Then
         assert len(emitted) == 1
@@ -212,8 +212,8 @@ class TestSelectable:
     def test_set_selected_empty_clears_when_allowed(self, loaded):
         # Given
         host, emitted = loaded
-        # When
         host.set_selected(["a"])
+        # When
         host.set_selected([])
         # Then
         assert host.selected_options == ()
@@ -222,8 +222,8 @@ class TestSelectable:
     def test_multiple_to_single_keeps_first_and_emits(self, loaded):
         # Given
         host, emitted = loaded
-        # When
         host.set_selected(["a", "b", "c"])
+        # When
         host.set_multiple(False)
         # Then
         assert host.selected_options == (A,)
@@ -232,8 +232,8 @@ class TestSelectable:
     def test_single_toggle_replaces_selection(self, loaded):
         # Given
         host, _ = loaded
-        # When
         host.set_multiple(False)
+        # When
         host.toggle("a")
         host.toggle("b")
         # Then
@@ -242,9 +242,9 @@ class TestSelectable:
     def test_single_toggle_on_selected_clears(self, loaded):
         # Given
         host, _ = loaded
-        # When
         host.set_multiple(False)
         host.toggle("b")
+        # When
         host.toggle("b")
         # Then
         assert host.selected_options == ()
@@ -252,8 +252,8 @@ class TestSelectable:
     def test_single_set_selected_takes_first(self, loaded):
         # Given
         host, _ = loaded
-        # When
         host.set_multiple(False)
+        # When
         host.set_selected(["b", "c"])
         # Then
         assert host.selected_options == (B,)
@@ -261,11 +261,11 @@ class TestSelectable:
     def test_without_allow_empty_toggle_off_is_ignored(self, loaded):
         # Given
         host, emitted = loaded
-        # When
         host.set_multiple(False)
         host.set_allow_empty(False)
         host.toggle("b")
         emitted.clear()
+        # When
         host.toggle("b")
         # Then
         assert host.selected_options == (B,)
@@ -274,10 +274,10 @@ class TestSelectable:
     def test_without_allow_empty_clearing_is_ignored(self, loaded):
         # Given
         host, emitted = loaded
-        # When
         host.set_allow_empty(False)
         host.set_selected(["b"])
         emitted.clear()
+        # When
         host.set_selected([])
         # Then
         assert host.selected_options == (B,)
@@ -337,8 +337,8 @@ class TestSelectable:
     def test_set_options_resets_selection_and_emits_empty(self, loaded):
         # Given
         host, emitted = loaded
-        # When
         host.set_selected(["b", "c"])
+        # When
         host.set_options([A, B])
         # Then
         assert host.selected_options == ()

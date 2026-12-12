@@ -105,8 +105,8 @@ class TestButton:
     def test_switching_width_mode_does_not_inherit_limits(self, make):
         # Given
         button = make("Salvar")
-        # When
         button.width_mode = DSButtonWidth.AUTO
+        # When
         button.width_mode = DSButtonWidth.DEFAULT
         # Then
         assert button.minimumWidth() == 120
@@ -153,8 +153,8 @@ class TestButton:
         # Given
         button = make("x")
         calls = []
-        # When
         button.set_action(lambda: calls.append(1))
+        # When
         qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
         # Then
         assert calls == [1]
@@ -200,8 +200,8 @@ class TestButton:
     def test_loading_state_ignores_keyboard_activation(self, make, qtbot, key):
         # Given
         button = make("Salvar")
-        # When
         button.update_state(DSButtonState.LOADING)
+        # When
         button.setFocus()
         # When / Then
         with qtbot.assertNotEmitted(button.clicked):
@@ -210,8 +210,8 @@ class TestButton:
     def test_disabled_then_loading_is_not_stuck(self, make):
         # Given
         button = make("Salvar")
-        # When
         button.update_state(DSButtonState.DISABLED)
+        # When
         button.update_state(DSButtonState.LOADING)
         # Then
         assert button.isEnabled()
@@ -229,8 +229,8 @@ class TestButton:
     def test_palette_none_returns_to_brand_fill(self, make):
         # Given
         button = make("x")
-        # When
         button.set_palette(replace(DSPalette(), fill=BLUE))
+        # When
         button.set_palette(None)
         # Then
         assert qss_color(COLORS.bg_brand) in button.styleSheet()
@@ -238,8 +238,8 @@ class TestButton:
     def test_refresh_style_applies_manual_color(self, make):
         # Given
         button = make("x")
-        # When
         button.color = RED
+        # When
         button.refresh_style()
         # Then
         assert qss_color(RED) in button.styleSheet()

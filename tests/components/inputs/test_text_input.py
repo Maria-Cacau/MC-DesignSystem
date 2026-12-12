@@ -71,8 +71,8 @@ class TestTextInput:
         # Given
         field = make()
         values = SignalRecorderMock(field.submitted)
-        # When
         qtbot.keyClicks(field._edit, "ab")
+        # When
         qtbot.keyClick(field._edit, Qt.Key.Key_Return)
         # Then
         assert values == ["ab"]
