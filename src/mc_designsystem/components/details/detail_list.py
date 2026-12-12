@@ -48,8 +48,8 @@ class DSDetailList(DSPaletteable, DSIdentifiable, QWidget):
     ```python
     details = DSDetailList(
         [
-            DSDetailRow("Telefone", "11 98359-6878", DSStatusType.SUCCESS, mono=True),
-            DSDetailRow("CEP", "não informado", DSStatusType.ERROR, muted=True),
+            DSDetailRow("Telefone", "11 98359-6878", DSStatusType.SUCCESS, DSLabelStyle.mono),
+            DSDetailRow("CEP", "não informado", DSStatusType.ERROR, DSLabelStyle.body_muted),
         ],
         title="Dados enviados à Meta",
     )
@@ -167,11 +167,11 @@ class DSDetailList(DSPaletteable, DSIdentifiable, QWidget):
         return QFontMetrics(self._title_font()).height() + _TITLE_GAP
 
     def _row_height(self) -> int:
-        fonts = (
-            DSLabelStyle.body.text_style.to_qfont(),
-            DSLabelStyle.mono.text_style.to_qfont(),
+        styles = {DSLabelStyle.body, *(row.value_style for row in self._rows)}
+        return max(
+            _ROW_HEIGHT,
+            *(QFontMetrics(style.text_style.to_qfont()).height() for style in styles),
         )
-        return max(_ROW_HEIGHT, *(QFontMetrics(font).height() for font in fonts))
 
     def _rows_top(self) -> int:
         return self._title_height()
@@ -183,15 +183,18 @@ class DSDetailList(DSPaletteable, DSIdentifiable, QWidget):
 
     def _value_hint_width(self) -> int:
         widths = [
-            QFontMetrics(self._value_font(row)).horizontalAdvance(row.value)
+            QFontMetrics(self._value_font(row)).horizontalAdvance(self._value_text(row))
             for row in self._rows
         ]
         return max(widths, default=0)
 
     @staticmethod
     def _value_font(row: DSDetailRow) -> QFont:
-        style = DSLabelStyle.mono if row.mono else DSLabelStyle.body
-        return style.text_style.to_qfont()
+        return row.value_style.text_style.to_qfont()
+
+    @staticmethod
+    def _value_text(row: DSDetailRow) -> str:
+        return row.value.upper() if row.value_style.text_style.uppercase else row.value
 
     def _paint_title(self, painter: QPainter) -> None:
         if self._title is None:
@@ -242,7 +245,7 @@ class DSDetailList(DSPaletteable, DSIdentifiable, QWidget):
 
     def _paint_value(self, painter: QPainter, rect: QRect, row: DSDetailRow) -> None:
         font = self._value_font(row)
-        role = DSPaletteRole.TEXT_MUTED if row.muted else DSPaletteRole.TEXT
+        role = row.value_style.text_style.role
         left = rect.left() + self._label_width
         width = max(rect.right() + 1 - left, 0)
         painter.setFont(font)
@@ -251,6 +254,6 @@ class DSDetailList(DSPaletteable, DSIdentifiable, QWidget):
             QRect(left, rect.top(), width, rect.height()),
             _ALIGN_LEFT,
             QFontMetrics(font).elidedText(
-                row.value, Qt.TextElideMode.ElideRight, width
+                self._value_text(row), Qt.TextElideMode.ElideRight, width
             ),
         )
