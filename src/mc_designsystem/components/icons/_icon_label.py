@@ -4,13 +4,18 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QLabel
 
-from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSStyleRole,
+    ds_set_style_role,
+    ds_style_selector,
+)
 from mc_designsystem.tokens import DSIcon, DSIconSize, qss_color
 
 from ._icon_paint import glyph, icon_font
 
 
-class DSIconLabel(QLabel):
+class DSIconLabel(DSIdentifiable, QLabel):
     """Rótulo quadrado que mostra um `DSIcon` como glifo da fonte mc-icons.
 
     Se a fonte não estiver carregada, mostra um glifo provisório no lugar. O tamanho do `DSIconSize`
@@ -22,7 +27,12 @@ class DSIconLabel(QLabel):
     """
 
     def __init__(
-        self, icon: DSIcon, size: DSIconSize, color: QColor, parent=None
+        self,
+        icon: DSIcon,
+        size: DSIconSize,
+        color: QColor,
+        identifier: str | None = None,
+        parent=None,
     ) -> None:
         super().__init__(glyph(icon), parent)
         ds_set_style_role(self, DSStyleRole.ICON_LABEL)
@@ -31,6 +41,7 @@ class DSIconLabel(QLabel):
         self.setFixedSize(int(size), int(size))
         self.setContentsMargins(0, 0, 0, 0)
         self.set_color(color)
+        self._init_identifier(identifier)
 
     def set_icon(self, icon: DSIcon) -> None:
         """Troca o ícone exibido."""

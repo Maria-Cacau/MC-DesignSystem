@@ -6,6 +6,12 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QBoxLayout, QWidget
 
 from mc_designsystem.components.types import DSOption
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSIdentifierPart,
+    ds_name_part,
+    ds_unique_segments,
+)
 from mc_designsystem.helpers.selection import DSSelectable
 from mc_designsystem.tokens import LAYOUT, DSPalette
 
@@ -16,7 +22,7 @@ _VERTICAL_SPACING = LAYOUT.space8
 _HORIZONTAL_SPACING = LAYOUT.space16
 
 
-class DSCheckbox(DSPaletteable, DSSelectable, QWidget):
+class DSCheckbox(DSPaletteable, DSSelectable, DSIdentifiable, QWidget):
     """Lista de caixas de seleção a partir de `options`, na vertical por padrão.
 
     A seleção vem de `DSSelectable`: única ou múltipla, com ou sem estado vazio, e `selection_changed`
@@ -24,10 +30,16 @@ class DSCheckbox(DSPaletteable, DSSelectable, QWidget):
     `set_label_clickable(False)`.
     """
 
+    _IDENTIFIER_PARTS = (DSIdentifierPart.ITEM,)
+
     selection_changed = pyqtSignal(tuple)
 
     def __init__(
-        self, options: Sequence[DSOption], palette: DSPalette | None = None, parent=None
+        self,
+        options: Sequence[DSOption],
+        palette: DSPalette | None = None,
+        identifier: str | None = None,
+        parent=None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
@@ -38,12 +50,20 @@ class DSCheckbox(DSPaletteable, DSSelectable, QWidget):
         self._layout.setContentsMargins(0, 0, 0, 0)
         self._layout.setSpacing(_VERTICAL_SPACING)
         self.set_options(options)
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
     def set_checked(self, options: Iterable[DSOption | Hashable]) -> None:
         """Marca as opções indicadas, por opção ou chave."""
         self.set_selected(options)
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        if identifier is not None:
+            ds_unique_segments(list(self._boxes))
+        for key, box in self._boxes.items():
+            ds_name_part(box, identifier, DSIdentifierPart.ITEM, key)
 
     def _apply_palette(self) -> None:
         for box in self._boxes.values():
@@ -76,6 +96,7 @@ class DSCheckbox(DSPaletteable, DSSelectable, QWidget):
             self._rebuild()
         for option in self.options:
             self._boxes[option.key].setEnabled(option.enabled)
+        self._apply_identifier(self._identifier)
 
     def _on_selection_changed(self) -> None:
         self._sync()

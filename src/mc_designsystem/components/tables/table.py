@@ -1,6 +1,7 @@
 """Tabela do design system."""
 
 import math
+from collections.abc import Hashable
 from dataclasses import replace
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QRect, QSize, Qt, pyqtSignal
@@ -16,7 +17,15 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
+from mc_designsystem.helpers import (
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_name_part,
+    ds_part_name,
+    ds_set_style_role,
+    ds_style_selector,
+    ds_unique_segments,
+)
 from mc_designsystem.helpers.scrollbar import ds_scrollbar_setup, ds_scrollbar_style
 from mc_designsystem.tokens import (
     LAYOUT,
@@ -488,16 +497,31 @@ class DSTable(DSContainer):
     ```
     """
 
+    _IDENTIFIER_PARTS = (
+        DSIdentifierPart.TABLE,
+        DSIdentifierPart.HEADER,
+        DSIdentifierPart.HEADER_ROW,
+        DSIdentifierPart.FOOTER_ROW,
+        DSIdentifierPart.CUSTOM_HEADER,
+        DSIdentifierPart.CUSTOM_FOOTER,
+        DSIdentifierPart.CELL,
+    )
+
     def __init__(
         self,
         columns: list[DSTableColumn],
         palette: DSPalette | None = None,
+        identifier: str | None = None,
         parent=None,
     ) -> None:
         super().__init__(
             DSContainerStyle.PLAIN, shadow=True, palette=palette, parent=parent
         )
+        explicit = [column.key for column in columns if column.key is not None]
+        if len(set(explicit)) != len(explicit):
+            raise ValueError(f"Duplicate column keys: {explicit!r}")
         self._columns = [replace(column) for column in columns]
+        self._badge_cells: dict[tuple[int, int], DSBadge] = {}
         self._show_header = True
         self._height_mode = DSSizeMode.FIT
         self._fixed_height = _DEFAULT_FIXED_HEIGHT
@@ -535,6 +559,7 @@ class DSTable(DSContainer):
         self._view.resized.connect(self._apply_widths)
         self._view.horizontalHeader().sectionResized.connect(self._sync_bands)
         self._apply_height()
+        self._init_identifier(identifier)
 
     def _build_view(self) -> _DSTableView:
         view = _DSTableView()
@@ -565,6 +590,7 @@ class DSTable(DSContainer):
         """Substitui as linhas. Cada linha traz um valor por coluna."""
         self._model.set_rows(rows)
         self._delegate.hover_row = -1
+        self._badge_cells = {}
         for r, row in enumerate(self._model.rows):
             for c, column in enumerate(self._columns):
                 badge = (
@@ -573,11 +599,29 @@ class DSTable(DSContainer):
                     else None
                 )
                 if badge is not None:
-                    self._view.setIndexWidget(
-                        self._model.index(r, c), self._badge_cell(badge, c, column)
-                    )
+                    cell = self._badge_cell(badge, c, column)
+                    self._badge_cells[(r, c)] = cell.findChild(DSBadge)
+                    self._view.setIndexWidget(self._model.index(r, c), cell)
+        self._name_badge_cells(self._identifier)
         self._refresh_content_widths()
         self._apply_height()
+
+    def cell_index(self, row: int, column: Hashable) -> QModelIndex:
+        """Índice da célula na `row` (posição, a partir de 0) e na coluna de `column` (`key` ou posição).
+
+        Coluna desconhecida ou linha fora da tabela levanta `ValueError`.
+        """
+        if not 0 <= row < self._model.rowCount():
+            raise ValueError(f"Unknown row: {row!r}")
+        return self._model.index(row, self._column_position(column))
+
+    def cell_rect(self, row: int, column: Hashable) -> QRect:
+        """Retângulo da célula nas coordenadas do viewport da view, para clicar nela em testes.
+
+        A view é `findChild(QTableView)`; o clique vai em `view.viewport()`. Coluna desconhecida ou
+        linha fora da tabela levanta `ValueError`.
+        """
+        return self._view.visualRect(self.cell_index(row, column))
 
     def set_row_highlight(self, index: int, status: DSStatusType | None) -> None:
         """Destaca (ou, com None, limpa) o fundo de uma linha."""
@@ -679,6 +723,44 @@ class DSTable(DSContainer):
         if self.footer_row is not None:
             lines.append("\t".join(_cell_text(value) for value in self.footer_row))
         return "\n".join(lines)
+
+    # ── Identificador ────────────────────────────────────────────────────────
+
+    def _column_key(self, position: int) -> Hashable:
+        key = self._columns[position].key
+        return position if key is None else key
+
+    def _column_position(self, column: Hashable) -> int:
+        for position in range(len(self._columns)):
+            if self._column_key(position) == column:
+                return position
+        raise ValueError(f"Unknown column: {column!r}")
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        if identifier is not None:
+            ds_unique_segments([self._column_key(i) for i in range(len(self._columns))])
+        for part, widget in (
+            (DSIdentifierPart.TABLE, self._view),
+            (DSIdentifierPart.HEADER, self._view.horizontalHeader()),
+            (DSIdentifierPart.HEADER_ROW, self._header_band),
+            (DSIdentifierPart.FOOTER_ROW, self._footer_band),
+            (DSIdentifierPart.CUSTOM_HEADER, self._header_slot),
+            (DSIdentifierPart.CUSTOM_FOOTER, self._footer_slot),
+        ):
+            ds_name_part(widget, identifier, part)
+        self._name_badge_cells(identifier)
+
+    def _name_badge_cells(self, identifier: str | None) -> None:
+        for (row, position), badge in self._badge_cells.items():
+            badge.set_identifier(
+                ds_part_name(
+                    identifier,
+                    DSIdentifierPart.CELL,
+                    row,
+                    self._column_key(position),
+                )
+            )
 
     # ── Interno ──────────────────────────────────────────────────────────────
 

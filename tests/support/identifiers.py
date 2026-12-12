@@ -1,0 +1,116 @@
+"""One minimal, identified instance of every concrete public component, for the identifier scenarios."""
+
+from collections.abc import Callable
+
+from PyQt6.QtGui import QColor
+from PyQt6.QtWidgets import QLabel, QWidget
+
+from mc_designsystem.components import (
+    DSAreaInput,
+    DSAvatar,
+    DSAvatarProfile,
+    DSBadge,
+    DSButton,
+    DSCellKind,
+    DSCheckbox,
+    DSCircle,
+    DSContainer,
+    DSDateInput,
+    DSDialog,
+    DSDialogAction,
+    DSDialogActionRole,
+    DSDialogModel,
+    DSEmptyState,
+    DSIconLabel,
+    DSImage,
+    DSInputGroup,
+    DSLabel,
+    DSNavGroup,
+    DSNavItem,
+    DSNotice,
+    DSOption,
+    DSSectionHeader,
+    DSSegmented,
+    DSSelectInput,
+    DSSidebar,
+    DSStatCard,
+    DSStatusBar,
+    DSTable,
+    DSTableBadge,
+    DSTableColumn,
+    DSTabs,
+    DSTextInput,
+)
+from mc_designsystem.tokens import DSIcon, DSIconSize, DSStatusType
+from tests.support.options import A, B, C
+
+ICON = DSImage.from_icon(DSIcon.CHECK)
+
+TABLE_COLUMNS = [
+    DSTableColumn("Order", key="order"),
+    DSTableColumn("Status", DSCellKind.BADGE, key="status"),
+]
+TABLE_ROWS = [
+    ("#1", DSTableBadge("Paid", DSStatusType.SUCCESS)),
+    ("#2", DSTableBadge("Late", DSStatusType.ERROR)),
+]
+
+
+def table(identifier: str) -> DSTable:
+    """A table with a badge column, both band rows and both custom slots filled."""
+    result = DSTable(TABLE_COLUMNS, identifier=identifier)
+    result.set_rows(TABLE_ROWS)
+    result.header_row = ("Group", "")
+    result.footer_row = ("Total", "2")
+    result.custom_header = QLabel("Above")
+    result.custom_footer = QLabel("Below")
+    return result
+
+
+def dialog(identifier: str) -> DSDialog:
+    """A dialog with title, message, detail and one action per role."""
+    return DSDialog(
+        title="Delete",
+        model=DSDialogModel("Delete?", "It cannot be undone.", detail="Orders stay."),
+        actions=[
+            DSDialogAction("Delete", DSDialogActionRole.PRIMARY),
+            DSDialogAction("Cancel", DSDialogActionRole.CANCEL),
+        ],
+        identifier=identifier,
+    )
+
+
+FACTORIES: dict[type[QWidget], Callable[[str], QWidget]] = {
+    DSAreaInput: lambda i: DSAreaInput("Notes", identifier=i),
+    DSAvatar: lambda i: DSAvatar(name="Maria Cacau", identifier=i),
+    DSAvatarProfile: lambda i: DSAvatarProfile("Maria", "Admin", identifier=i),
+    DSBadge: lambda i: DSBadge("New", identifier=i),
+    DSButton: lambda i: DSButton("Save", identifier=i),
+    DSCheckbox: lambda i: DSCheckbox([A, B], identifier=i),
+    DSCircle: lambda i: DSCircle(8, QColor("red"), identifier=i),
+    DSContainer: lambda i: DSContainer(identifier=i),
+    DSDateInput: lambda i: DSDateInput("Date", identifier=i),
+    DSDialog: dialog,
+    DSEmptyState: lambda i: DSEmptyState("Empty", "Nothing here", identifier=i),
+    DSIconLabel: lambda i: DSIconLabel(
+        DSIcon.CHECK, DSIconSize.MD, QColor("black"), identifier=i
+    ),
+    DSInputGroup: lambda i: DSInputGroup(
+        [DSTextInput("Name")], [DSButton("Go")], identifier=i
+    ),
+    DSLabel: lambda i: DSLabel("Hello", identifier=i),
+    DSNotice: lambda i: DSNotice("Saved", image=ICON, identifier=i),
+    DSSectionHeader: lambda i: DSSectionHeader("Orders", identifier=i),
+    DSSegmented: lambda i: DSSegmented([A, B, C], identifier=i),
+    DSSelectInput: lambda i: DSSelectInput(
+        [DSOption("sp", "São Paulo"), DSOption("rj", "Rio")], "State", identifier=i
+    ),
+    DSSidebar: lambda i: DSSidebar(
+        groups=[DSNavGroup("Menu", [DSNavItem("orders", "Orders")])], identifier=i
+    ),
+    DSStatCard: lambda i: DSStatCard("Orders", "12", subtitle="today", identifier=i),
+    DSStatusBar: lambda i: DSStatusBar("Online", trailing="v1", identifier=i),
+    DSTable: table,
+    DSTabs: lambda i: DSTabs([A, B, C], identifier=i),
+    DSTextInput: lambda i: DSTextInput("Name", identifier=i),
+}

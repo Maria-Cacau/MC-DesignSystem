@@ -6,7 +6,15 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
-from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_name_part,
+    ds_part_name,
+    ds_set_style_role,
+    ds_style_selector,
+)
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -28,7 +36,7 @@ _GAP = LAYOUT.space8
 _BORDER_ALPHA = 0.2
 
 
-class DSNotice(DSPaletteable, DSImageable, QFrame):
+class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
     """Aviso inline com texto e ícone opcional.
 
     `accent` e `status` (nessa precedência) escolhem a variante colorida; sem nenhum dos
@@ -45,6 +53,8 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
     ```
     """
 
+    _IDENTIFIER_PARTS = (DSIdentifierPart.ICON, DSIdentifierPart.TEXT)
+
     def __init__(
         self,
         text: str,
@@ -52,6 +62,7 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
         status: DSStatusType | None = None,
         accent: QColor | None = None,
         palette: DSPalette | None = None,
+        identifier: str | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -76,6 +87,7 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
 
         self._apply_image()
         self._apply_palette()
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -115,6 +127,17 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        ds_name_part(self._text_label, identifier, DSIdentifierPart.TEXT)
+        self._name_icon()
+
+    def _name_icon(self) -> None:
+        if self._icon_label is not None:
+            self._icon_label.set_identifier(
+                ds_part_name(self._identifier, DSIdentifierPart.ICON)
+            )
+
     def _apply_image(self) -> None:
         if self.image is None:
             if self._icon_label is not None:
@@ -126,6 +149,7 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
                 self.image, DSIconSize.MD, self._text_color()
             )
             self._layout.insertWidget(0, self._icon_label)
+            self._name_icon()
         else:
             self._icon_label.set_image(self.image)
 

@@ -17,6 +17,7 @@ class DSIdentifierPart(Enum):
     TITLE = "title"
     SUBTITLE = "subtitle"
     MESSAGE = "message"
+    DETAIL = "detail"
     VALUE = "value"
     TRAILING = "trailing"
     ICON = "icon"

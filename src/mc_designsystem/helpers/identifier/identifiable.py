@@ -62,7 +62,9 @@ class DSIdentifiable:
     `DSIdentifierPart` (`customer.field`, `customer.error`) e as partes de coleção, a chave do
     elemento (`orders_nav.item.orders`). O formato é `[a-z0-9_]` em segmentos separados por `.`.
 
-    O componente chama `_init_identifier` no fim do construtor, depois de criar as partes, declara em
+    O componente chama `_init_identifier` no fim do construtor, depois de criar as partes (sem
+    identificador, nada é nomeado), e um componente com partes próprias não repassa o identificador
+    à classe base, que as aplicaria antes de existirem. Ele declara em
     `_IDENTIFIER_PARTS` os sufixos que nomeia e sobrescreve `_apply_identifier` para nomeá-las,
     chamando `super()` para nomear a raiz. `set_identifier` troca o identificador (`None` remove
     todos os nomes) e reaplica; componentes cujas partes mudam com o conteúdo reaplicam também ao
@@ -74,7 +76,8 @@ class DSIdentifiable:
     _identifier: str | None = None
 
     def _init_identifier(self, identifier: str | None) -> None:
-        self.set_identifier(identifier)
+        if identifier is not None:
+            self.set_identifier(identifier)
 
     @property
     def identifier(self) -> str | None:

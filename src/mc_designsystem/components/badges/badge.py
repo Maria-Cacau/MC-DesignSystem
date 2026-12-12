@@ -6,6 +6,7 @@ from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QColor, QFontMetricsF, QPainter, QPalette
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
+from mc_designsystem.helpers import DSIdentifiable
 from mc_designsystem.tokens import LAYOUT, DSPalette, DSStatusType, qss_color
 
 from ..indicators.circle import DSCircle
@@ -24,7 +25,7 @@ class _DSCapCenteredLabel(QLabel):
         painter.drawText(QPointF(0, baseline), self.text())
 
 
-class DSBadge(DSPaletteable, QFrame):
+class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
     """Etiqueta em pílula com texto e dot opcional.
 
     A paleta vem, nesta precedência, de `palette`, de `status.palette`, de `DSPalette.from_accent(accent)`
@@ -44,6 +45,7 @@ class DSBadge(DSPaletteable, QFrame):
         dot: bool = True,
         size: DSBadgeSize = DSBadgeSize.MD,
         palette: DSPalette | None = None,
+        identifier: str | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -72,6 +74,7 @@ class DSBadge(DSPaletteable, QFrame):
         self._label.setText(text)
         self._dot.setVisible(dot)
         self._apply_palette()
+        self._init_identifier(identifier)
 
     @property
     def size(self) -> DSBadgeSize:

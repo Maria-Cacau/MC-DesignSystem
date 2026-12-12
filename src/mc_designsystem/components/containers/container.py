@@ -6,7 +6,12 @@ from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QColor, QPainterPath, QRegion, QResizeEvent
 from PyQt6.QtWidgets import QFrame
 
-from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSStyleRole,
+    ds_set_style_role,
+    ds_style_selector,
+)
 from mc_designsystem.tokens import LAYOUT, DSPalette, DSShadows, qss_color
 
 from ..palette import DSPaletteable
@@ -15,7 +20,7 @@ from .style import DSContainerStyle
 _DEFAULT_PADDING = LAYOUT.space16
 
 
-class DSContainer(DSPaletteable, QFrame):
+class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
     """Quadro de cantos arredondados que serve de base a cards e painéis.
 
     O fundo vem de `style` e a borda de `bordered`. Os filhos são recortados pelos cantos
@@ -34,6 +39,7 @@ class DSContainer(DSPaletteable, QFrame):
         padding: int = _DEFAULT_PADDING,
         bordered: bool = True,
         palette: DSPalette | None = None,
+        identifier: str | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -48,6 +54,7 @@ class DSContainer(DSPaletteable, QFrame):
 
         if shadow:
             DSShadows.sm.apply(self)
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 

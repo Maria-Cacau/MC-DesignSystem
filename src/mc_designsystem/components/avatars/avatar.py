@@ -6,6 +6,7 @@ from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QPainter, QPainterPath, QPaintEvent
 from PyQt6.QtWidgets import QWidget
 
+from mc_designsystem.helpers import DSIdentifiable
 from mc_designsystem.tokens import LAYOUT, DSLabelStyle, DSPalette
 
 from ..images.image import DSImage
@@ -29,7 +30,7 @@ def initials_from_name(name: str) -> str:
     return letters.upper()
 
 
-class DSAvatar(DSPaletteable, DSImageable, QWidget):
+class DSAvatar(DSPaletteable, DSImageable, DSIdentifiable, QWidget):
     """Quadrado arredondado de 38px com a imagem ou as iniciais da pessoa.
 
     A imagem tem precedência. Sem imagem, `initials` explícitas vencem as derivadas de `name`
@@ -47,6 +48,7 @@ class DSAvatar(DSPaletteable, DSImageable, QWidget):
         name: str | None = None,
         image: DSImage | None = None,
         palette: DSPalette | None = None,
+        identifier: str | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -55,6 +57,7 @@ class DSAvatar(DSPaletteable, DSImageable, QWidget):
         self._name = name
         self._init_imageable(image)
         self.setFixedSize(_SIZE, _SIZE)
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 

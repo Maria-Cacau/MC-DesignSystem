@@ -6,13 +6,14 @@ from PyQt6.QtCore import QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import QHBoxLayout, QSizePolicy, QWidget
 
+from mc_designsystem.helpers import DSIdentifiable
 from mc_designsystem.motion import DSBlinkAnimation
 from mc_designsystem.tokens import DSPalette, with_alpha
 
 from ..palette import DSPaletteable
 
 
-class DSCircle(DSPaletteable, QWidget):
+class DSCircle(DSPaletteable, DSIdentifiable, QWidget):
     """Círculo preenchido, com um widget opcional centralizado. Sem `color`, usa `palette.fill`.
 
     Sem `content` ocupa só a largura do diâmetro e centraliza na vertical (ponto de status);
@@ -30,6 +31,7 @@ class DSCircle(DSPaletteable, QWidget):
         color: QColor | None = None,
         content: QWidget | None = None,
         palette: DSPalette | None = None,
+        identifier: str | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -44,6 +46,7 @@ class DSCircle(DSPaletteable, QWidget):
             layout.setContentsMargins(0, 0, 0, 0)
             layout.addWidget(content, 0, Qt.AlignmentFlag.AlignCenter)
         self._apply_size()
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 

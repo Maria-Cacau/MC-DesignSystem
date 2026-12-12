@@ -6,7 +6,14 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLabel, QVBoxLayout
 
-from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
+from mc_designsystem.helpers import (
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_name_part,
+    ds_part_name,
+    ds_set_style_role,
+    ds_style_selector,
+)
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -43,6 +50,12 @@ class DSEmptyState(DSImageable, DSContainer):
     ```
     """
 
+    _IDENTIFIER_PARTS = (
+        DSIdentifierPart.ICON,
+        DSIdentifierPart.TITLE,
+        DSIdentifierPart.MESSAGE,
+    )
+
     def __init__(
         self,
         title: str,
@@ -50,6 +63,7 @@ class DSEmptyState(DSImageable, DSContainer):
         image: DSImage | None = None,
         bordered: bool = False,
         palette: DSPalette | None = None,
+        identifier: str | None = None,
         parent=None,
     ) -> None:
         super().__init__(
@@ -87,6 +101,7 @@ class DSEmptyState(DSImageable, DSContainer):
         layout.addWidget(self._message_label)
 
         self._apply_image()
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -105,6 +120,12 @@ class DSEmptyState(DSImageable, DSContainer):
         super().set_bordered(bordered)
 
     # ── Interno ──────────────────────────────────────────────────────────────
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        self._icon_label.set_identifier(ds_part_name(identifier, DSIdentifierPart.ICON))
+        ds_name_part(self._title_label, identifier, DSIdentifierPart.TITLE)
+        ds_name_part(self._message_label, identifier, DSIdentifierPart.MESSAGE)
 
     def _apply_image(self) -> None:
         image = self.image

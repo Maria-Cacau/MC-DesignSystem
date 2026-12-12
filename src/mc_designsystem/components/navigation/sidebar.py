@@ -6,7 +6,15 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QButtonGroup, QFrame, QVBoxLayout, QWidget
 
-from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_part_name,
+    ds_set_style_role,
+    ds_style_selector,
+    ds_unique_segments,
+)
 from mc_designsystem.tokens import (
     LAYOUT,
     DSLabelStyle,
@@ -25,7 +33,7 @@ _DIVIDER_ALPHA = 0.08
 _HEADER_PADDING = LAYOUT.space14
 
 
-class DSSidebar(DSPaletteable, QFrame):
+class DSSidebar(DSPaletteable, DSIdentifiable, QFrame):
     """Barra lateral de navegação: header opcional, grupos e itens de seleção exclusiva.
 
     Os itens empilham no topo; o espaço restante fica vazio. `item_selected`
@@ -43,6 +51,8 @@ class DSSidebar(DSPaletteable, QFrame):
     ```
     """
 
+    _IDENTIFIER_PARTS = (DSIdentifierPart.ITEM,)
+
     item_selected = pyqtSignal(object)
 
     def __init__(
@@ -51,6 +61,7 @@ class DSSidebar(DSPaletteable, QFrame):
         groups: Sequence[DSNavGroup] = (),
         group_spacing: int = LAYOUT.space12,
         palette: DSPalette | None = None,
+        identifier: str | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -85,6 +96,7 @@ class DSSidebar(DSPaletteable, QFrame):
         self.set_header(header)
         for group in groups:
             self.add_group(group.title, group.items)
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -120,6 +132,7 @@ class DSSidebar(DSPaletteable, QFrame):
             self._layout.addWidget(label)
         for item in items:
             self._add_item(item)
+        self._apply_identifier(self._identifier)
 
     def set_current(self, key: Hashable) -> None:
         """Marca o item de `key` como ativo, sem emitir `item_selected`; chave desconhecida ou item desabilitado é ignorado."""
@@ -130,6 +143,13 @@ class DSSidebar(DSPaletteable, QFrame):
     def set_item_enabled(self, key: Hashable, enabled: bool) -> None:
         """Habilita ou desabilita o item de `key`."""
         self._buttons[key].setEnabled(enabled)
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        if identifier is not None:
+            ds_unique_segments(list(self._buttons))
+        for key, button in self._buttons.items():
+            button.set_identifier(ds_part_name(identifier, DSIdentifierPart.ITEM, key))
 
     def _apply_palette(self) -> None:
         self._apply_background()

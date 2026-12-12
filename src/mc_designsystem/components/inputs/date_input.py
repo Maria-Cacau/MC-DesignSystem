@@ -6,6 +6,7 @@ from PyQt6.QtCore import QDate, QLocale, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QTextCharFormat
 from PyQt6.QtWidgets import QCalendarWidget, QDateEdit, QToolButton, QWidget
 
+from mc_designsystem.helpers import DSIdentifierPart, ds_name_part
 from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSIconSize, DSPalette, qss_color
 
 from ..images.image import DSImage
@@ -37,6 +38,13 @@ class DSDateInput(DSInputBase):
     `date_changed` emite um `datetime.date`.
     """
 
+    _IDENTIFIER_PARTS = (
+        DSIdentifierPart.FIELD,
+        DSIdentifierPart.LABEL,
+        DSIdentifierPart.ERROR,
+        DSIdentifierPart.CALENDAR,
+    )
+
     date_changed = pyqtSignal(object)
 
     def __init__(
@@ -47,9 +55,10 @@ class DSDateInput(DSInputBase):
         minimum: Date | None = None,
         maximum: Date | None = None,
         palette: DSPalette | None = None,
+        identifier: str | None = None,
         parent=None,
     ) -> None:
-        super().__init__(label, required, palette, parent)
+        super().__init__(label, required, palette, parent=parent)
         self._edit: _DSDateEdit = self._editor
         self._edit.setFont(TYPOGRAPHY.body.to_qfont())
         if minimum is not None:
@@ -61,6 +70,7 @@ class DSDateInput(DSInputBase):
         self._edit.dateChanged.connect(
             lambda value: self.date_changed.emit(value.toPyDate())
         )
+        self._init_identifier(identifier)
 
     def _create_editor(self) -> QWidget:
         editor = _DSDateEdit(self.palette.text)
@@ -86,6 +96,10 @@ class DSDateInput(DSInputBase):
     def set_date(self, date: Date) -> None:
         """Seleciona a data indicada."""
         self._edit.setDate(_to_qdate(date))
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        ds_name_part(self._edit.calendarWidget(), identifier, DSIdentifierPart.CALENDAR)
 
     def _apply_palette(self) -> None:
         super()._apply_palette()

@@ -6,7 +6,14 @@ from PyQt6.QtCore import QEvent, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QSizePolicy
 
-from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_name_part,
+    ds_set_style_role,
+    ds_style_selector,
+)
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -35,13 +42,15 @@ _BAR_HEIGHT = 14
 _BAR_RADIUS = 2
 
 
-class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
+class _DSNavItemButton(DSPaletteable, DSImageable, DSIdentifiable, QAbstractButton):
     """Botão de item da sidebar (privado do pacote; a API pública é `DSNavItem` + `DSSidebar`): ícone, texto e tag opcional.
 
     É um botão checkable: `setChecked(True)` marca o item ativo, e vários itens
     num QButtonGroup exclusivo se coordenam sozinhos. Desabilitado, perde o
     hover e não recebe cliques.
     """
+
+    _IDENTIFIER_PARTS = (DSIdentifierPart.LABEL,)
 
     def __init__(
         self,
@@ -50,6 +59,7 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
         tag: str | None = None,
         tag_color: QColor | None = None,
         palette: DSPalette | None = None,
+        identifier: str | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -89,6 +99,7 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
         self._sync_tag()
         self._apply_state()
         self.toggled.connect(lambda _: self._apply_state())
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -105,6 +116,10 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
     @property
     def tag_color(self) -> QColor | None:
         return self._tag_color
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        ds_name_part(self._text_label, identifier, DSIdentifierPart.LABEL)
 
     def _apply_palette(self) -> None:
         self._apply_state()

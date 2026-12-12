@@ -8,6 +8,7 @@ from PyQt6.QtCore import (
     QEasingCurve,
     QEvent,
     QPointF,
+    QRect,
     QRectF,
     QSize,
     Qt,
@@ -17,18 +18,38 @@ from PyQt6.QtGui import QFocusEvent, QKeyEvent, QMouseEvent, QPainter, QPaintEve
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from mc_designsystem.components.types import DSOption
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSIdentifierPart,
+    ds_name_part,
+    ds_unique_segments,
+)
 
 _DEFAULT_ANIMATION_MS = 150
 
 
-class DSSelectorBase(QWidget):
+class _DSOptionAnchor(QWidget):
+    def __init__(self, parent: QWidget) -> None:
+        super().__init__(parent)
+        self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
+        self.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+
+
+class DSSelectorBase(DSIdentifiable, QWidget):
     """Base dos seletores que dispõem as `options` lado a lado e movem um indicador até a escolhida.
 
     Cuida de geometria, hover, foco e teclado (setas, Espaço e Enter); as subclasses definem o
     desenho e o que ativar. `current` é a chave inicial; sem ela vale a primeira opção habilitada.
     `animated` e `animation_ms` controlam o deslize do indicador. Sem opções, com chaves repetidas
     ou com `animation_ms` negativo, levanta `ValueError`.
+
+    As opções são pintadas, não widgets. Com `identifier`, cada uma ganha um widget transparente por
+    cima (`<id>.option.<chave>`, com o texto da opção como `accessibleName`), que não recebe o mouse
+    nem pinta: é o que testes e ferramentas de acessibilidade encontram. `option_index` e
+    `option_rect` localizam a opção para o clique.
     """
+
+    _IDENTIFIER_PARTS = (DSIdentifierPart.OPTION,)
 
     def __init__(
         self,
@@ -36,6 +57,7 @@ class DSSelectorBase(QWidget):
         current: Hashable | None = None,
         animated: bool = True,
         animation_ms: int = _DEFAULT_ANIMATION_MS,
+        identifier: str | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -54,6 +76,7 @@ class DSSelectorBase(QWidget):
         self._animated = animated
         self._indicator_rect = QRectF()
 
+        self._anchors: list[_DSOptionAnchor] = []
         self._animation = QVariantAnimation(self)
         self._animation.setDuration(animation_ms)
         self._animation.setEasingCurve(QEasingCurve.Type.OutCubic)
@@ -64,6 +87,7 @@ class DSSelectorBase(QWidget):
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self.setFixedHeight(self._control_height())
         self._indicator_rect = self._target_indicator_rect()
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -97,8 +121,43 @@ class DSSelectorBase(QWidget):
         self._options[index] = replace(self._options[index], enabled=enabled)
         if not enabled and index == self._hover_index:
             self._hover_index = -1
+        self._sync_anchors()
         self.updateGeometry()
         self.update()
+
+    def option_index(self, key: Hashable) -> int:
+        """Posição da opção de `key`, da esquerda para a direita; chave desconhecida levanta `ValueError`."""
+        return self._index_of(key)
+
+    def option_rect(self, key: Hashable) -> QRect:
+        """Retângulo da opção de `key` nas coordenadas do widget, para clicar nela em testes.
+
+        Chave desconhecida levanta `ValueError`.
+        """
+        return self._option_rect(self._index_of(key)).toRect()
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        self._sync_anchors()
+
+    def _sync_anchors(self) -> None:
+        identifier = self._identifier
+        wanted = len(self._options) if identifier is not None else 0
+        while len(self._anchors) > wanted:
+            anchor = self._anchors.pop()
+            anchor.setParent(None)
+            anchor.deleteLater()
+        if identifier is None:
+            return
+        ds_unique_segments([option.key for option in self._options])
+        while len(self._anchors) < wanted:
+            self._anchors.append(_DSOptionAnchor(self))
+        for index, (anchor, option) in enumerate(zip(self._anchors, self._options)):
+            ds_name_part(anchor, identifier, DSIdentifierPart.OPTION, option.key)
+            anchor.setAccessibleName(option.text)
+            anchor.setEnabled(option.enabled)
+            anchor.setGeometry(self._option_rect(index).toRect())
+            anchor.show()
 
     # ── Hooks para as subclasses ─────────────────────────────────────────────
 
@@ -203,6 +262,7 @@ class DSSelectorBase(QWidget):
         super().resizeEvent(event)
         self._animation.stop()
         self._indicator_rect = self._target_indicator_rect()
+        self._sync_anchors()
 
     @override
     def mouseMoveEvent(self, event: QMouseEvent) -> None:

@@ -1,6 +1,6 @@
 """Tipos que descrevem as ações e o conteúdo do `DSDialog`."""
 
-from collections.abc import Callable
+from collections.abc import Callable, Hashable
 from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING
@@ -34,7 +34,9 @@ class DSDialogAction:
 
     `default` marca o botão acionado pelo Enter (no máximo um por diálogo); `palette` substitui a
     paleta do papel. `on_trigger` recebe o diálogo e devolve `False` para mantê-lo aberto — é onde
-    mora a validação do conteúdo; sem ele, a ação sempre fecha.
+    mora a validação do conteúdo; sem ele, a ação sempre fecha. `key` nomeia o botão no identificador
+    do diálogo (`confirm.action.save`); sem ela vale o nome do papel, e duas ações com o mesmo papel
+    exigem `key` para um diálogo com identificador.
     """
 
     text: str
@@ -42,6 +44,7 @@ class DSDialogAction:
     default: bool = False
     palette: DSPalette | None = None
     on_trigger: Callable[["DSDialog"], bool] | None = None
+    key: Hashable | None = None
 
 
 @dataclass(frozen=True)

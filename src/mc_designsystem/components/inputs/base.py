@@ -11,7 +11,14 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_name_part,
+    ds_set_style_role,
+    ds_style_selector,
+)
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -140,18 +147,25 @@ class _DSInputFrame(QWidget):
         )
 
 
-class DSInputBase(DSPaletteable, QWidget):
+class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
     """Base dos campos de entrada: monta rótulo, moldura com foco e status, e mensagem.
 
     As subclasses fornecem o editor em `_create_editor`. `required` mostra o asterisco ao lado do
     rótulo, que some quando `label` é `None`.
     """
 
+    _IDENTIFIER_PARTS = (
+        DSIdentifierPart.FIELD,
+        DSIdentifierPart.LABEL,
+        DSIdentifierPart.ERROR,
+    )
+
     def __init__(
         self,
         label: str | None = None,
         required: bool = False,
         palette: DSPalette | None = None,
+        identifier: str | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -198,6 +212,7 @@ class DSInputBase(DSPaletteable, QWidget):
 
         self.set_label(label)
         self._apply_label_colors()
+        self._init_identifier(identifier)
 
     # ── Ganchos ──────────────────────────────────────────────────────────────
 
@@ -211,6 +226,12 @@ class DSInputBase(DSPaletteable, QWidget):
         return ""
 
     # ── API pública ──────────────────────────────────────────────────────────
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        ds_name_part(self._editor, identifier, DSIdentifierPart.FIELD)
+        ds_name_part(self._label, identifier, DSIdentifierPart.LABEL)
+        ds_name_part(self._message, identifier, DSIdentifierPart.ERROR)
 
     def _apply_palette(self) -> None:
         self._frame.apply_palette(self.palette, self._editor_qss(self.palette))

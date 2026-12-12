@@ -4,7 +4,14 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
 from mc_designsystem.components.indicators import DSCircle
-from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_name_part,
+    ds_set_style_role,
+    ds_style_selector,
+)
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -22,7 +29,7 @@ _GAP = LAYOUT.space8
 _RADIUS = LAYOUT.radius8
 
 
-class DSStatusBar(DSPaletteable, QFrame):
+class DSStatusBar(DSPaletteable, DSIdentifiable, QFrame):
     """Barra de status de 28px com dot colorido, texto e um texto final opcional.
 
     A cor do dot vem do `status`; `blinking` faz o dot piscar. `trailing` aparece à direita, em fonte
@@ -35,6 +42,8 @@ class DSStatusBar(DSPaletteable, QFrame):
     ```
     """
 
+    _IDENTIFIER_PARTS = (DSIdentifierPart.TEXT, DSIdentifierPart.TRAILING)
+
     def __init__(
         self,
         text: str = "",
@@ -43,6 +52,7 @@ class DSStatusBar(DSPaletteable, QFrame):
         dot: bool = True,
         blinking: bool = False,
         palette: DSPalette | None = None,
+        identifier: str | None = None,
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -74,6 +84,7 @@ class DSStatusBar(DSPaletteable, QFrame):
         self.set_trailing(trailing)
         self.set_dot_visible(dot)
         self.set_blinking(blinking)
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -127,6 +138,11 @@ class DSStatusBar(DSPaletteable, QFrame):
         self._dot.blink.set_enabled(blinking)
 
     # ── Interno ──────────────────────────────────────────────────────────────
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        ds_name_part(self._text_label, identifier, DSIdentifierPart.TEXT)
+        ds_name_part(self._trailing_label, identifier, DSIdentifierPart.TRAILING)
 
     def _apply_palette(self) -> None:
         text = qss_color(self.palette.text_subtle)
