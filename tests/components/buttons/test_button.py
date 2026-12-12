@@ -41,13 +41,17 @@ TestButtonPainting
 - Destructive hover paints the error tint
 - Destructive disabled paints at reduced opacity
 - Icon is vertically centered by its ink
+- Text wider than the button is elided
+- Text that fits is not elided
+- Auto width grows with the text
+- Elided text keeps the icon
 """
 
 from dataclasses import replace
 
 import pytest
 from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
-from PyQt6.QtGui import QColor, QEnterEvent, QImage, QRegion
+from PyQt6.QtGui import QColor, QEnterEvent, QFontMetrics, QImage, QRegion
 from PyQt6.QtWidgets import QWIDGETSIZE_MAX, QSizePolicy, QWidget
 
 from mc_designsystem.components import (
@@ -59,7 +63,7 @@ from mc_designsystem.components import (
     DSImage,
 )
 from mc_designsystem.handlers.loading_handler import DSLoadingHandler
-from mc_designsystem.tokens import COLORS, DSIcon, DSPalette, DSStatusType
+from mc_designsystem.tokens import COLORS, DSIcon, DSIconSize, DSPalette, DSStatusType
 from tests.support.pixels import ink_bounds
 from tests.support.values import BLUE, HOVER, RED
 
@@ -516,3 +520,73 @@ class TestButtonPainting:
         )
         # Then
         assert (top + bottom + 1) / 2 == pytest.approx(button.height() / 2, abs=0.5)
+
+
+LONG_LABEL = "Salvar pedido e enviar"
+_PADDING = 14
+
+
+def _is_light(color: QColor) -> bool:
+    return color.lightness() >= 160
+
+
+class TestButtonTextElision:
+    def test_text_wider_than_the_button_is_elided(self, make):
+        # Given
+        button = make(LONG_LABEL)
+        button.setFixedWidth(120)
+        metrics = QFontMetrics(button._content_font)
+        elided = metrics.elidedText(
+            LONG_LABEL, Qt.TextElideMode.ElideRight, 120 - 2 * _PADDING
+        )
+        reference = make(elided)
+        reference.setFixedWidth(120)
+        # When
+        painted = render(button, QColor("black"))
+        # Then
+        assert elided.endswith("…")
+        assert elided != LONG_LABEL
+        assert painted == render(reference, QColor("black"))
+        _, _, right, _ = ink_bounds(painted, _is_light)
+        assert right < 120 - _PADDING
+
+    def test_text_that_fits_is_not_elided(self, make):
+        # Given
+        button = make("Salvar")
+        button.setFixedWidth(120)
+        wide = make("Salvar")
+        wide.setFixedWidth(300)
+        # When
+        narrow_bounds = ink_bounds(render(button, QColor("black")), _is_light)
+        wide_bounds = ink_bounds(render(wide, QColor("black")), _is_light)
+        # Then
+        assert narrow_bounds[2] - narrow_bounds[0] == wide_bounds[2] - wide_bounds[0]
+        advance = QFontMetrics(button._content_font).horizontalAdvance("Salvar")
+        assert narrow_bounds[2] - narrow_bounds[0] + 1 == pytest.approx(advance, abs=3)
+
+    def test_auto_width_grows_with_the_text(self, make):
+        # Given
+        short = make("OK", width_mode=DSButtonWidth.AUTO)
+        long = make(LONG_LABEL, width_mode=DSButtonWidth.AUTO)
+        # When
+        short.adjustSize()
+        long.adjustSize()
+        bounds = ink_bounds(render(long, QColor("black")), _is_light)
+        # Then
+        advance = QFontMetrics(long._content_font).horizontalAdvance(LONG_LABEL)
+        assert long.width() > short.width()
+        assert long.width() >= advance + 2 * _PADDING
+        assert bounds[2] - bounds[0] + 1 == pytest.approx(advance, abs=4)
+
+    def test_elided_text_keeps_the_icon(self, make):
+        # Given
+        button = make(LONG_LABEL, image=DSImage.from_icon(DSIcon.SAVE))
+        button.setFixedWidth(120)
+        # When
+        painted = render(button, QColor("black"))
+        left, _, right, _ = ink_bounds(painted, _is_light)
+        # Then
+        icon_area = painted.copy(0, 0, _PADDING + DSIconSize.SM, button.height())
+        assert ink_bounds(icon_area, _is_light) is not None
+        assert left < _PADDING + DSIconSize.SM
+        assert right < 120 - _PADDING
