@@ -1,0 +1,131 @@
+"""Scenarios of DSDateInput (components/inputs/date_input.py):
+
+- Default is today
+- Set date round trip and display format
+- Date changed emits python date
+- Setting the same date does not emit
+- Value is clamped to minimum and maximum
+- Explicit date
+- Calendar popup starts on sunday
+- Label required status and enabled
+- Set palette updates arrow color
+"""
+
+from datetime import date
+
+import pytest
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QColor
+
+from mc_designsystem.components import DSDateInput, DSInputBase, DSPalette
+from mc_designsystem.tokens import DSStatusType
+
+
+@pytest.fixture
+def make(qtbot):
+    def build(*args, **kwargs):
+        field = DSDateInput(*args, **kwargs)
+        qtbot.addWidget(field)
+        return field
+
+    return build
+
+
+class TestDateInput:
+    def test_default_is_today(self, make):
+        # When
+        field = make()
+        # Then
+        assert field.date == date.today()
+        assert isinstance(field, DSInputBase)
+
+    def test_set_date_round_trip_and_display_format(self, make):
+        # Given
+        field = make()
+        # When
+        field.set_date(date(2026, 12, 24))
+        # Then
+        assert field.date == date(2026, 12, 24)
+        assert type(field.date) is date
+        assert field._edit.text() == "24/12/2026"
+
+    def test_date_changed_emits_python_date(self, make):
+        # Given
+        field = make()
+        values = []
+        # When
+        field.date_changed.connect(values.append)
+        field.set_date(date(2027, 1, 5))
+        # Then
+        assert values == [date(2027, 1, 5)]
+        assert type(values[0]) is date
+
+    def test_setting_the_same_date_does_not_emit(self, make, qtbot):
+        # Given
+        field = make(date=date(2026, 3, 4))
+        # When / Then
+        with qtbot.assertNotEmitted(field.date_changed):
+            field.set_date(date(2026, 3, 4))
+
+    def test_value_is_clamped_to_minimum_and_maximum(self, make):
+        # Given
+        field = make(
+            date=date(2026, 12, 10),
+            minimum=date(2026, 12, 1),
+            maximum=date(2026, 12, 31),
+        )
+        # When
+        field.set_date(date(2025, 1, 1))
+        # Then
+        assert field.date == date(2026, 12, 1)
+        # When
+        field.set_date(date(2030, 1, 1))
+        # Then
+        assert field.date == date(2026, 12, 31)
+
+    def test_explicit_date(self, make):
+        # When / Then
+        assert make(date=date(2026, 3, 4)).date == date(2026, 3, 4)
+
+    def test_calendar_popup_starts_on_sunday(self, make):
+        # When
+        field = make()
+        # Then
+        assert field._edit.calendarPopup()
+        assert field._edit.calendarWidget().firstDayOfWeek() == Qt.DayOfWeek.Sunday
+
+    def test_label_required_status_and_enabled(self, make):
+        # Given
+        field = make("Data", required=True)
+        field.show()
+        # When / Then
+        assert field._label_row.isVisible()
+        assert field._mark.isVisible()
+        # When
+        field.set_status(DSStatusType.ERROR, "Erro")
+        # Then
+        assert field._message.isVisible()
+        assert field._message.text() == "Erro"
+        # When
+        field.set_status(None)
+        # Then
+        assert not field._message.isVisible()
+        # When
+        field.set_enabled(False)
+        # Then
+        assert not field.isEnabled()
+        assert not field._edit.isEnabled()
+        # When
+        field.set_enabled(True)
+        # Then
+        assert field.isEnabled()
+
+    def test_set_palette_updates_arrow_color(self, make):
+        # Given
+        field = make()
+        palette = DSPalette(text=QColor("#112233"))
+        # When
+        field.set_palette(palette)
+        # Then
+        assert field.palette is palette
+        assert field._edit.arrow_color == QColor("#112233")
