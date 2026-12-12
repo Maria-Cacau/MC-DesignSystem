@@ -1,3 +1,7 @@
+"""Rótulo que exibe uma `DSImage`."""
+
+from typing import override
+
 from PyQt6.QtGui import QColor, QPixmap
 
 from mc_designsystem.tokens import DSIcon, DSIconSize
@@ -9,7 +13,11 @@ from .imageable import DSImageable
 
 
 class DSImageLabel(DSImageable, DSIconLabel):
-    """Mostra um DSImage: ícone como texto na fonte, qualquer outra imagem como pixmap. Tamanho e cor definidos no próprio ícone prevalecem sobre os padrões do componente."""
+    """Rótulo que mostra uma `DSImage`: ícone como glifo da fonte, qualquer outra imagem como pixmap.
+
+    `size` e `color` são os padrões do componente; tamanho e cor definidos na própria imagem
+    prevalecem sobre eles.
+    """
 
     _explicit_color: QColor | None = None
 
@@ -37,6 +45,7 @@ class DSImageLabel(DSImageable, DSIconLabel):
             self.setPixmap(pixmap if pixmap is not None else QPixmap())
         self.set_color(self._default_color)
 
+    @override
     def set_color(self, color: QColor) -> None:
         self._default_color = color
         super().set_color(self._explicit_color or color)

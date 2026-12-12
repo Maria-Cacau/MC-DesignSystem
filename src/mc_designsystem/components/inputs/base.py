@@ -1,3 +1,5 @@
+"""Base dos campos de entrada: rótulo, moldura, estado de status e mensagem."""
+
 from PyQt6.QtCore import QEvent, QRectF, Qt
 from PyQt6.QtGui import QPainter, QPaintEvent, QPalette, QPen
 from PyQt6.QtWidgets import (
@@ -137,6 +139,12 @@ class _DSInputFrame(QWidget):
 
 
 class DSInputBase(DSPaletteable, QWidget):
+    """Base dos campos de entrada: monta rótulo, moldura com foco e status, e mensagem.
+
+    As subclasses fornecem o editor em `_create_editor`. `required` mostra o asterisco ao lado do
+    rótulo, que some quando `label` é `None`.
+    """
+
     def __init__(
         self,
         label: str | None = None,
@@ -208,17 +216,20 @@ class DSInputBase(DSPaletteable, QWidget):
         self._apply_message_color()
 
     def set_label(self, label: str | None) -> None:
+        """Define o rótulo; `None` ou vazio o oculta."""
         self._label.setText(label or "")
         self._label_row.setVisible(bool(label))
         self._mark.setVisible(self._required)
 
     def set_required(self, required: bool) -> None:
+        """Mostra ou oculta o asterisco de campo obrigatório."""
         self._required = required
         self._mark.setVisible(required)
 
     def set_status(
         self, status: DSStatusType | None, message: str | None = None
     ) -> None:
+        """Aplica o status à moldura; a `message` só aparece quando há status."""
         self._status = status
         self._frame.set_status(status)
         self._message.setText(message or "")
@@ -227,12 +238,14 @@ class DSInputBase(DSPaletteable, QWidget):
 
     @property
     def field_top(self) -> int:
+        """Distância do topo do widget até a moldura, usada para alinhar botões ao campo."""
         top = _RING
         if not self._label_row.isHidden():
             top += self._label_row.sizeHint().height() + _SPACING
         return top
 
     def set_enabled(self, enabled: bool) -> None:
+        """Habilita ou desabilita o campo."""
         self.setEnabled(enabled)
 
     # ── Internos ─────────────────────────────────────────────────────────────

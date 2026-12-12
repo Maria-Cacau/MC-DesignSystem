@@ -1,3 +1,5 @@
+"""Card de indicador com valor em destaque."""
+
 from dataclasses import replace
 
 from PyQt6.QtGui import QColor
@@ -24,6 +26,11 @@ class DSStatCard(DSContainer):
     quando informado, aceita qualquer QColor e vale sobre a paleta.
     `accent`, `card_width` e `fixed` também podem ser alterados depois de criado.
     O valor é sempre `str` — a formatação numérica é responsabilidade de quem consome.
+
+    ```python
+    card = DSStatCard("Pedidos", "128", subtitle="nos últimos 7 dias")
+    card.set_value("131", subtitle="atualizado agora")
+    ```
     """
 
     def __init__(
@@ -68,6 +75,7 @@ class DSStatCard(DSContainer):
 
     @property
     def accent(self) -> QColor:
+        """Cor da barra de acento; alterá-la troca o papel `accent` da paleta."""
         return self.palette.accent
 
     @accent.setter
@@ -82,6 +90,7 @@ class DSStatCard(DSContainer):
 
     @property
     def card_width(self) -> int:
+        """Largura mínima do card, ou a fixa quando `fixed` está ativo."""
         return self._width
 
     @card_width.setter
@@ -91,6 +100,7 @@ class DSStatCard(DSContainer):
 
     @property
     def fixed(self) -> bool:
+        """Se a largura está travada em `card_width`."""
         return self._fixed
 
     @fixed.setter

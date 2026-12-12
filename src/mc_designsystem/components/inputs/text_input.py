@@ -1,3 +1,5 @@
+"""Campo de texto de uma linha do design system."""
+
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLineEdit, QWidget
@@ -12,6 +14,18 @@ _MONO_SPACING = 0.5
 
 
 class DSTextInput(DSMaskable, DSInputBase):
+    """Campo de texto de uma linha, com rótulo, estado de status e máscara opcional.
+
+    `input_type` restringe o que pode ser digitado (`INTEGER`, `DECIMAL`); `mono` troca a fonte por uma
+    monoespaçada. `text_changed` emite a cada alteração e `submitted`, com o texto, ao pressionar Enter.
+
+    ```python
+    name = DSTextInput("Nome", placeholder="Maria", required=True)
+    name.submitted.connect(save)
+    name.set_status(DSStatusType.ERROR, "Campo obrigatório")
+    ```
+    """
+
     text_changed = pyqtSignal(str)
     submitted = pyqtSignal(str)
 
@@ -54,12 +68,15 @@ class DSTextInput(DSMaskable, DSInputBase):
 
     @property
     def text(self) -> str:
+        """Texto atual do campo."""
         return self._edit.text()
 
     def set_text(self, text: str) -> None:
+        """Define o texto, formatado pela máscara quando há uma."""
         self._edit.setText(self._format_through_mask(text))
 
     def set_placeholder(self, placeholder: str) -> None:
+        """Troca o texto exibido enquanto o campo está vazio."""
         self._release_mask_placeholder()
         self._edit.setPlaceholderText(placeholder)
 

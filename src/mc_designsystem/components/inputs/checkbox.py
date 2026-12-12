@@ -1,3 +1,5 @@
+"""Lista de caixas de seleção do design system."""
+
 from collections.abc import Hashable, Iterable, Sequence
 
 from PyQt6.QtCore import Qt, pyqtSignal
@@ -15,7 +17,12 @@ _HORIZONTAL_SPACING = LAYOUT.space16
 
 
 class DSCheckbox(DSPaletteable, DSSelectable, QWidget):
-    """Lista de caixas de seleção que cuida da seleção: única ou múltipla, com ou sem estado vazio."""
+    """Lista de caixas de seleção a partir de `options`, na vertical por padrão.
+
+    A seleção vem de `DSSelectable`: única ou múltipla, com ou sem estado vazio, e `selection_changed`
+    emite a tupla de opções marcadas. Clicar no texto marca a caixa, a menos que
+    `set_label_clickable(False)`.
+    """
 
     selection_changed = pyqtSignal(tuple)
 
@@ -35,6 +42,7 @@ class DSCheckbox(DSPaletteable, DSSelectable, QWidget):
     # ── API pública ──────────────────────────────────────────────────────────
 
     def set_checked(self, options: Iterable[DSOption | Hashable]) -> None:
+        """Marca as opções indicadas, por opção ou chave."""
         self.set_selected(options)
 
     def _apply_palette(self) -> None:
@@ -42,11 +50,13 @@ class DSCheckbox(DSPaletteable, DSSelectable, QWidget):
             box.set_palette(self.palette)
 
     def set_label_clickable(self, clickable: bool) -> None:
+        """Define se clicar no texto também marca a caixa."""
         self._label_clickable = clickable
         for box in self._boxes.values():
             box.set_label_clickable(clickable)
 
     def set_orientation(self, orientation: Qt.Orientation) -> None:
+        """Dispõe as caixas na vertical ou na horizontal, com o espaçamento de cada uma."""
         horizontal = orientation == Qt.Orientation.Horizontal
         self._layout.setDirection(
             QBoxLayout.Direction.LeftToRight

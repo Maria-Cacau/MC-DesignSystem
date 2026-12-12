@@ -1,3 +1,5 @@
+"""Imagem do design system."""
+
 from collections.abc import Callable
 from dataclasses import dataclass, replace
 
@@ -28,7 +30,18 @@ class _DSIconSpec:
 
 
 class DSImage:
-    """Origem + configuração de uma imagem. Ícones são fonte: só viram imagem onde o Qt exige um objeto (QIcon, QPixmap)."""
+    """Imagem do design system: uma origem (ícone, arquivo, bytes ou pixmap) com tamanho e tinta opcionais.
+
+    É imutável do ponto de vista de quem usa: `tinted`, `sized` e `resolved` devolvem uma nova
+    imagem. Ícones são fonte e só viram pixmap onde o Qt exige um objeto (`QIcon`, `QPixmap`), o que
+    pede `size` e `color` definidos. O pixmap é gerado sob demanda e guardado.
+
+    ```python
+    icon = DSImage.from_icon(DSIcon.CHECK)
+    logo = DSImage.from_file("logo.png").sized(32, 32)
+    button = DSButton("Salvar", image=icon)
+    ```
+    """
 
     def __init__(
         self,
@@ -49,14 +62,18 @@ class DSImage:
         color: QColor | None = None,
         offset_y: float = 0.0,
     ) -> "DSImage":
+        """Imagem de um ícone da fonte; `size`, `color` e `offset_y` (deslocamento vertical) são opcionais."""
         return cls(icon_spec=_DSIconSpec(icon, size, color, offset_y))
 
     @classmethod
     def from_file(cls, path: str) -> "DSImage":
+        """Imagem carregada de um arquivo, sob demanda."""
         return cls(lambda: QPixmap(path))
 
     @classmethod
     def from_bytes(cls, data: bytes) -> "DSImage":
+        """Imagem decodificada de bytes (PNG, JPEG etc.), sob demanda."""
+
         def load() -> QPixmap:
             pixmap = QPixmap()
             pixmap.loadFromData(QByteArray(data))
@@ -66,9 +83,11 @@ class DSImage:
 
     @classmethod
     def from_pixmap(cls, pixmap: QPixmap) -> "DSImage":
+        """Imagem a partir de um `QPixmap` existente."""
         return cls(lambda: pixmap)
 
     def tinted(self, color: QColor) -> "DSImage":
+        """Cópia com o pixmap pintado de `color`, preservando a transparência."""
         return DSImage(self._loader, replace(self._config, tint=color), self._icon_spec)
 
     def sized(self, width: int, height: int, keep_aspect: bool = True) -> "DSImage":
@@ -93,45 +112,55 @@ class DSImage:
 
     @property
     def is_icon(self) -> bool:
+        """Se a imagem é um ícone da fonte."""
         return self._icon_spec is not None
 
     @property
     def icon_glyph(self) -> DSIcon | None:
+        """Ícone da fonte, ou `None` se a imagem não é um ícone."""
         return self._icon_spec.icon if self._icon_spec is not None else None
 
     @property
     def icon_size(self) -> int | None:
+        """Tamanho definido no ícone, ou `None` quando ainda não foi definido."""
         return self._icon_spec.size if self._icon_spec is not None else None
 
     @property
     def icon_color(self) -> QColor | None:
+        """Cor definida no ícone, ou `None` quando ainda não foi definida."""
         return self._icon_spec.color if self._icon_spec is not None else None
 
     @property
     def icon_offset_y(self) -> float:
+        """Deslocamento vertical do ícone, em pixels."""
         return self._icon_spec.offset_y if self._icon_spec is not None else 0.0
 
     @property
     def pixmap(self) -> QPixmap | None:
+        """Pixmap da imagem, ou `None` se ela está vazia ou não carregou."""
         if self._cache is None:
             self._cache = self._build()
         return self._cache
 
     @property
     def icon(self) -> QIcon:
+        """A imagem como `QIcon`; vazio se não há pixmap."""
         pixmap = self.pixmap
         return QIcon(pixmap) if pixmap is not None else QIcon()
 
     @property
     def image(self) -> QImage | None:
+        """A imagem como `QImage`, ou `None` se não há pixmap."""
         pixmap = self.pixmap
         return pixmap.toImage() if pixmap is not None else None
 
     @property
     def has_image(self) -> bool:
+        """Se há um pixmap utilizável."""
         return self.pixmap is not None
 
     def clear(self) -> None:
+        """Esvazia a imagem: remove origem, ícone e cache."""
         self._loader = None
         self._icon_spec = None
         self._cache = None

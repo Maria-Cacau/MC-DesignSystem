@@ -1,4 +1,7 @@
+"""Controle segmentado do design system."""
+
 from collections.abc import Hashable, Iterable, Sequence
+from typing import override
 
 from PyQt6.QtCore import QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QFontMetricsF, QPainter, QPainterPath
@@ -17,6 +20,22 @@ _RADIUS = LAYOUT.radius4
 
 
 class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
+    """Controle segmentado: opções coladas numa faixa, com seleção única ou múltipla.
+
+    `selected` define a seleção inicial. Com `multiple` ligado, cada segmento marcado fica preenchido
+    e não há indicador deslizante; `allow_empty=False` garante ao menos uma opção marcada. A seleção
+    vem de `DSSelectable`, e `selection_changed` emite a tupla de opções marcadas.
+
+    ```python
+    period = DSSegmented(
+        [DSOption("day", "Dia"), DSOption("week", "Semana"), DSOption("month", "Mês")],
+        selected="week",
+        allow_empty=False,
+    )
+    period.selection_changed.connect(on_period)
+    ```
+    """
+
     selection_changed = pyqtSignal(tuple)
 
     def __init__(
@@ -41,6 +60,7 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
     def _apply_palette(self) -> None:
         self.update()
 
+    @override
     def set_multiple(self, multiple: bool) -> None:
         super().set_multiple(multiple)
         self._sync_indicator()

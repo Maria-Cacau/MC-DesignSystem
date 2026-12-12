@@ -1,4 +1,7 @@
+"""Campo de seleção com lista suspensa e busca opcional."""
+
 from collections.abc import Hashable, Sequence
+from typing import override
 
 from PyQt6.QtCore import QEvent, QModelIndex, QPoint, Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QPalette, QStandardItem, QStandardItemModel
@@ -61,6 +64,23 @@ class _DSCombo(QComboBox):
 
 
 class DSSelectInput(DSInputBase):
+    """Campo de seleção única entre `options`, com lista suspensa.
+
+    `current` é a chave inicial; sem ela, o campo mostra `placeholder`. Com `set_searchable(True)` o
+    campo vira digitável: filtra as opções pelo texto e pelo `code`, e ao perder o foco só mantém
+    um texto que corresponda a uma opção habilitada. `current_changed` emite a chave escolhida, ou
+    `None` quando a seleção é limpa.
+
+    ```python
+    state = DSSelectInput(
+        [DSOption("sp", "São Paulo", code="SP"), DSOption("rj", "Rio de Janeiro", code="RJ")],
+        label="Estado",
+    )
+    state.set_searchable(True)
+    state.current_changed.connect(on_state)
+    ```
+    """
+
     current_changed = pyqtSignal(object)
 
     def __init__(
@@ -125,15 +145,21 @@ class DSSelectInput(DSInputBase):
 
     @property
     def current_key(self) -> Hashable | None:
+        """Chave da opção selecionada, ou `None` quando não há seleção."""
         index = self._combo.currentIndex()
         return self._keys[index] if index >= 0 else None
 
     def set_current(self, key: Hashable | None) -> None:
+        """Seleciona a opção de `key`; `None` limpa a seleção. Chave desconhecida levanta `ValueError`."""
         self._select(key)
 
     def set_options(
         self, options: Sequence[DSOption], keep_current: bool = True
     ) -> None:
+        """Substitui as opções; `keep_current` preserva a seleção se a chave ainda existir.
+
+        Chaves repetidas levantam `ValueError`. `current_changed` emite uma vez, só se a seleção mudou.
+        """
         previous = self.current_key
         self._combo.blockSignals(True)
         try:
@@ -145,6 +171,7 @@ class DSSelectInput(DSInputBase):
             self.current_changed.emit(self.current_key)
 
     def set_option_enabled(self, key: Hashable, enabled: bool) -> None:
+        """Habilita ou desabilita uma opção; chave desconhecida levanta `ValueError`."""
         index = self._index_of(key)
         self._model.item(index).setEnabled(enabled)
         if self._searchable:
@@ -152,9 +179,11 @@ class DSSelectInput(DSInputBase):
 
     @property
     def searchable(self) -> bool:
+        """Se o campo aceita digitação para filtrar as opções."""
         return self._searchable
 
     def set_searchable(self, searchable: bool) -> None:
+        """Liga ou desliga o modo de busca."""
         if searchable == self._searchable:
             return
         self._searchable = searchable
@@ -165,23 +194,29 @@ class DSSelectInput(DSInputBase):
 
     @property
     def browse_max_items(self) -> int:
+        """Máximo de sugestões visíveis ao abrir a lista sem digitar."""
         return self._browse_max_items
 
     def set_browse_max_items(self, count: int) -> None:
+        """Define o máximo de sugestões visíveis ao abrir a lista sem digitar."""
         self._browse_max_items = count
 
     @property
     def search_max_items(self) -> int:
+        """Máximo de sugestões visíveis enquanto há texto digitado."""
         return self._search_max_items
 
     def set_search_max_items(self, count: int) -> None:
+        """Define o máximo de sugestões visíveis enquanto há texto digitado."""
         self._search_max_items = count
 
     @property
     def empty_message(self) -> str | None:
+        """Mensagem exibida quando a busca não encontra nada; `None` não mostra aviso."""
         return self._empty_message
 
     def set_empty_message(self, message: str | None) -> None:
+        """Define a mensagem exibida quando a busca não encontra nada."""
         self._empty_message = message
 
     def _apply_palette(self) -> None:
@@ -193,6 +228,7 @@ class DSSelectInput(DSInputBase):
             self._delegate.set_palette(self.palette)
         self._combo.update()
 
+    @override
     def eventFilter(self, watched, event) -> bool:
         if self._completer is not None and watched is self._completer.popup():
             if event.type() in (QEvent.Type.Show, QEvent.Type.Move):

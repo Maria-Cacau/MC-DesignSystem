@@ -1,4 +1,7 @@
+"""Grupo de campos de entrada com botões de ação."""
+
 from collections.abc import Sequence
+from typing import override
 
 from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtWidgets import (
@@ -27,6 +30,13 @@ _SUBMIT_KEYS = (Qt.Key.Key_Return, Qt.Key.Key_Enter)
 
 
 class DSInputGroup(DSContainer):
+    """Contêiner que dispõe campos e botões numa linha, como um formulário de filtro.
+
+    Os `inputs` vêm primeiro, seguidos das `actions`; os `trailing` ficam no fim da linha, depois do
+    espaço que sobra. Os botões se alinham à moldura dos campos. Enter num campo aciona o
+    `submit_action`; a área de texto fica de fora, porque nela Enter quebra linha.
+    """
+
     def __init__(
         self,
         inputs: Sequence[DSInputBase],
@@ -66,32 +76,40 @@ class DSInputGroup(DSContainer):
 
     @property
     def actions(self) -> tuple[DSButton, ...]:
+        """Botões que acompanham os campos."""
         return self._actions
 
     @property
     def trailing(self) -> tuple[DSButton, ...]:
+        """Botões posicionados no fim da linha."""
         return self._trailing
 
     @property
     def button_width(self) -> DSButtonWidth:
+        """Regra de largura aplicada a todos os botões do grupo; `AUTO` por padrão."""
         return self._button_width
 
     def set_button_width(self, width: DSButtonWidth) -> None:
+        """Aplica a regra de largura a todos os botões."""
         self._button_width = width
         self._apply_button_width()
 
     @property
     def submit_action(self) -> DSButton | None:
+        """Botão acionado pelo Enter nos campos, ou `None`."""
         return self._submit_action
 
     def set_submit_action(self, button: DSButton | None) -> None:
+        """Define o botão acionado pelo Enter nos campos."""
         self._submit_action = button
 
     @property
     def width_mode(self) -> DSSizeMode:
+        """Regra de largura do grupo; `FILL` por padrão."""
         return self._width_mode
 
     def set_width_mode(self, mode: DSSizeMode) -> None:
+        """Troca a regra de largura; `FIXED` congela a largura atual."""
         self._width_mode = mode
         self._apply_width_mode()
 
@@ -111,10 +129,12 @@ class DSInputGroup(DSContainer):
         for slot in self._aligned:
             slot.layout().setContentsMargins(0, top, 0, 0)
 
+    @override
     def showEvent(self, event) -> None:
         self._sync_alignment()
         super().showEvent(event)
 
+    @override
     def sizeHint(self):
         self._sync_alignment()
         return super().sizeHint()
@@ -161,6 +181,7 @@ class DSInputGroup(DSContainer):
         if self._submit_action is not None:
             self._submit_action.click()
 
+    @override
     def eventFilter(self, watched, event) -> bool:
         if event.type() == QEvent.Type.KeyPress and event.key() in _SUBMIT_KEYS:
             self._submit()

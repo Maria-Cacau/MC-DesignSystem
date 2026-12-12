@@ -1,3 +1,7 @@
+"""Badge em pílula com texto e dot."""
+
+from typing import override
+
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QColor, QFontMetricsF, QPainter, QPalette
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
@@ -25,6 +29,11 @@ class DSBadge(DSPaletteable, QFrame):
 
     A paleta vem, nesta precedência, de `palette`, de `status.palette`, de `DSPalette.from_accent(accent)`
     ou da paleta padrão. Tudo pode ser alterado depois de criado.
+
+    ```python
+    badge = DSBadge("Entregue", status=DSStatusType.SUCCESS)
+    badge.set_status(DSStatusType.WARNING)
+    ```
     """
 
     def __init__(
@@ -66,38 +75,48 @@ class DSBadge(DSPaletteable, QFrame):
 
     @property
     def size(self) -> DSBadgeSize:
+        """Tamanho do badge."""
         return self._size
 
     @property
     def text(self) -> str:
+        """Texto exibido."""
         return self._label.text()
 
     @property
     def status(self) -> DSStatusType | None:
+        """Status que define a paleta, quando houver."""
         return self._status
 
     @property
     def accent(self) -> QColor | None:
+        """Cor de acento de que a paleta é derivada, quando houver."""
         return self._accent
 
     @property
     def dot(self) -> bool:
+        """Se o dot está visível."""
         return not self._dot.isHidden()
 
     def set_text(self, text: str) -> None:
+        """Atualiza o texto."""
         self._label.setText(text)
 
     def set_status(self, status: DSStatusType | None) -> None:
+        """Define o status e recalcula a paleta, se ela não foi informada; `None` remove o status."""
         self._status = status
         self._refresh_palette()
 
     def set_accent(self, accent: QColor | None) -> None:
+        """Define o acento e recalcula a paleta, se ela não foi informada; `None` remove o acento."""
         self._accent = accent
         self._refresh_palette()
 
     def set_dot(self, dot: bool) -> None:
+        """Mostra ou oculta o dot."""
         self._dot.setVisible(dot)
 
+    @override
     def set_palette(self, palette: DSPalette | None) -> None:
         self._custom_palette = palette is not None
         super().set_palette(palette or self._derived_palette())
@@ -121,6 +140,7 @@ class DSBadge(DSPaletteable, QFrame):
             f"color: {qss_color(self.palette.on_tint)}; background: transparent;"
         )
 
+    @override
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         if self._pill_radius() != self._radius:

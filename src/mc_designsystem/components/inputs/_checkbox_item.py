@@ -1,3 +1,5 @@
+"""Caixa de seleção individual usada pelo `DSCheckbox`."""
+
 from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt
 from PyQt6.QtGui import QFontMetrics, QPainter, QPaintEvent, QPen
 from PyQt6.QtWidgets import QCheckBox, QSizePolicy

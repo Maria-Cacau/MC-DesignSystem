@@ -1,3 +1,7 @@
+"""Avatar quadrado com imagem ou iniciais."""
+
+from typing import override
+
 from PyQt6.QtCore import QRectF, Qt
 from PyQt6.QtGui import QPainter, QPainterPath, QPaintEvent
 from PyQt6.QtWidgets import QWidget
@@ -17,7 +21,7 @@ _INITIALS_STYLE = DSLabelStyle.avatar_initials.text_style
 
 
 def initials_from_name(name: str) -> str:
-    """Primeira letra da primeira e da última palavra, em maiúsculas; uma palavra só dá uma letra."""
+    """Iniciais de `name`: primeira letra da primeira e da última palavra, em maiúsculas."""
     words = name.split()
     if not words:
         return ""
@@ -30,6 +34,11 @@ class DSAvatar(DSPaletteable, DSImageable, QWidget):
 
     A imagem tem precedência. Sem imagem, `initials` explícitas vencem as derivadas de `name`
     ("Maria Cacau" → "MC"). Cores pelos papéis `accent` (fundo) e `on_accent` (iniciais e ícone) da paleta.
+
+    ```python
+    avatar = DSAvatar(name="Maria Cacau")
+    avatar.set_image(DSImage.from_file("maria.png"))
+    ```
     """
 
     def __init__(
@@ -58,13 +67,16 @@ class DSAvatar(DSPaletteable, DSImageable, QWidget):
 
     @property
     def name(self) -> str | None:
+        """Nome de que as iniciais são derivadas quando `initials` não foi informado."""
         return self._name
 
     def set_initials(self, initials: str | None) -> None:
+        """Define as iniciais explícitas (até duas letras); `None` volta a derivá-las do nome."""
         self._initials = initials
         self.update()
 
     def set_name(self, name: str | None) -> None:
+        """Define o nome de que as iniciais são derivadas."""
         self._name = name
         self.update()
 
@@ -76,6 +88,7 @@ class DSAvatar(DSPaletteable, DSImageable, QWidget):
     def _apply_palette(self) -> None:
         self.update()
 
+    @override
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHints(

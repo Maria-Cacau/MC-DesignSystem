@@ -1,3 +1,5 @@
+"""Barra lateral de navegação do design system."""
+
 from collections.abc import Hashable, Sequence
 
 from PyQt6.QtCore import Qt, pyqtSignal
@@ -29,7 +31,17 @@ class DSSidebar(DSPaletteable, QFrame):
 
     Os itens empilham no topo; o espaço restante fica vazio. `item_selected`
     emite a chave do item (qualquer hashável) só em clique do usuário, nunca em `set_current`.
-    A paleta padrão é `DSPalette.dark_brand()`: superfície escura com texto claro.
+    A paleta padrão é `DSPalette.dark_brand()`: superfície escura com texto claro. `group_spacing`
+    é o espaço entre o fim de um bloco e o rótulo do grupo seguinte.
+
+    ```python
+    sidebar = DSSidebar(
+        header=logo,
+        groups=[DSNavGroup("Pedidos", [DSNavItem(Page.LIST, "Lista"), DSNavItem(Page.NEW, "Novo")])],
+    )
+    sidebar.item_selected.connect(show_page)
+    sidebar.set_current(Page.LIST)
+    ```
     """
 
     item_selected = pyqtSignal(object)
@@ -79,6 +91,7 @@ class DSSidebar(DSPaletteable, QFrame):
 
     @property
     def current_key(self) -> Hashable | None:
+        """Chave do item ativo, ou `None` quando nenhum está marcado."""
         checked = self._group.checkedButton()
         for key, button in self._buttons.items():
             if button is checked:
@@ -87,15 +100,20 @@ class DSSidebar(DSPaletteable, QFrame):
 
     @property
     def group_spacing(self) -> int:
+        """Espaço entre o fim de um bloco e o rótulo do grupo seguinte."""
         return self._group_spacing
 
     def set_group_spacing(self, spacing: int) -> None:
-        """Espaço entre o fim de um bloco e o rótulo do grupo seguinte."""
+        """Define o espaço entre o fim de um bloco e o rótulo do grupo seguinte."""
         self._group_spacing = spacing
         for label in self._group_labels:
             self._apply_group_margins(label)
 
     def add_group(self, title: str | None, items: Sequence[DSNavItem]) -> None:
+        """Acrescenta ao fim um grupo de itens; `title=None` os agrupa sem rótulo.
+
+        Chave já usada levanta `ValueError`.
+        """
         if title is not None:
             label = DSLabel(title, DSLabelStyle.nav_group, palette=self.palette)
             self._apply_group_margins(label)
@@ -105,12 +123,13 @@ class DSSidebar(DSPaletteable, QFrame):
             self._add_item(item)
 
     def set_current(self, key: Hashable) -> None:
-        """Ignora chaves desconhecidas e itens desabilitados."""
+        """Marca o item de `key` como ativo, sem emitir `item_selected`; chave desconhecida ou item desabilitado é ignorado."""
         button = self._buttons.get(key)
         if button is not None and button.isEnabled():
             button.setChecked(True)
 
     def set_item_enabled(self, key: Hashable, enabled: bool) -> None:
+        """Habilita ou desabilita o item de `key`."""
         self._buttons[key].setEnabled(enabled)
 
     def _apply_palette(self) -> None:

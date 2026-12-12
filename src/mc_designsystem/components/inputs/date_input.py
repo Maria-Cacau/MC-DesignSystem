@@ -1,3 +1,5 @@
+"""Campo de data com calendário do design system."""
+
 from datetime import date as Date
 
 from PyQt6.QtCore import QDate, QLocale, QSize, Qt, pyqtSignal
@@ -29,6 +31,12 @@ class _DSDateEdit(QDateEdit):
 
 
 class DSDateInput(DSInputBase):
+    """Campo de data no formato `dd/MM/yyyy`, com calendário em português ao clicar.
+
+    Sem `date`, começa no dia de hoje. `minimum` e `maximum` limitam o intervalo selecionável.
+    `date_changed` emite um `datetime.date`.
+    """
+
     date_changed = pyqtSignal(object)
 
     def __init__(
@@ -72,9 +80,11 @@ class DSDateInput(DSInputBase):
 
     @property
     def date(self) -> Date:
+        """Data selecionada."""
         return self._edit.date().toPyDate()
 
     def set_date(self, date: Date) -> None:
+        """Seleciona a data indicada."""
         self._edit.setDate(_to_qdate(date))
 
     def _apply_palette(self) -> None:

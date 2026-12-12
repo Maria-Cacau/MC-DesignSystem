@@ -1,3 +1,5 @@
+"""Tabela do design system."""
+
 import math
 from dataclasses import replace
 
@@ -477,6 +479,15 @@ class DSTable(DSContainer):
     altura trava em `fixed_height` e as linhas rolam dentro da tabela.
     Colunas BADGE usam um `DSBadge` real por célula: com milhares de linhas isso
     pesa, e a troca por pintura via delegate não muda a API.
+
+    ```python
+    table = DSTable([
+        DSTableColumn("Pedido", DSCellKind.MONO),
+        DSTableColumn("Cliente", stretch=True),
+        DSTableColumn("Status", DSCellKind.BADGE),
+    ])
+    table.set_rows([("#1042", "Maria", DSTableBadge("Pago", DSStatusType.SUCCESS))])
+    ```
     """
 
     def __init__(
@@ -582,6 +593,7 @@ class DSTable(DSContainer):
 
     @property
     def show_header(self) -> bool:
+        """Se o cabeçalho de colunas é exibido."""
         return self._show_header
 
     @show_header.setter
@@ -592,6 +604,7 @@ class DSTable(DSContainer):
 
     @property
     def custom_header(self) -> QWidget | None:
+        """Widget livre no topo da tabela, acima da faixa `header_row`, ou `None`."""
         return self._header_slot.widget
 
     @custom_header.setter
@@ -600,6 +613,7 @@ class DSTable(DSContainer):
 
     @property
     def header_row(self) -> tuple | None:
+        """Faixa de células acima do cabeçalho de colunas, ou `None`."""
         return self._header_band.cells
 
     @header_row.setter
@@ -610,6 +624,7 @@ class DSTable(DSContainer):
 
     @property
     def footer_row(self) -> tuple | None:
+        """Faixa de células de rodapé abaixo das linhas, ou `None`."""
         return self._footer_band.cells
 
     @footer_row.setter
@@ -620,6 +635,7 @@ class DSTable(DSContainer):
 
     @property
     def custom_footer(self) -> QWidget | None:
+        """Widget livre abaixo do rodapé, ou `None`."""
         return self._footer_slot.widget
 
     @custom_footer.setter
@@ -628,6 +644,7 @@ class DSTable(DSContainer):
 
     @property
     def height_mode(self) -> DSSizeMode:
+        """Regra de altura: `FIT` mostra todas as linhas, `FIXED` trava em `fixed_height`. `FILL` levanta `ValueError`."""
         return self._height_mode
 
     @height_mode.setter
@@ -638,6 +655,7 @@ class DSTable(DSContainer):
 
     @property
     def fixed_height(self) -> int:
+        """Altura da tabela, em pixels, no modo `FIXED`."""
         return self._fixed_height
 
     @fixed_height.setter
@@ -646,6 +664,7 @@ class DSTable(DSContainer):
         self._apply_height()
 
     def column_widths(self) -> list[int]:
+        """Largura atual de cada coluna, em pixels."""
         header = self._view.horizontalHeader()
         return [header.sectionSize(i) for i in range(len(self._columns))]
 

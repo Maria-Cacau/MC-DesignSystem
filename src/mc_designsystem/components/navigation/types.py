@@ -1,3 +1,5 @@
+"""Tipos que descrevem os itens e grupos do `DSSidebar`."""
+
 from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
 
