@@ -8,13 +8,16 @@ class DSButtonType(Enum):
 
     PRIMARY = "primary"
     SECONDARY = "secondary"
+    DESTRUCTIVE = "destructive"
     ICON = "icon"
 
     @property
     def height(self) -> int:
         """Altura fixa, em pixels."""
         match self:
-            case DSButtonType.PRIMARY | DSButtonType.SECONDARY:
+            case (
+                DSButtonType.PRIMARY | DSButtonType.SECONDARY | DSButtonType.DESTRUCTIVE
+            ):
                 return 30
             case DSButtonType.ICON:
                 return 30  # quadrado: height == width

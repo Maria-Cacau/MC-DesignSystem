@@ -65,6 +65,7 @@ def _stories_of(variant: str, button_type: DSButtonType) -> list[DSStory]:
 STORIES = [
     *_stories_of("primary", DSButtonType.PRIMARY),
     *_stories_of("secondary", DSButtonType.SECONDARY),
+    *_stories_of("destructive", DSButtonType.DESTRUCTIVE),
     *_stories_of("icon", DSButtonType.ICON),
     DSStory(
         DSButton,
@@ -96,7 +97,7 @@ STORIES = [
 
 PENDING = [
     DSPendingStory(DSButton, variant, DSStoryState.LOADING, "animated")
-    for variant in ("primary", "secondary", "icon")
+    for variant in ("primary", "secondary", "destructive", "icon")
 ] + [
     DSPendingStory(DSButton, "all", DSStoryState.PRESSED, "no visual in the component"),
     DSPendingStory(DSButton, "all", DSStoryState.FOCUS, "no visual in the component"),

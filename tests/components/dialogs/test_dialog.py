@@ -81,6 +81,7 @@ from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from mc_designsystem.components import (
     DSButton,
+    DSButtonType,
     DSCircle,
     DSDialog,
     DSDialogAction,
@@ -244,11 +245,8 @@ class TestDSDialogConfirm:
         dialog = make_dialog(actions=[DSDialogAction("Remover", DESTRUCTIVE)])
         # Then
         button = dialog.buttons[0]
-        palette = button.palette
-        assert palette.surface_subtle == dialog.palette.surface
-        assert palette.surface_hover == error.palette.tint
-        assert palette.text == error.color
-        assert palette.border == error.color
+        assert button._type is DSButtonType.DESTRUCTIVE
+        assert button.palette == dialog.palette
         state = button.visual_state()
         assert button._content_color(state) == error.color
         assert button._surface_colors(state)[1] == error.color
