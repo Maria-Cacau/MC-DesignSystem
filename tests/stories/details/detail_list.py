@@ -3,23 +3,23 @@
 from PyQt6.QtCore import QSize
 
 from mc_designsystem.components import DSDetailList, DSDetailRow
-from mc_designsystem.tokens import DSStatusType
+from mc_designsystem.tokens import DSLabelStyle, DSStatusType
 from tests.support.story import DSStory, DSStoryState
 
 COMPONENT = DSDetailList
 DECLARED_STATES = frozenset({DSStoryState.DEFAULT, DSStoryState.EMPTY})
 PENDING = []
 _ORDER_ROWS = [
-    DSDetailRow("Pedido", "26498,0", mono=True),
+    DSDetailRow("Pedido", "26498,0", value_style=DSLabelStyle.mono),
     DSDetailRow("Cliente", "Mariana Albuquerque"),
-    DSDetailRow("Valor total", "R$ 1.946,89", mono=True),
-    DSDetailRow("1º pagamento", "10/09/26", mono=True),
+    DSDetailRow("Valor total", "R$ 1.946,89", value_style=DSLabelStyle.mono),
+    DSDetailRow("1º pagamento", "10/09/26", value_style=DSLabelStyle.mono),
 ]
 _SENT_ROWS = [
-    DSDetailRow("Telefone", "11 98359-6878", DSStatusType.SUCCESS, mono=True),
-    DSDetailRow("E-mail", "não informado", DSStatusType.ERROR, muted=True),
+    DSDetailRow("Telefone", "11 98359-6878", DSStatusType.SUCCESS, DSLabelStyle.mono),
+    DSDetailRow("E-mail", "não informado", DSStatusType.ERROR, DSLabelStyle.body_muted),
     DSDetailRow("Nome e sobrenome", status=DSStatusType.SUCCESS),
-    DSDetailRow("CEP", "não informado", DSStatusType.ERROR, muted=True),
+    DSDetailRow("CEP", "não informado", DSStatusType.ERROR, DSLabelStyle.body_muted),
     DSDetailRow("Cidade / UF", status=DSStatusType.SUCCESS),
 ]
 
