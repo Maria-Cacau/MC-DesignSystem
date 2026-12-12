@@ -3,7 +3,10 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QFrame, QScrollArea, QWidget
 
-from mc_designsystem.helpers.scrollbar import ds_scrollbar_setup, ds_scrollbar_style
+from mc_designsystem.components.scroll.scroll_bar import (
+    ds_scrollbar_setup,
+    ds_scrollbar_style,
+)
 from mc_designsystem.tokens import DSPalette, qss_color
 
 from ..palette import DSPaletteable

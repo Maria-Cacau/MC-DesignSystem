@@ -17,7 +17,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QFrame, QWidget
 
 from mc_designsystem.components import DSScrollArea
-from mc_designsystem.helpers.scrollbar import DSScrollBar
+from mc_designsystem.components.scroll.scroll_bar import DSScrollBar
 from mc_designsystem.tokens import DSPalette, qss_color
 from tests.support.values import BLUE
 
