@@ -33,6 +33,7 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
 
     O badge neutro (sem `status`, `accent` nem `palette`) é pintado com `surface` e contornado por
     `border_subtle`, para se destacar sobre `surface_subtle`, como no cabeçalho de grupo de uma tabela.
+    `border` liga ou desliga a borda em qualquer variante; a cor vem do `border_subtle` da paleta.
     Os demais usam `tint`, sem contorno.
 
     ```python
@@ -51,9 +52,11 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
         palette: DSPalette | None = None,
         parent=None,
         *,
+        border: bool | None = None,
         identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
+        self._border = border
         self._status = status
         self._accent = accent
         self._custom_palette = palette is not None
@@ -110,6 +113,16 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
         """Atualiza o texto."""
         self._label.setText(text)
 
+    @property
+    def has_border(self) -> bool:
+        """Se a borda `border_subtle` aparece: a escolha de `border` ou, sem ela, só no badge neutro."""
+        return self._is_neutral() if self._border is None else self._border
+
+    def set_border(self, border: bool | None) -> None:
+        """Liga (`True`) ou desliga (`False`) a borda; `None` volta à regra padrão (só no neutro)."""
+        self._border = border
+        self._apply_container_style()
+
     def set_status(self, status: DSStatusType | None) -> None:
         """Define o status e recalcula a paleta, se ela não foi informada; `None` remove o status."""
         self._status = status
@@ -162,12 +175,12 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
     # exige o raio exato (metade da altura) em vez de um valor "infinito".
     def _apply_container_style(self) -> None:
         self._radius = self._pill_radius()
-        if self._is_neutral():
-            background = self.palette.surface
-            border = f"1px solid {qss_color(self.palette.border_subtle)}"
-        else:
-            background = self.palette.tint
-            border = "none"
+        background = self.palette.surface if self._is_neutral() else self.palette.tint
+        border = (
+            f"1px solid {qss_color(self.palette.border_subtle)}"
+            if self.has_border
+            else "none"
+        )
         self.setStyleSheet(
             "DSBadge {"
             f"  background-color: {qss_color(background)};"

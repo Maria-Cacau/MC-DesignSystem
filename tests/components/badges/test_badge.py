@@ -25,6 +25,9 @@
 - Width grows with text
 - Identifier names the root
 - Set identifier none clears the name
+- Border can be forced on or off
+- Border follows the palette border color
+- Set border none returns to the default rule
 """
 
 import re
@@ -274,3 +277,34 @@ class TestBadgeIdentifier:
         # Then
         assert widget.identifier is None
         assert widget.objectName() == ""
+
+
+class TestBadgeBorder:
+    def test_border_can_be_forced_on_or_off(self, make):
+        # When
+        neutral_off = make("x", border=False)
+        status_on = make("x", status=DSStatusType.ERROR, border=True)
+        # Then
+        assert not neutral_off.has_border
+        assert "border: none" in neutral_off.styleSheet()
+        assert status_on.has_border
+        assert (
+            f"border: 1px solid {qss_color(status_on.palette.border_subtle)}"
+            in status_on.styleSheet()
+        )
+
+    def test_border_follows_the_palette_border_color(self, make):
+        # Given
+        palette = DSPalette(border_subtle=BLUE)
+        # When
+        badge = make("x", palette=palette, border=True)
+        # Then
+        assert f"border: 1px solid {qss_color(BLUE)}" in badge.styleSheet()
+
+    def test_set_border_none_returns_to_the_default_rule(self, make):
+        # Given
+        badge = make("x", border=False)
+        # When
+        badge.set_border(None)
+        # Then
+        assert badge.has_border
