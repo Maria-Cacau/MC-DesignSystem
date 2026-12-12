@@ -22,7 +22,15 @@ from mc_designsystem.tokens import (
     load_fonts,
 )
 from tests.mocks import FontDatabaseMock, ReadAssetSpy
+from tests.support.snapshot import warm_up_icon_font
 from tests.support.values import ICON_FONT
+
+
+@pytest.fixture(autouse=True)
+def _rewarm_icon_font():
+    """Registering the fonts again replaces the font engine; rasterize the glyphs again for later snapshots."""
+    yield
+    warm_up_icon_font()
 
 
 class TestLoadFonts:
