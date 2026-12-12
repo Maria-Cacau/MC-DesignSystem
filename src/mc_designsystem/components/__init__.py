@@ -13,6 +13,7 @@ from .buttons import (
 from .cards import DSStatCard
 from .charts import DSBarChart, DSBarChartItem, DSBarChartStyle
 from .containers import DSContainer, DSContainerStyle
+from .details import DSDetailList, DSDetailRow
 from .dialogs import (
     DSDialog,
     DSDialogAction,
