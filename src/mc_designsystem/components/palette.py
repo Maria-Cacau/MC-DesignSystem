@@ -9,12 +9,15 @@ class DSPaletteable:
         return self._palette
 
     def set_palette(self, palette: DSPalette | None) -> None:
-        """`None` volta à paleta padrão do app."""
-        self._palette = palette or DSPalette()
+        """`None` volta à paleta padrão do componente."""
+        self._palette = palette or self._default_palette()
         self._apply_palette()
 
     def _setup_palette(self, palette: DSPalette | None) -> None:
-        self._palette = palette or DSPalette()
+        self._palette = palette or self._default_palette()
+
+    def _default_palette(self) -> DSPalette:
+        return DSPalette()
 
     def _apply_palette(self) -> None:
         pass

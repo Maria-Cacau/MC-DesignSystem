@@ -43,7 +43,7 @@ class DSSidebar(DSPaletteable, QFrame):
         parent=None,
     ) -> None:
         super().__init__(parent)
-        self._setup_palette(palette or DSPalette.dark_brand())
+        self._setup_palette(palette)
         self.setObjectName(_OBJECT_NAME)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFixedWidth(_WIDTH)
@@ -122,6 +122,9 @@ class DSSidebar(DSPaletteable, QFrame):
         if self._divider is not None:
             _style_divider(self._divider, self.palette)
         self._inherit_header_palette()
+
+    def _default_palette(self) -> DSPalette:
+        return DSPalette.dark_brand()
 
     def _apply_background(self) -> None:
         self.setStyleSheet(

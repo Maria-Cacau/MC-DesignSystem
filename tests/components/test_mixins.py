@@ -136,7 +136,15 @@ def test_set_palette_none_returns_to_the_default_palette(palette_case):
     make, _ = palette_case
     widget = make(palette=replace(DSPalette(), fill=QColor("#112233")))
     widget.set_palette(None)
-    assert widget.palette == DSPalette()
+    assert widget.palette == widget._default_palette()
+
+
+def test_sidebar_set_palette_none_returns_to_dark_brand(qtbot):
+    sidebar = DSSidebar()
+    qtbot.addWidget(sidebar)
+    sidebar.set_palette(replace(DSPalette(), fill=QColor("#112233")))
+    sidebar.set_palette(None)
+    assert sidebar.palette == DARK
 
 
 def test_image_defaults_to_none(image_widget):
