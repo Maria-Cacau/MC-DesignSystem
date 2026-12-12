@@ -1,9 +1,10 @@
 """Caixa de seleção individual usada pelo `DSCheckbox`."""
 
-from PyQt6.QtCore import QEvent, QPoint, QPointF, QRectF, QSize, Qt
+from PyQt6.QtCore import QPoint, QPointF, QRectF, QSize, Qt
 from PyQt6.QtGui import QFontMetrics, QPainter, QPaintEvent, QPen
 from PyQt6.QtWidgets import QCheckBox, QSizePolicy
 
+from mc_designsystem.helpers import DSHoverable
 from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSPalette
 
 from ..icons._icon_paint import paint_icon
@@ -18,7 +19,7 @@ _CHECK_SIZE = 14
 _DISABLED_ALPHA = 0.6
 
 
-class _DSCheckboxItem(DSPaletteable, QCheckBox):
+class _DSCheckboxItem(DSPaletteable, DSHoverable, QCheckBox):
     """Caixa de seleção com o visual do DS. Item interno do `DSCheckbox`."""
 
     def __init__(
@@ -73,14 +74,6 @@ class _DSCheckboxItem(DSPaletteable, QCheckBox):
 
     # ── Pintura ──────────────────────────────────────────────────────────────
 
-    def enterEvent(self, event: QEvent) -> None:
-        super().enterEvent(event)
-        self.update()
-
-    def leaveEvent(self, event: QEvent) -> None:
-        super().leaveEvent(event)
-        self.update()
-
     def paintEvent(self, event: QPaintEvent) -> None:
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
@@ -91,7 +84,7 @@ class _DSCheckboxItem(DSPaletteable, QCheckBox):
         box = self._box_rect()
         if self.hasFocus() and enabled:
             self._paint_ring(painter, box)
-        self._paint_box(painter, box, hovered=self.underMouse() and enabled)
+        self._paint_box(painter, box, hovered=self.is_hovered and enabled)
         if self.isChecked():
             self._paint_mark(painter, box)
         self._paint_label(painter, box)

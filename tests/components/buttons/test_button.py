@@ -39,11 +39,12 @@ from mc_designsystem.components import (
     DSButton,
     DSButtonState,
     DSButtonType,
+    DSButtonVisualState,
     DSButtonWidth,
     DSImage,
 )
 from mc_designsystem.handlers.loading_handler import DSLoadingHandler
-from mc_designsystem.tokens import COLORS, DSIcon, DSIconSize, DSPalette, qss_color
+from mc_designsystem.tokens import COLORS, DSIcon, DSPalette
 from tests.support.values import BLUE, HOVER, RED
 
 
@@ -130,9 +131,8 @@ class TestButton:
         # When
         button = make("Consultar", image=DSImage.from_icon(DSIcon.SEARCH))
         # Then
-        assert not button.icon().isNull()
         assert button.image.icon_glyph is DSIcon.SEARCH
-        assert button.iconSize().height() == DSIconSize.SM
+        assert button.sizeHint().width() > make("Consultar").sizeHint().width()
 
     def test_set_image_none_clears_icon(self, make):
         # Given
@@ -140,13 +140,13 @@ class TestButton:
         # When
         button.set_image(None)
         # Then
-        assert button.icon().isNull()
+        assert button.sizeHint() == make("Consultar").sizeHint()
 
     def test_icon_type_accepts_icon_image(self, make):
         # When
         button = make("", DSButtonType.ICON, image=DSImage.from_icon(DSIcon.TRASH))
         # Then
-        assert not button.icon().isNull()
+        assert button.image.icon_glyph is DSIcon.TRASH
 
     def test_click_emits_clicked(self, make, qtbot):
         # Given
@@ -172,7 +172,7 @@ class TestButton:
         button.update_state(DSButtonState.DISABLED)
         # Then
         assert not button.isEnabled()
-        assert button.graphicsEffect().opacity() == 0.35
+        assert button._content_color(button.visual_state()) == DSPalette().on_fill
         # When / Then
         with qtbot.assertNotEmitted(button.clicked):
             qtbot.mouseClick(button, Qt.MouseButton.LeftButton)
@@ -263,14 +263,13 @@ class TestButton:
         button.show()
         minimum, maximum = button.minimumWidth(), button.maximumWidth()
         policy = button.sizePolicy().horizontalPolicy()
-        icon_size = button.iconSize()
+        size_hint = button.sizeHint()
         button.update_state(DSButtonState.LOADING)
         # When
         button.update_state(DSButtonState.DEFAULT)
         # Then
         assert button.text() == "Consultar"
-        assert not button.icon().isNull()
-        assert button.iconSize() == icon_size
+        assert button.sizeHint() == size_hint
         assert button.minimumWidth() == minimum
         assert button.maximumWidth() == maximum
         assert button.sizePolicy().horizontalPolicy() == policy
@@ -299,8 +298,8 @@ class TestButton:
         # When
         button.set_palette(replace(DSPalette(), fill=BLUE, fill_hover=HOVER))
         # Then
-        assert qss_color(BLUE) in button.styleSheet()
-        assert qss_color(HOVER) in button.styleSheet()
+        assert button._surface_colors(DSButtonVisualState.NORMAL)[0] == BLUE
+        assert button._surface_colors(DSButtonVisualState.HOVER)[0] == HOVER
 
     def test_palette_none_returns_to_brand_fill(self, make):
         # Given
@@ -309,7 +308,7 @@ class TestButton:
         # When
         button.set_palette(None)
         # Then
-        assert qss_color(COLORS.bg_brand) in button.styleSheet()
+        assert button._surface_colors(DSButtonVisualState.NORMAL)[0] == COLORS.bg_brand
 
     def test_refresh_style_applies_manual_color(self, make):
         # Given
@@ -318,7 +317,7 @@ class TestButton:
         # When
         button.refresh_style()
         # Then
-        assert qss_color(RED) in button.styleSheet()
+        assert button._surface_colors(DSButtonVisualState.NORMAL)[0] == RED
 
 
 class TestButtonIdentifier:

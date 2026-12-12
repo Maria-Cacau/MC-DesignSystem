@@ -2,10 +2,10 @@
 
 from typing import override
 
-from PyQt6.QtCore import QEvent, Qt
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QAbstractScrollArea, QScrollBar
 
-from mc_designsystem.helpers import DSIdentifiable
+from mc_designsystem.helpers import DSHoverable, DSIdentifiable
 from mc_designsystem.tokens import DSPalette, qss_color
 
 _BAR_THICKNESS = 10
@@ -16,7 +16,7 @@ _RADIUS = 4
 _HOVER_PROPERTY = "dsHover"
 
 
-class DSScrollBar(DSIdentifiable, QScrollBar):
+class DSScrollBar(DSIdentifiable, DSHoverable, QScrollBar):
     """Barra de rolagem do DS: expõe o hover da trilha como propriedade `dsHover` para o QSS.
 
     O estilo vem de `ds_scrollbar_style`, aplicado no widget que contém a barra.
@@ -34,17 +34,10 @@ class DSScrollBar(DSIdentifiable, QScrollBar):
         self._init_identifier(identifier)
 
     @override
-    def enterEvent(self, event) -> None:
-        super().enterEvent(event)
-        self._set_hover(True)
-
-    @override
-    def leaveEvent(self, event: QEvent) -> None:
-        super().leaveEvent(event)
-        self._set_hover(False)
-
-    def _set_hover(self, hover: bool) -> None:
-        self.setProperty(_HOVER_PROPERTY, hover)
+    def _on_hover_changed(self) -> None:
+        if self.property(_HOVER_PROPERTY) == self.is_hovered:
+            return
+        self.setProperty(_HOVER_PROPERTY, self.is_hovered)
         style = self.style()
         style.unpolish(self)
         style.polish(self)

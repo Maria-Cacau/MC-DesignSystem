@@ -1,4 +1,4 @@
-"""Estados de interação do `DSButton`."""
+"""Estados de interação e de aparência dos botões."""
 
 from enum import Enum, auto
 
@@ -13,3 +13,18 @@ class DSButtonState(Enum):
     DEFAULT = auto()
     DISABLED = auto()
     LOADING = auto()
+
+
+class DSButtonVisualState(Enum):
+    """Aparência instantânea de um botão, resolvida por `DSButtonBase.visual_state`.
+
+    Quando mais de uma condição vale, a ordem de precedência é `DISABLED`, `CHECKED`, `PRESSED`,
+    `HOVER`, `FOCUS` e `NORMAL`.
+    """
+
+    NORMAL = auto()
+    HOVER = auto()
+    PRESSED = auto()
+    FOCUS = auto()
+    DISABLED = auto()
+    CHECKED = auto()

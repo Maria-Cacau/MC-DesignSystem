@@ -2,9 +2,9 @@
 
 from typing import override
 
-from PyQt6.QtCore import QEvent, QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import (
-    QEnterEvent,
+    QColor,
     QFocusEvent,
     QFontMetricsF,
     QKeyEvent,
@@ -15,15 +15,15 @@ from PyQt6.QtWidgets import QAbstractButton, QSizePolicy
 
 from mc_designsystem.tokens import TYPOGRAPHY, DSPalette
 
-from ..palette import DSPaletteable
+from ..buttons.base import DSButtonBase
+from ..buttons.states import DSButtonVisualState
 
 
-class _DSSegmentButton(DSPaletteable, QAbstractButton):
+class _DSSegmentButton(DSButtonBase, QAbstractButton):
     hover_changed = pyqtSignal()
 
     def __init__(self, text: str, palette: DSPalette | None = None, parent=None):
-        self._setup_palette(palette)
-        self._font = TYPOGRAPHY.label.to_qfont()
+        self._init_button_base(TYPOGRAPHY.label, palette)
         self._filled = False
         self._focus_hover = False
         super().__init__(parent)
@@ -47,18 +47,26 @@ class _DSSegmentButton(DSPaletteable, QAbstractButton):
         return (
             self.isEnabled()
             and not self._filled
-            and (self.underMouse() or (self._focus_hover and self.hasFocus()))
+            and (self.is_hovered or (self._focus_hover and self.hasFocus()))
         )
 
     @override
-    def enterEvent(self, event: QEnterEvent) -> None:
-        super().enterEvent(event)
+    def _on_hover_changed(self) -> None:
         self.hover_changed.emit()
 
     @override
-    def leaveEvent(self, event: QEvent) -> None:
-        super().leaveEvent(event)
-        self.hover_changed.emit()
+    def _is_visually_checked(self) -> bool:
+        return self._filled
+
+    @override
+    def _content_color(self, state: DSButtonVisualState) -> QColor:
+        match state:
+            case DSButtonVisualState.DISABLED:
+                return self.palette.text_disabled
+            case DSButtonVisualState.CHECKED:
+                return self.palette.on_fill
+            case _:
+                return self.palette.text_muted
 
     @override
     def focusInEvent(self, event: QFocusEvent) -> None:
@@ -75,7 +83,9 @@ class _DSSegmentButton(DSPaletteable, QAbstractButton):
 
     @override
     def sizeHint(self) -> QSize:
-        return QSize(int(QFontMetricsF(self._font).horizontalAdvance(self.text())), 0)
+        return QSize(
+            int(QFontMetricsF(self._content_font).horizontalAdvance(self.text())), 0
+        )
 
     @override
     def minimumSizeHint(self) -> QSize:
@@ -93,12 +103,4 @@ class _DSSegmentButton(DSPaletteable, QAbstractButton):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-        if not self.isEnabled():
-            color = self.palette.text_disabled
-        elif self._filled:
-            color = self.palette.on_fill
-        else:
-            color = self.palette.text_muted
-        painter.setFont(self._font)
-        painter.setPen(color)
-        painter.drawText(QRectF(self.rect()), Qt.AlignmentFlag.AlignCenter, self.text())
+        self._paint_content(painter, QRectF(self.rect()))
