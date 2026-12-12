@@ -1,0 +1,16 @@
+name: ui-snapshot
+
+on:
+  pull_request:
+
+permissions: {}
+
+jobs:
+  snapshot:
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/ui-snapshot.yml@v2
+    secrets:
+      actions-bot-private-key: ${{ secrets.KINGS_ACTIONS_BOT_PRIVATE_KEY }}
