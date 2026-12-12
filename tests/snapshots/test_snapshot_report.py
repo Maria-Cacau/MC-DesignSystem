@@ -3,9 +3,8 @@
 - Same story lists only id and status
 - New story points to the baseline it will create
 - Error story lists only id and status
-- Changed story saves obtained and diff images under the temp folder
+- Changed story saves obtained and diff images under the temp folder, with repo-relative paths
 - Changed story with another size has no diff
-- Paths are relative to the repo root
 - Report is empty until a story is recorded
 - Written file has version, baselines folder and stories
 """

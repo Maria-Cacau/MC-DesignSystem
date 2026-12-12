@@ -6,7 +6,8 @@
 - Story ids are unique
 - Every baseline belongs to a story
 - Missing baselines are listed by id
-- Story id and component slug
+- Story id joins slug, variant and state
+- Component slug is snake case with the ds prefix
 """
 
 import inspect

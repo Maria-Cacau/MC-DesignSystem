@@ -1,8 +1,6 @@
 """Scenarios of the visual snapshots (tests/stories, rendered by tests/support/snapshot.py):
 
 - Every story renders exactly like its baseline (Windows only, marker `snapshot`)
-- A diverging story leaves its obtained and diff images in the snapshot temp folder
-- A story without baseline is reported as new
 """
 
 import pytest
