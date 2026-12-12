@@ -27,12 +27,23 @@
 - Refresh style applies manual color
 - Identifier names the root
 - Set identifier none clears the name
+
+TestButtonPainting
+- No stylesheet is applied
+- Hover and pressed use the hover surface
+- Hover paints the hover surface
+- Down counts as pressed
+- Disabled wins over down
+- Disabled paints at reduced opacity
+- Disabled keeps the colors of the type
+- Icon is vertically centered by its ink
 """
 
 from dataclasses import replace
 
 import pytest
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
+from PyQt6.QtGui import QColor, QEnterEvent, QImage, QRegion
 from PyQt6.QtWidgets import QWIDGETSIZE_MAX, QSizePolicy, QWidget
 
 from mc_designsystem.components import (
@@ -45,6 +56,7 @@ from mc_designsystem.components import (
 )
 from mc_designsystem.handlers.loading_handler import DSLoadingHandler
 from mc_designsystem.tokens import COLORS, DSIcon, DSPalette
+from tests.support.pixels import ink_bounds
 from tests.support.values import BLUE, HOVER, RED
 
 
@@ -338,3 +350,113 @@ class TestButtonIdentifier:
         # Then
         assert widget.identifier is None
         assert widget.objectName() == ""
+
+
+def render(button, background=Qt.GlobalColor.transparent) -> QImage:
+    image = QImage(button.size(), QImage.Format.Format_ARGB32)
+    image.fill(background)
+    button.render(image, QPoint(), QRegion(), QWidget.RenderFlag.DrawChildren)
+    return image
+
+
+class TestButtonPainting:
+    def test_no_stylesheet_is_applied(self, make):
+        # When
+        button = make("x", DSButtonType.SECONDARY)
+        # Then
+        assert button.styleSheet() == ""
+
+    @pytest.mark.parametrize(
+        "state", [DSButtonVisualState.HOVER, DSButtonVisualState.PRESSED]
+    )
+    @pytest.mark.parametrize("button_type", list(DSButtonType), ids=lambda t: t.name)
+    def test_hover_and_pressed_use_the_hover_surface(self, make, button_type, state):
+        # Given
+        button = make("x", button_type)
+        palette = button.palette
+        hover = {
+            DSButtonType.PRIMARY: palette.fill_hover,
+            DSButtonType.SECONDARY: palette.surface_hover,
+            DSButtonType.ICON: palette.surface_subtle,
+        }[button_type]
+        # When / Then
+        assert button._surface_colors(state)[0] == hover
+
+    def test_hover_paints_the_hover_surface(self, make):
+        # Given
+        button = make("x")
+        button.resize(120, 30)
+        before = render(button).pixelColor(6, 15)
+        point = QPointF(1, 1)
+        # When
+        button.enterEvent(QEnterEvent(point, point, point))
+        after = render(button).pixelColor(6, 15)
+        # Then
+        assert before == button.palette.fill
+        assert after == button.palette.fill_hover
+        button.leaveEvent(QEvent(QEvent.Type.Leave))
+
+    def test_down_counts_as_pressed(self, make):
+        # Given
+        button = make("x")
+        # When
+        button.setDown(True)
+        # Then
+        assert button.visual_state() is DSButtonVisualState.PRESSED
+
+    def test_disabled_wins_over_down(self, make):
+        # Given
+        button = make("x")
+        button.setDown(True)
+        # When
+        button.setEnabled(False)
+        # Then
+        assert button.visual_state() is DSButtonVisualState.DISABLED
+
+    def test_disabled_paints_at_reduced_opacity(self, make):
+        # Given
+        button = make("x")
+        button.resize(120, 30)
+        white = QColor("white")
+        enabled = render(button, white).pixelColor(6, 15)
+        # When
+        button.setEnabled(False)
+        disabled = render(button, white).pixelColor(6, 15)
+        # Then
+        assert enabled == button.palette.fill
+        assert disabled.lightness() > enabled.lightness()
+        for channel in ("red", "green", "blue"):
+            expected = 0.35 * getattr(enabled, channel)() + 0.65 * 255
+            assert getattr(disabled, channel)() == pytest.approx(expected, abs=2)
+
+    @pytest.mark.parametrize("fill", [None, BLUE, RED], ids=["brand", "blue", "red"])
+    def test_disabled_keeps_the_colors_of_the_type(self, make, fill):
+        # Given
+        palette = None if fill is None else replace(DSPalette(), fill=fill)
+        button = make("x", palette=palette)
+        button.resize(120, 30)
+        white = QColor("white")
+        enabled = render(button, white).pixelColor(6, 15)
+        # When
+        button.setEnabled(False)
+        disabled = render(button, white).pixelColor(6, 15)
+        # Then
+        assert abs(disabled.hslHue() - enabled.hslHue()) <= 5
+        assert button._surface_colors(button.visual_state())[0] == button.palette.fill
+
+    @pytest.mark.parametrize(
+        "icon", [DSIcon.CHECK, DSIcon.SEARCH, DSIcon.TRASH], ids=lambda i: i.name
+    )
+    def test_icon_is_vertically_centered_by_its_ink(self, make, icon):
+        # Given
+        palette = replace(DSPalette(), fill=QColor("black"), on_fill=QColor("white"))
+        button = make("", DSButtonType.ICON, image=DSImage.from_icon(icon))
+        button.set_palette(palette)
+        button.color = QColor("black")
+        button.text_color = QColor("white")
+        # When
+        _, top, _, bottom = ink_bounds(
+            render(button, QColor("black")), lambda color: color.lightness() >= 96
+        )
+        # Then
+        assert (top + bottom + 1) / 2 == pytest.approx(button.height() / 2, abs=0.5)
