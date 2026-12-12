@@ -3,7 +3,6 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING
 
-from mc_designsystem.helpers import DSInputMask
 from mc_designsystem.tokens import DSIcon, DSPalette, DSStatusType
 
 if TYPE_CHECKING:
@@ -17,11 +16,6 @@ class DSDialogActionRole(Enum):
     SECONDARY = "secondary"
     DESTRUCTIVE = "destructive"
     CANCEL = "cancel"
-
-    @property
-    def submits(self) -> bool:
-        """Ações que confirmam o diálogo: ficam desabilitadas enquanto o formulário está incompleto."""
-        return self in (DSDialogActionRole.PRIMARY, DSDialogActionRole.DESTRUCTIVE)
 
     @property
     def cancels(self) -> bool:
@@ -49,15 +43,3 @@ class DSDialogModel:
     status: DSStatusType | None = DSStatusType.ERROR
     detail: str | None = None
     icon: DSIcon | None = None
-
-
-@dataclass(frozen=True)
-class DSDialogField:
-    """Campo de texto de um formulário; `key` é a chave do valor no resultado."""
-
-    key: str
-    label: str
-    placeholder: str = ""
-    required: bool = True
-    value: str = ""
-    mask: DSInputMask | None = None
