@@ -7,6 +7,7 @@ TestPaletteFromAccent:
 - From accent lightness boundary
 - From accent does not share the color
 - From accent keeps neutral roles
+- From accent fills with the color, a darker hover and the on accent text
 
 TestPaletteDarkBrand:
 - Dark brand surface and fill
@@ -108,6 +109,17 @@ class TestPaletteFromAccent:
         # Then
         assert palette.surface == DSPalette().surface
         assert palette.text == DSPalette().text
+
+    def test_from_accent_fills_with_the_color_a_darker_hover_and_the_on_accent_text(
+        self,
+    ):
+        # When
+        palette = DSPalette.from_accent(BLUE)
+        # Then
+        assert palette.fill == BLUE
+        assert palette.fill_hover == BLUE.darker(110)
+        assert palette.fill_hover != palette.fill
+        assert palette.on_fill == palette.on_accent
 
 
 class TestPaletteDarkBrand:

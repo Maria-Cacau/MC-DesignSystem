@@ -9,6 +9,7 @@ _FOCUS_RING_ALPHA = 0.2
 _SHADOW_ALPHA = 0.08
 _DISABLED_ALPHA = 0.6
 _ACCENT_TINT_ALPHA = 0.04
+_FILL_HOVER_DARKER = 110
 _ON_ACCENT_LIGHTNESS = 0.5
 
 
@@ -86,14 +87,21 @@ class DSPalette:
 
     @classmethod
     def from_accent(cls, color: QColor) -> "DSPalette":
-        """Cor livre: o fundo suave e o texto saem de uma cor só; `on_accent` é o marrom da marca sobre cor clara e o branco sobre cor escura."""
+        """Cor livre: o fundo suave e o texto saem de uma cor só; `on_accent` é o marrom da marca sobre cor clara e o branco sobre cor escura.
+
+        O preenchimento (`fill`, `fill_hover`, `on_fill`) também sai da cor: o botão primário pinta nela, e `on_fill` repete `on_accent`.
+        """
+        on_accent = QColor(
+            COLORS.bg_brand
+            if color.lightnessF() > _ON_ACCENT_LIGHTNESS
+            else COLORS.fg_inverse
+        )
         return cls(
+            fill=QColor(color),
+            fill_hover=color.darker(_FILL_HOVER_DARKER),
+            on_fill=QColor(on_accent),
             accent=QColor(color),
-            on_accent=QColor(
-                COLORS.bg_brand
-                if color.lightnessF() > _ON_ACCENT_LIGHTNESS
-                else COLORS.fg_inverse
-            ),
+            on_accent=on_accent,
             tint=with_alpha(color, _ACCENT_TINT_ALPHA),
             on_tint=QColor(color),
         )
