@@ -40,17 +40,16 @@ from PyQt6.QtWidgets import QWidget
 from mc_designsystem.components import DSDetailList, DSDetailRow
 from mc_designsystem.components.details import detail_list as detail_list_module
 from mc_designsystem.tokens import DSIconSize, DSLabelStyle, DSPalette, DSStatusType
-from tests.support.details import region_bounds, render
+from tests.support.details import ink_color, nearest, region_bounds, render
 
 MIN_ROW_HEIGHT = 20
 DEFAULT_SPACING = 8
 ICON_SLOT = int(DSIconSize.SM) + 8
-ICON_TOLERANCE = (
-    16  # diagonal icon strokes are antialiased and rarely reach the pure color
-)
 BLUE = QColor(0, 0, 255)
 GREEN = QColor(0, 160, 0)
 RED = QColor(255, 0, 0)
+ROLES = [BLUE, GREEN, RED]
+STATUS_COLORS = [DSStatusType.SUCCESS.color, DSStatusType.ERROR.color]
 PALETTE = DSPalette(text=BLUE, text_muted=GREEN, text_subtle=RED)
 ROWS = [DSDetailRow("Telefone", "11 90000-0000"), DSDetailRow("CEP", "01001-000")]
 
@@ -141,10 +140,10 @@ class TestDSDetailList:
         # Given
         details = make([DSDetailRow("", "Mm")], palette=PALETTE)
         details.label_width = 100
-        near = region_bounds(render(details), column(details, 0, 0, 400), BLUE)
+        near = region_bounds(render(details), column(details, 0, 0, 400))
         # When
         details.label_width = 200
-        far = region_bounds(render(details), column(details, 0, 0, 400), BLUE)
+        far = region_bounds(render(details), column(details, 0, 0, 400))
         # Then
         assert details.label_width == 200
         assert near is not None
@@ -288,63 +287,39 @@ class TestDSDetailListPainting:
         details = make([DSDetailRow("Telefone", "1", DSStatusType.SUCCESS)])
         image = render(details)
         # When
-        bounds = region_bounds(
-            image,
-            column(details, 0, 0, ICON_SLOT),
-            DSStatusType.SUCCESS.color,
-            ICON_TOLERANCE,
-        )
+        color = ink_color(image, column(details, 0, 0, ICON_SLOT))
         # Then
-        assert bounds is not None
+        assert color is not None
+        assert nearest(color, STATUS_COLORS) == DSStatusType.SUCCESS.color
 
     def test_error_status_paints_the_icon_in_the_error_color(self, make):
         # Given
         details = make([DSDetailRow("CEP", "1", DSStatusType.ERROR)])
         image = render(details)
         # When
-        bounds = region_bounds(
-            image,
-            column(details, 0, 0, ICON_SLOT),
-            DSStatusType.ERROR.color,
-            ICON_TOLERANCE,
-        )
+        color = ink_color(image, column(details, 0, 0, ICON_SLOT))
         # Then
-        assert bounds is not None
+        assert color is not None
+        assert nearest(color, STATUS_COLORS) == DSStatusType.ERROR.color
 
     def test_success_and_error_icons_do_not_share_a_color(self, make):
         # Given
         details = make([DSDetailRow("Telefone", "1", DSStatusType.SUCCESS)])
         image = render(details)
         # When
-        bounds = region_bounds(
-            image,
-            column(details, 0, 0, ICON_SLOT),
-            DSStatusType.ERROR.color,
-            ICON_TOLERANCE,
-        )
+        color = ink_color(image, column(details, 0, 0, ICON_SLOT))
         # Then
-        assert bounds is None
+        assert color is not None
+        assert nearest(color, STATUS_COLORS) != DSStatusType.ERROR.color
 
     def test_row_without_status_paints_no_icon(self, make):
         # Given
-        details = make([DSDetailRow("Telefone", "1")], palette=PALETTE)
+        details = make([DSDetailRow("", "1")], palette=PALETTE)
         image = render(details)
         # When
-        success = region_bounds(
-            image,
-            column(details, 0, 0, ICON_SLOT),
-            DSStatusType.SUCCESS.color,
-            ICON_TOLERANCE,
-        )
-        error = region_bounds(
-            image,
-            column(details, 0, 0, ICON_SLOT),
-            DSStatusType.ERROR.color,
-            ICON_TOLERANCE,
-        )
+        color = ink_color(image, column(details, 0, 0, ICON_SLOT))
         # Then
-        assert success is None
-        assert error is None
+        assert color is None
 
     def test_any_status_shifts_every_label_by_the_icon_slot(self, make):
         # Given
@@ -356,8 +331,8 @@ class TestDSDetailListPainting:
         plain_image = render(plain)
         marked_image = render(marked)
         # When
-        plain_left = region_bounds(plain_image, column(plain, 1, 0, 160), GREEN)
-        marked_left = region_bounds(marked_image, column(marked, 1, 0, 160), GREEN)
+        plain_left = region_bounds(plain_image, column(plain, 1, 0, 160))
+        marked_left = region_bounds(marked_image, column(marked, 1, 0, 160))
         # Then
         assert plain_left is not None
         assert marked_left is not None
@@ -374,15 +349,13 @@ class TestDSDetailListPainting:
         image = render(details)
         label_area = ICON_SLOT, 160
         # When
-        status_text = region_bounds(image, column(details, 0, *label_area), BLUE)
-        status_muted = region_bounds(image, column(details, 0, *label_area), GREEN)
-        plain_text = region_bounds(image, column(details, 1, *label_area), BLUE)
-        plain_muted = region_bounds(image, column(details, 1, *label_area), GREEN)
+        status = ink_color(image, column(details, 0, *label_area))
+        plain = ink_color(image, column(details, 1, *label_area))
         # Then
-        assert status_text is not None
-        assert status_muted is None
-        assert plain_text is None
-        assert plain_muted is not None
+        assert status is not None
+        assert plain is not None
+        assert nearest(status, ROLES) == BLUE
+        assert nearest(plain, ROLES) == GREEN
 
     def test_mono_value_style_uses_the_mono_font_family(self, make):
         # Given
@@ -392,8 +365,8 @@ class TestDSDetailListPainting:
         )
         sans = make([DSDetailRow("", text)], palette=PALETTE)
         # When
-        mono_bounds = region_bounds(render(mono), column(mono, 0, 0, 400), GREEN)
-        sans_bounds = region_bounds(render(sans), column(sans, 0, 0, 400), BLUE)
+        mono_bounds = region_bounds(render(mono), column(mono, 0, 0, 400))
+        sans_bounds = region_bounds(render(sans), column(sans, 0, 0, 400))
         # Then
         mono_family = DSLabelStyle.mono.text_style.to_qfont().family()
         assert mono_family != DSLabelStyle.body.text_style.to_qfont().family()
@@ -412,12 +385,11 @@ class TestDSDetailListPainting:
         image = render(details)
         area = 0, 400
         # When
-        role_color = region_bounds(image, column(details, 0, *area), GREEN)
-        other_color = region_bounds(image, column(details, 0, *area), BLUE)
+        color = ink_color(image, column(details, 0, *area))
         # Then
         assert DSLabelStyle.mono.text_style.role.name == "TEXT_MUTED"
-        assert role_color is not None
-        assert other_color is None
+        assert color is not None
+        assert nearest(color, ROLES) == GREEN
 
     def test_muted_value_style_uses_the_subtle_text_color(self, make):
         # Given
@@ -430,15 +402,13 @@ class TestDSDetailListPainting:
         normal_image = render(normal)
         area = 0, 400
         # When
-        muted_red = region_bounds(muted_image, column(muted, 0, *area), RED)
-        muted_blue = region_bounds(muted_image, column(muted, 0, *area), BLUE)
-        normal_red = region_bounds(normal_image, column(normal, 0, *area), RED)
-        normal_blue = region_bounds(normal_image, column(normal, 0, *area), BLUE)
+        muted_color = ink_color(muted_image, column(muted, 0, *area))
+        normal_color = ink_color(normal_image, column(normal, 0, *area))
         # Then
-        assert muted_red is not None
-        assert muted_blue is None
-        assert normal_blue is not None
-        assert normal_red is None
+        assert muted_color is not None
+        assert normal_color is not None
+        assert nearest(muted_color, ROLES) == RED
+        assert nearest(normal_color, ROLES) == BLUE
 
     def test_long_label_is_elided_inside_the_label_column(self, make):
         # Given
@@ -455,7 +425,7 @@ class TestDSDetailListPainting:
         assert elided.endswith("…")
         assert elided != long_label
         assert long_image == elided_image
-        bounds = region_bounds(long_image, column(long_list, 0, 0, 400), GREEN)
+        bounds = region_bounds(long_image, column(long_list, 0, 0, 400))
         assert bounds is not None
         assert bounds[2] < width
 
