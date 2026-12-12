@@ -1,6 +1,9 @@
-class SignalRecorderMock(list):
-    """List that collects the first argument of every emission of a signal."""
+from tests.mocks.callback_recorder import CallbackRecorderMock
+
+
+class SignalRecorderMock(CallbackRecorderMock):
+    """CallbackRecorderMock already connected to a signal."""
 
     def __init__(self, signal):
         super().__init__()
-        signal.connect(self.append)
+        signal.connect(self)
