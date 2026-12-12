@@ -97,8 +97,10 @@ def missing_ids(story_ids: list[str]) -> list[str]:
 
 
 def select_story_ids(known: list[str], option: str) -> set[str]:
-    """Ids listed in a comma-separated option; raises ValueError naming the unknown ones."""
+    """Ids listed in a comma-separated option; raises ValueError when empty or naming the unknown ones."""
     wanted = {story_id.strip() for story_id in option.split(",") if story_id.strip()}
+    if not wanted:
+        raise ValueError("No snapshot id given")
     unknown = wanted - set(known)
     if unknown:
         raise ValueError(f"Unknown snapshot id(s): {sorted(unknown)}")

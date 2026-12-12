@@ -12,6 +12,7 @@ from PyQt6.QtGui import QColor, QPixmap
 
 from mc_designsystem.components import DSImage
 from mc_designsystem.tokens import load_fonts
+from tests.stories.registry import REGISTRY
 from tests.support.snapshot import (
     SnapshotHost,
     baseline_path,
@@ -105,31 +106,13 @@ def pytest_collection_modifyitems(config, items):
     wanted = {slug.strip() for slug in components.split(",")} if components else None
     ids_option = config.getoption("--snapshot-ids")
     wanted_ids = None
-    if ids_option:
-        known_ids = [
-            story.id
-            for item in items
-            if (
-                story := getattr(getattr(item, "callspec", None), "params", {}).get(
-                    "story"
-                )
-            )
-        ]
+    if ids_option is not None:
         try:
-            wanted_ids = select_story_ids(known_ids, ids_option)
+            wanted_ids = select_story_ids([story.id for story in REGISTRY], ids_option)
         except ValueError as error:
             raise pytest.UsageError(str(error)) from error
     if wanted is not None:
-        known = {
-            component_slug(story.component)
-            for item in items
-            if (
-                story := getattr(getattr(item, "callspec", None), "params", {}).get(
-                    "story"
-                )
-            )
-        }
-        unknown = wanted - known
+        unknown = wanted - {component_slug(story.component) for story in REGISTRY}
         if unknown:
             raise pytest.UsageError(f"Unknown snapshot component(s): {sorted(unknown)}")
     skip = pytest.mark.skip(reason="snapshots run on Windows only")

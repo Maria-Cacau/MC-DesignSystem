@@ -3,6 +3,7 @@
 - Selects exactly the listed ids
 - Ignores spaces and empty items
 - Unknown id raises naming it
+- Empty list raises
 """
 
 import pytest
@@ -37,3 +38,9 @@ class TestSelectStoryIds:
         # Given / When / Then
         with pytest.raises(ValueError, match="ds_button/missing"):
             select_story_ids(KNOWN, "ds_button/primary-hover,ds_button/missing")
+
+    @pytest.mark.parametrize("option", ["", ",", " , "])
+    def test_empty_list_raises(self, option):
+        # Given / When / Then
+        with pytest.raises(ValueError, match="No snapshot id"):
+            select_story_ids(KNOWN, option)
