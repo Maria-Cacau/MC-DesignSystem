@@ -20,6 +20,13 @@ TestDSBarChartPainting
 TestDSBarChartIdentifier
 - Identifier names the root
 - Set identifier none clears the name
+
+TestDSBarChartHeight:
+- Height mode defaults to fit and accepts fixed
+- Height mode fill is rejected and keeps current mode
+- Fit height grows with rows
+- Fixed height locks the widget and scrolls the rows
+- Row rect follows the scroll in fixed mode
 """
 
 from itertools import pairwise
@@ -29,7 +36,12 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QFontMetrics
 from PyQt6.QtWidgets import QWidget
 
-from mc_designsystem.components import DSBarChart, DSBarChartItem, DSBarChartStyle
+from mc_designsystem.components import (
+    DSBarChart,
+    DSBarChartItem,
+    DSBarChartStyle,
+    DSSizeMode,
+)
 from mc_designsystem.tokens import DSLabelStyle, DSPalette
 from tests.support.charts import background, close, colored_run, render
 
@@ -96,10 +108,14 @@ class TestDSBarChart:
         )
 
     @pytest.mark.parametrize("style", list(DSBarChartStyle))
-    def test_row_rect_stacks_the_rows_with_the_gap_of_the_style(self, make, style):
+    def test_row_rect_stacks_the_rows_with_the_gap_of_the_style(
+        self, make, style, qtbot
+    ):
         # Given
         chart = make(ITEMS + [DSBarChartItem("C", 1)], style=style)
         chart.resize(400, chart.sizeHint().height())
+        chart.show()
+        qtbot.waitExposed(chart)
         # When
         rows = [chart.row_rect(index) for index in range(3)]
         # Then
@@ -260,3 +276,68 @@ class TestDSBarChartIdentifier:
         # Then
         assert widget.identifier is None
         assert widget.objectName() == ""
+
+
+def numbered_items(count: int) -> list[DSBarChartItem]:
+    return [DSBarChartItem(f"Item {i}", i + 1) for i in range(count)]
+
+
+@pytest.fixture
+def make_rows(qtbot):
+    def build(count: int = 8, **kwargs) -> DSBarChart:
+        chart = DSBarChart(numbered_items(count), **kwargs)
+        qtbot.addWidget(chart)
+        chart.resize(chart.sizeHint())
+        chart.show()
+        return chart
+
+    return build
+
+
+class TestDSBarChartHeight:
+    def test_height_mode_defaults_to_fit_and_accepts_fixed(self, make_rows):
+        # Given
+        chart = make_rows()
+        # When / Then
+        assert chart.height_mode is DSSizeMode.FIT
+        # When
+        chart.height_mode = DSSizeMode.FIXED
+        # Then
+        assert chart.height_mode is DSSizeMode.FIXED
+
+    def test_height_mode_fill_is_rejected_and_keeps_current_mode(self, make_rows):
+        # Given
+        chart = make_rows()
+        # When / Then
+        with pytest.raises(ValueError, match="FILL"):
+            chart.height_mode = DSSizeMode.FILL
+        # Then
+        assert chart.height_mode is DSSizeMode.FIT
+
+    def test_fit_height_grows_with_rows(self, make_rows):
+        # Given
+        chart = make_rows(2)
+        short = chart.sizeHint().height()
+        # When
+        chart.set_items(numbered_items(6))
+        # Then
+        assert chart.sizeHint().height() > short
+
+    def test_fixed_height_locks_the_widget_and_scrolls_the_rows(self, make_rows):
+        # Given
+        chart = make_rows(height_mode=DSSizeMode.FIXED, fixed_height=100)
+        # When
+        chart.resize(chart.sizeHint())
+        # Then
+        assert chart.fixed_height == 100
+        assert chart.sizeHint().height() == 100
+        assert chart._scroll.verticalScrollBar().maximum() > 0
+
+    def test_row_rect_follows_the_scroll_in_fixed_mode(self, make_rows):
+        # Given
+        chart = make_rows(height_mode=DSSizeMode.FIXED, fixed_height=100)
+        top = chart.row_rect(3).top()
+        # When
+        chart._scroll.verticalScrollBar().setValue(10)
+        # Then
+        assert chart.row_rect(3).top() == top - 10
