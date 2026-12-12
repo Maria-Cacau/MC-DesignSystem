@@ -39,7 +39,7 @@ Content and actions
 - Buttons are right aligned in the given order
 - Escape without cancel action closes with none
 - Enter triggers the default action
-- Closing the window triggers the cancel action
+- Closing the window returns none through the cancel action
 - Closing the window without cancel action returns none
 - Choosing an action returns it from exec
 - Dialog is modal with fixed width
@@ -50,15 +50,29 @@ Form
 - Action is disabled until required fields are filled
 - Optional field does not block the action
 - Initial values enable the action
-- Validate errors show under the fields and keep the dialog open
-- Editing a field clears its error
-- Valid form returns the values
-- Cancel returns none
 - Values mirror the fields
 - Mask is applied to the field
-- Form without validate accepts
 - Enter on an incomplete form keeps the dialog open
 - Tab order goes through the fields then the action buttons
+
+Trigger
+- Trigger true closes the dialog with the action
+- Trigger false keeps the dialog open
+- Trigger receives the dialog
+- Action without trigger closes
+- Enter on the default action runs its trigger
+- Enter with a false trigger keeps the dialog open
+- Cancel returns none
+
+Field error
+- Field error shows under the field
+- Field error grows the dialog and sits below the field
+- Editing a field clears its error
+- Unknown field key raises
+
+Constructor
+- Constructor arguments equal the set path
+- Constructor content is placed
 """
 
 import pytest
@@ -78,7 +92,7 @@ from mc_designsystem.components import (
 from mc_designsystem.components.icons._icon_label import DSIconLabel
 from mc_designsystem.helpers import DSInputMask
 from mc_designsystem.tokens import DSIcon, DSPalette, DSStatusType, qss_color
-from tests.mocks import ValidatorMock
+from tests.mocks import TriggerRecorderMock
 from tests.support.dialogs import on_modal
 
 MODEL = DSDialogModel("Remover planilha?", "Os dados não são apagados.")
@@ -427,17 +441,25 @@ class TestDSDialogContentAndActions:
         assert result is ok
         assert dialog.result() == 1
 
-    def test_closing_the_window_triggers_the_cancel_action(self, make_dialog):
+    def test_closing_the_window_returns_none_through_the_cancel_action(
+        self, make_dialog
+    ):
         # Given
         dialog = make_dialog()
-        cancel = DSDialogAction("Cancelar", CANCEL)
-        dialog.set_actions([DSDialogAction("OK", PRIMARY, default=True), cancel])
+        trigger = TriggerRecorderMock()
+        dialog.set_actions(
+            [
+                DSDialogAction("OK", PRIMARY, default=True),
+                DSDialogAction("Cancelar", CANCEL, on_trigger=trigger),
+            ]
+        )
         on_modal(lambda d: d.close())
         # When
         result = dialog.exec()
         # Then
-        assert result is cancel
+        assert result is None
         assert dialog.result() == 0
+        assert trigger.calls == [dialog]
 
     def test_closing_the_window_without_cancel_action_returns_none(self, make_dialog):
         # Given
@@ -481,16 +503,15 @@ def type_into(dialog, key, text):
 
 @pytest.fixture
 def form(make_dialog):
-    def build(fields=FIELDS, validate=None):
-        dialog = make_dialog("Conectar com planilha")
-        dialog.set_fields(fields, validate)
-        dialog.set_actions(
-            [
-                DSDialogAction("Conectar", PRIMARY, default=True),
+    def build(fields=FIELDS, trigger=None):
+        return make_dialog(
+            "Conectar com planilha",
+            fields=fields,
+            actions=[
+                DSDialogAction("Conectar", PRIMARY, default=True, on_trigger=trigger),
                 DSDialogAction("Cancelar", CANCEL),
-            ]
+            ],
         )
-        return dialog
 
     return build
 
@@ -550,81 +571,6 @@ class TestDSDialogForm:
         assert dialog.buttons[0].isEnabled()
         assert dialog.values == {"a": "x"}
 
-    def test_validate_errors_show_under_the_fields_and_keep_the_dialog_open(self, form):
-        # Given
-        validator = ValidatorMock({"link": "Link inválido"})
-        dialog = form(validate=validator)
-        type_into(dialog, "link", "abc")
-        type_into(dialog, "nome", "P2026")
-        # When
-        dialog.buttons[0].click()
-        # Then
-        link, nome = dialog.inputs["link"], dialog.inputs["nome"]
-        assert validator.calls == [{"link": "abc", "nome": "P2026"}]
-        assert link._status is DSStatusType.ERROR
-        assert link._message.text() == "Link inválido"
-        assert not link._message.isHidden()
-        assert nome._status is None
-        assert dialog.chosen is None
-
-    def test_error_sits_below_the_field_and_the_dialog_grows(self, form):
-        # Given
-        dialog = form(validate=ValidatorMock({"link": "Link inválido"}))
-        type_into(dialog, "link", "abc")
-        type_into(dialog, "nome", "P2026")
-        dialog.show()
-        height = dialog.height()
-        # When
-        dialog.buttons[0].click()
-        # Then
-        link, nome = dialog.inputs["link"], dialog.inputs["nome"]
-        message = link._message
-        assert message.mapTo(dialog, message.rect().topLeft()).y() >= (
-            link._frame.mapTo(dialog, link._frame.rect().bottomLeft()).y()
-        )
-        assert nome.mapTo(dialog, nome.rect().topLeft()).y() >= (
-            message.mapTo(dialog, message.rect().bottomLeft()).y()
-        )
-        assert dialog.height() > height
-
-    def test_editing_a_field_clears_its_error(self, form):
-        # Given
-        dialog = form(validate=ValidatorMock({"link": "Link inválido"}))
-        type_into(dialog, "link", "abc")
-        type_into(dialog, "nome", "P2026")
-        dialog.buttons[0].click()
-        # When
-        type_into(dialog, "link", "abcd")
-        # Then
-        assert dialog.inputs["link"]._status is None
-
-    def test_valid_form_returns_the_values(self):
-        # Given
-        def fill(dialog):
-            type_into(dialog, "link", "https://x")
-            type_into(dialog, "nome", "P2026")
-            dialog.buttons[0].click()
-
-        on_modal(fill)
-        # When
-        result = DSDialog.form(
-            None,
-            "Conectar",
-            "Conectar",
-            FIELDS,
-            validate=ValidatorMock(),
-        )
-        # Then
-        assert result == {"link": "https://x", "nome": "P2026"}
-
-    def test_cancel_returns_none(self):
-        # Given
-        on_modal(lambda dialog: click(dialog, "Cancelar"))
-        # When
-        result = DSDialog.form(None, "Conectar", "Conectar", FIELDS)
-        # Then
-        assert result is None
-
     def test_values_mirror_the_fields(self, form):
         # Given
         dialog = form()
@@ -644,15 +590,6 @@ class TestDSDialogForm:
         assert dialog.inputs["cep"].mask is DSInputMask.CEP
         assert dialog.values == {"cep": "01310-100"}
 
-    def test_form_without_validate_accepts(self, form):
-        # Given
-        dialog = form([DSDialogField("a", "A", value="x")])
-        on_modal(lambda d: d.buttons[0].click())
-        # When
-        result = dialog.exec()
-        # Then
-        assert result is dialog.actions[0]
-
     def test_enter_on_an_incomplete_form_keeps_the_dialog_open(self, form):
         # Given
         dialog = form()
@@ -662,6 +599,157 @@ class TestDSDialogForm:
         # Then
         assert dialog.isVisible()
         assert dialog.chosen is None
+
+
+class TestDSDialogTrigger:
+    def test_trigger_true_closes_the_dialog_with_the_action(self, form):
+        # Given
+        dialog = form([DSDialogField("a", "A", value="x")], TriggerRecorderMock(True))
+        on_modal(lambda d: click(d, "Conectar"))
+        # When
+        result = dialog.exec()
+        # Then
+        assert result is dialog.actions[0]
+        assert dialog.result() == 1
+
+    def test_trigger_false_keeps_the_dialog_open(self, form):
+        # Given
+        trigger = TriggerRecorderMock(False)
+        dialog = form([DSDialogField("a", "A", value="x")], trigger)
+        dialog.show()
+        # When
+        click(dialog, "Conectar")
+        # Then
+        assert trigger.calls == [dialog]
+        assert dialog.isVisible()
+        assert dialog.chosen is None
+
+    def test_trigger_receives_the_dialog(self, form):
+        # Given
+        seen = []
+        trigger = TriggerRecorderMock(on_call=lambda d: seen.append(d.values))
+        dialog = form([DSDialogField("a", "A", value="x")], trigger)
+        on_modal(lambda d: click(d, "Conectar"))
+        # When
+        dialog.exec()
+        # Then
+        assert trigger.calls == [dialog]
+        assert seen == [{"a": "x"}]
+
+    def test_action_without_trigger_closes(self, form):
+        # Given
+        dialog = form([DSDialogField("a", "A", value="x")])
+        on_modal(lambda d: click(d, "Conectar"))
+        # When
+        result = dialog.exec()
+        # Then
+        assert result is dialog.actions[0]
+
+    def test_enter_on_the_default_action_runs_its_trigger(self, form):
+        # Given
+        trigger = TriggerRecorderMock(True)
+        dialog = form([DSDialogField("a", "A", value="x")], trigger)
+        on_modal(lambda d: QTest.keyClick(d, Qt.Key.Key_Return))
+        # When
+        result = dialog.exec()
+        # Then
+        assert trigger.calls == [dialog]
+        assert result is dialog.actions[0]
+
+    def test_enter_with_a_false_trigger_keeps_the_dialog_open(self, form):
+        # Given
+        trigger = TriggerRecorderMock(False)
+        dialog = form([DSDialogField("a", "A", value="x")], trigger)
+        dialog.show()
+        # When
+        QTest.keyClick(dialog, Qt.Key.Key_Return)
+        # Then
+        assert trigger.calls == [dialog]
+        assert dialog.isVisible()
+
+    def test_cancel_returns_none(self, form):
+        # Given
+        dialog = form()
+        on_modal(lambda d: click(d, "Cancelar"))
+        # When
+        result = dialog.exec()
+        # Then
+        assert result is None
+        assert not result
+
+
+class TestDSDialogFieldError:
+    def test_field_error_shows_under_the_field(self, form):
+        # Given
+        dialog = form()
+        # When
+        dialog.set_field_error("link", "Link inválido")
+        # Then
+        link, nome = dialog.inputs["link"], dialog.inputs["nome"]
+        assert link._status is DSStatusType.ERROR
+        assert link._message.text() == "Link inválido"
+        assert not link._message.isHidden()
+        assert nome._status is None
+
+    def test_field_error_grows_the_dialog_and_sits_below_the_field(self, form):
+        # Given
+        dialog = form()
+        dialog.show()
+        height = dialog.height()
+        # When
+        dialog.set_field_error("link", "Link inválido")
+        # Then
+        link, nome = dialog.inputs["link"], dialog.inputs["nome"]
+        message = link._message
+        assert message.mapTo(dialog, message.rect().topLeft()).y() >= (
+            link._frame.mapTo(dialog, link._frame.rect().bottomLeft()).y()
+        )
+        assert nome.mapTo(dialog, nome.rect().topLeft()).y() >= (
+            message.mapTo(dialog, message.rect().bottomLeft()).y()
+        )
+        assert dialog.height() > height
+
+    def test_editing_a_field_clears_its_error(self, form):
+        # Given
+        dialog = form()
+        dialog.set_field_error("link", "Link inválido")
+        # When
+        type_into(dialog, "link", "abcd")
+        # Then
+        assert dialog.inputs["link"]._status is None
+
+    def test_unknown_field_key_raises(self, form):
+        # Given
+        dialog = form()
+        # When / Then
+        with pytest.raises(KeyError):
+            dialog.set_field_error("missing", "x")
+
+
+class TestDSDialogConstructor:
+    def test_constructor_arguments_equal_the_set_path(self, make_dialog):
+        # Given
+        actions = [DSDialogAction("OK", PRIMARY, default=True)]
+        built = make_dialog(model=MODEL, fields=FIELDS, actions=actions)
+        manual = make_dialog()
+        # When
+        manual.set_model(MODEL)
+        manual.set_fields(FIELDS)
+        manual.set_actions(actions)
+        # Then
+        assert built.model == manual.model == MODEL
+        assert built.fields == manual.fields
+        assert built.actions == manual.actions
+        assert built.height() == manual.height()
+        assert built.width() == manual.width() == 460
+
+    def test_constructor_content_is_placed(self, make_dialog):
+        # Given
+        widget = QWidget()
+        # When
+        dialog = make_dialog(content=widget)
+        # Then
+        assert dialog.content is widget
 
 
 class TestDSDialogActionPalette:

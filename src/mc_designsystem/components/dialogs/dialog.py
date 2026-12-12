@@ -1,4 +1,3 @@
-from collections.abc import Callable
 from dataclasses import replace
 
 from PyQt6.QtCore import Qt
@@ -58,18 +57,47 @@ _OBJECT_NAME = "DSDialog"
 _BAND_NAME = "DSDialogBand"
 _CIRCLE_NAME = "DSDialogStatus"
 
-DSDialogValidator = Callable[[dict[str, str]], dict[str, str]]
-
 
 class DSDialog(DSPaletteable, QDialog):
     """Diálogo modal com a barra de título do sistema.
 
-    O corpo mostra, na ordem: cabeçalho (`set_model`: ícone de status, título e mensagem), conteúdo livre
-    (`set_content`, qualquer QWidget) e a faixa de botões (`set_actions`). `exec()` devolve a `DSDialogAction`
-    escolhida. Esc e o fechar da janela acionam a ação `CANCEL`; sem ela, `exec()` devolve `None`.
+    O corpo mostra, na ordem: cabeçalho (`model`: ícone de status, título e mensagem), conteúdo livre
+    (`content`, qualquer QWidget) e a faixa de botões (`actions`). Tudo pode ser dado no construtor ou
+    depois, por `set_model`, `set_content`, `set_fields` e `set_actions`.
 
-    Os atalhos `message`, `confirm` e `form` montam os três diálogos comuns. O formulário também funciona
-    sem o atalho: `set_fields` monta os campos e `values` lê o que foi digitado.
+    `exec()` devolve a `DSDialogAction` escolhida, ou `None` quando o diálogo fecha por uma ação `CANCEL`
+    (botão, Esc ou fechar da janela) ou sem ação nenhuma; por isso `if dialog.exec():` só é verdadeiro
+    quando uma ação de confirmação fechou o diálogo.
+
+    A validação mora na ação: `DSDialogAction.on_trigger` recebe o diálogo, lê `values`, marca os campos
+    inválidos com `set_field_error` e devolve `False` para manter o diálogo aberto.
+
+    ```python
+    def connect(dialog: DSDialog) -> bool:
+        link = dialog.values["link"]
+        if not link.startswith("https://docs.google.com/spreadsheets/"):
+            dialog.set_field_error("link", "Link inválido: use o endereço da planilha do Google")
+            return False
+        return True
+
+    dialog = DSDialog(
+        parent,
+        title="Conectar com planilha",
+        fields=[
+            DSDialogField("link", "Link da planilha", placeholder="https://docs.google.com/spreadsheets/..."),
+            DSDialogField("name", "Nome", placeholder="Ex.: Maria Cacau"),
+        ],
+        actions=[
+            DSDialogAction("Conectar", DSDialogActionRole.PRIMARY, default=True, on_trigger=connect),
+            DSDialogAction("Cancelar", DSDialogActionRole.CANCEL),
+        ],
+    )
+    if dialog.exec():
+        values = dialog.values
+    ```
+
+    Campos `required` mantêm as ações de confirmação desabilitadas até terem valor. Os atalhos `message` e
+    `confirm` montam os avisos e perguntas comuns.
     """
 
     def __init__(
@@ -79,6 +107,10 @@ class DSDialog(DSPaletteable, QDialog):
         title: str,
         window_title: str | None = None,
         palette: DSPalette | None = None,
+        model: DSDialogModel | None = None,
+        content: QWidget | None = None,
+        fields: list[DSDialogField] | None = None,
+        actions: list[DSDialogAction] | None = None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
@@ -89,7 +121,6 @@ class DSDialog(DSPaletteable, QDialog):
         self._chosen: DSDialogAction | None = None
         self._fields: tuple[DSDialogField, ...] = ()
         self._inputs: dict[str, DSTextInput] = {}
-        self._validate: DSDialogValidator | None = None
         self._content: QWidget | None = None
 
         self.setObjectName(_OBJECT_NAME)
@@ -122,6 +153,15 @@ class DSDialog(DSPaletteable, QDialog):
         root.addWidget(self._band)
 
         self._apply_style()
+
+        if model is not None:
+            self.set_model(model)
+        if content is not None:
+            self.set_content(content)
+        if fields is not None:
+            self.set_fields(fields)
+        if actions is not None:
+            self.set_actions(actions)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -182,17 +222,20 @@ class DSDialog(DSPaletteable, QDialog):
         self._actions = tuple(actions)
         self._rebuild_buttons()
 
-    def set_fields(
-        self, fields: list[DSDialogField], validate: DSDialogValidator | None = None
-    ) -> None:
-        """Monta o formulário. As ações que confirmam ficam desabilitadas até os campos obrigatórios terem valor; `validate` recebe os valores e devolve `{chave: mensagem}` dos inválidos."""
+    def set_fields(self, fields: list[DSDialogField]) -> None:
+        """Monta o formulário. As ações que confirmam ficam desabilitadas até os campos obrigatórios terem valor."""
         self._fields = tuple(fields)
-        self._validate = validate
         self._inputs = {}
         self._width = _FORM_WIDTH
         self.setFixedWidth(self._width)
         self.set_content(self._build_form())
         self._refresh_submit_state()
+
+    def set_field_error(self, key: str, message: str) -> None:
+        """Mostra `message` sob o campo `key`; editar o campo limpa o erro."""
+        self._inputs[key].set_status(DSStatusType.ERROR, message)
+        self._content.layout().activate()
+        self._body_changed()
 
     def exec(self) -> DSDialogAction | None:
         self._chosen = None
@@ -240,27 +283,6 @@ class DSDialog(DSPaletteable, QDialog):
         dialog.deleteLater()
         return chosen is confirm
 
-    @classmethod
-    def form(
-        cls,
-        parent,
-        title: str,
-        action: str,
-        fields: list[DSDialogField],
-        *,
-        validate: DSDialogValidator | None = None,
-    ) -> dict[str, str] | None:
-        """Formulário de campos de texto. Devolve `{chave: valor}` ou `None` se cancelado."""
-        dialog = cls(parent, title=title)
-        dialog.set_fields(fields, validate)
-        confirm = DSDialogAction(action, DSDialogActionRole.PRIMARY, default=True)
-        cancel = DSDialogAction(_CANCEL_TEXT, DSDialogActionRole.CANCEL)
-        dialog.set_actions([confirm, cancel])
-        chosen = dialog.exec()
-        values = dialog.values if chosen is confirm else None
-        dialog.deleteLater()
-        return values
-
     # ── Fechamento ───────────────────────────────────────────────────────────
 
     def reject(self) -> None:
@@ -271,12 +293,12 @@ class DSDialog(DSPaletteable, QDialog):
         self._choose(cancel)
 
     def _choose(self, action: DSDialogAction) -> None:
-        if action.role.submits and not self._passes_validation():
+        if action.on_trigger is not None and not action.on_trigger(self):
             return
-        self._chosen = action
-        accepted = not action.role.cancels
+        cancels = action.role.cancels
+        self._chosen = None if cancels else action
         self.done(
-            QDialog.DialogCode.Accepted if accepted else QDialog.DialogCode.Rejected
+            QDialog.DialogCode.Rejected if cancels else QDialog.DialogCode.Accepted
         )
 
     # ── Formulário ───────────────────────────────────────────────────────────
@@ -329,19 +351,6 @@ class DSDialog(DSPaletteable, QDialog):
                     DSButtonState.DEFAULT if enabled else DSButtonState.DISABLED
                 )
                 button.setGraphicsEffect(None)
-
-    def _passes_validation(self) -> bool:
-        if self._validate is None or not self._inputs:
-            return True
-        errors = self._validate(self.values)
-        for key, field in self._inputs.items():
-            message = errors.get(key)
-            field.set_status(
-                DSStatusType.ERROR if message else None, message if message else None
-            )
-        self._content.layout().activate()
-        self._body_changed()
-        return not errors
 
     # ── Cabeçalho ────────────────────────────────────────────────────────────
 

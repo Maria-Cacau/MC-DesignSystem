@@ -1,8 +1,13 @@
+from collections.abc import Callable
 from dataclasses import dataclass
 from enum import Enum
+from typing import TYPE_CHECKING
 
 from mc_designsystem.helpers import DSInputMask
 from mc_designsystem.tokens import DSIcon, DSPalette, DSStatusType
+
+if TYPE_CHECKING:
+    from .dialog import DSDialog
 
 
 class DSDialogActionRole(Enum):
@@ -15,7 +20,7 @@ class DSDialogActionRole(Enum):
 
     @property
     def submits(self) -> bool:
-        """Ações que confirmam o diálogo: ficam desabilitadas enquanto o formulário está incompleto e passam pela validação."""
+        """Ações que confirmam o diálogo: ficam desabilitadas enquanto o formulário está incompleto."""
         return self in (DSDialogActionRole.PRIMARY, DSDialogActionRole.DESTRUCTIVE)
 
     @property
@@ -26,12 +31,13 @@ class DSDialogActionRole(Enum):
 
 @dataclass(frozen=True)
 class DSDialogAction:
-    """Um botão da faixa inferior. `default` é o botão acionado pelo Enter; `palette`, quando dado, substitui a paleta do papel no botão."""
+    """Um botão da faixa inferior. `default` é o botão acionado pelo Enter; `palette`, quando dado, substitui a paleta do papel no botão. `on_trigger` roda ao acionar a ação, com o diálogo: `True` fecha o diálogo com a ação, `False` o mantém aberto; sem ele, a ação sempre fecha."""
 
     text: str
     role: DSDialogActionRole = DSDialogActionRole.PRIMARY
     default: bool = False
     palette: DSPalette | None = None
+    on_trigger: Callable[["DSDialog"], bool] | None = None
 
 
 @dataclass(frozen=True)
