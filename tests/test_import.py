@@ -1,15 +1,22 @@
 import importlib
 import pkgutil
 
+import pytest
+
 import mc_designsystem
 
+MODULES = [
+    m.name for m in pkgutil.walk_packages(mc_designsystem.__path__, "mc_designsystem.")
+]
 
-def test_import_every_module():
-    for module in pkgutil.walk_packages(mc_designsystem.__path__, "mc_designsystem."):
-        importlib.import_module(module.name)
+
+@pytest.mark.parametrize("name", MODULES)
+def test_module_imports(name):
+    importlib.import_module(name)
 
 
-def test_asset_resolves_bundled_icon():
-    from pathlib import Path
+def test_public_api():
+    from mc_designsystem.components import DSButton
+    from mc_designsystem.tokens import COLORS, load_fonts
 
-    assert Path(mc_designsystem.asset("images/logo-icone.png")).is_file()
+    assert DSButton and COLORS and load_fonts

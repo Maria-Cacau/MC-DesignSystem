@@ -1,1 +1,2 @@
-from .group_box import DSGroupBox
+from .container import DSContainer
+from .style import DSContainerStyle

@@ -1,0 +1,196 @@
+from collections.abc import Hashable, Sequence
+
+from PyQt6.QtCore import Qt, pyqtSignal
+from PyQt6.QtGui import QColor
+from PyQt6.QtWidgets import QButtonGroup, QFrame, QVBoxLayout, QWidget
+
+from mc_designsystem.tokens import (
+    LAYOUT,
+    DSLabelStyle,
+    DSPalette,
+    qss_color,
+    with_alpha,
+)
+
+from ..label import DSLabel
+from ..palette import DSPaletteable
+from .nav_item import _DSNavItemButton
+from .types import DSNavGroup, DSNavItem
+
+_OBJECT_NAME = "DSSidebar"
+
+_WIDTH = 220
+_DIVIDER_ALPHA = 0.08
+_HEADER_PADDING = LAYOUT.space14
+
+
+class DSSidebar(DSPaletteable, QFrame):
+    """Barra lateral de navegação: header opcional, grupos e itens de seleção exclusiva.
+
+    Os itens empilham no topo; o espaço restante fica vazio. `item_selected`
+    emite a chave do item (qualquer hashável) só em clique do usuário, nunca em `set_current`.
+    A paleta padrão é `DSPalette.dark_brand()`: superfície escura com texto claro.
+    """
+
+    item_selected = pyqtSignal(object)
+
+    def __init__(
+        self,
+        header: QWidget | None = None,
+        groups: Sequence[DSNavGroup] = (),
+        group_spacing: int = LAYOUT.space12,
+        palette: DSPalette | None = None,
+        parent=None,
+    ) -> None:
+        super().__init__(parent)
+        self._setup_palette(palette or DSPalette.dark_brand())
+        self.setObjectName(_OBJECT_NAME)
+        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
+        self.setFixedWidth(_WIDTH)
+        self._apply_background()
+
+        self._buttons: dict[Hashable, _DSNavItemButton] = {}
+        self._group_labels: list[DSLabel] = []
+        self._group_spacing = group_spacing
+        self._header: QWidget | None = None
+        self._header_area: QWidget | None = None
+        self._divider: QFrame | None = None
+        self._group = QButtonGroup(self)
+        self._group.setExclusive(True)
+
+        self._root = QVBoxLayout(self)
+        self._root.setContentsMargins(0, 0, 0, 0)
+        self._root.setSpacing(0)
+
+        self._body = QWidget()
+        self._layout = QVBoxLayout(self._body)
+        self._layout.setContentsMargins(
+            LAYOUT.space8, LAYOUT.space8, LAYOUT.space8, LAYOUT.space8
+        )
+        self._layout.setSpacing(LAYOUT.space4)
+        self._layout.setAlignment(Qt.AlignmentFlag.AlignTop)
+        self._root.addWidget(self._body, 1)
+
+        self.set_header(header)
+        for group in groups:
+            self.add_group(group.title, group.items)
+
+    # ── API pública ──────────────────────────────────────────────────────────
+
+    @property
+    def current_key(self) -> Hashable | None:
+        checked = self._group.checkedButton()
+        for key, button in self._buttons.items():
+            if button is checked:
+                return key
+        return None
+
+    @property
+    def group_spacing(self) -> int:
+        return self._group_spacing
+
+    def set_group_spacing(self, spacing: int) -> None:
+        """Espaço entre o fim de um bloco e o rótulo do grupo seguinte."""
+        self._group_spacing = spacing
+        for label in self._group_labels:
+            self._apply_group_margins(label)
+
+    def add_group(self, title: str | None, items: Sequence[DSNavItem]) -> None:
+        if title is not None:
+            label = DSLabel(title, DSLabelStyle.nav_group, palette=self.palette)
+            self._apply_group_margins(label)
+            self._group_labels.append(label)
+            self._layout.addWidget(label)
+        for item in items:
+            self._add_item(item)
+
+    def set_current(self, key: Hashable) -> None:
+        """Ignora chaves desconhecidas e itens desabilitados."""
+        button = self._buttons.get(key)
+        if button is not None and button.isEnabled():
+            button.setChecked(True)
+
+    def set_item_enabled(self, key: Hashable, enabled: bool) -> None:
+        self._buttons[key].setEnabled(enabled)
+
+    def _apply_palette(self) -> None:
+        self._apply_background()
+        for button in self._buttons.values():
+            button.set_palette(self.palette)
+        for label in self._group_labels:
+            label.set_palette(self.palette)
+        if self._divider is not None:
+            _style_divider(self._divider, self.palette)
+        self._inherit_header_palette()
+
+    def _apply_background(self) -> None:
+        self.setStyleSheet(
+            f"#{_OBJECT_NAME} {{ background-color: {qss_color(self.palette.surface)}; border: none; }}"
+        )
+
+    def set_item_tag(
+        self, key: Hashable, text: str | None, color: QColor | None = None
+    ) -> None:
+        """`text=None` remove a tag; `color` é o fundo da pílula."""
+        self._buttons[key].set_tag(text, color)
+
+    # ── Interno ──────────────────────────────────────────────────────────────
+
+    def _add_item(self, item: DSNavItem) -> None:
+        if item.key in self._buttons:
+            raise ValueError(f"Chave duplicada na sidebar: {item.key!r}")
+        button = _DSNavItemButton(
+            item.text, item.image, item.tag, item.tag_color, self.palette
+        )
+        button.setEnabled(item.enabled)
+        self._buttons[item.key] = button
+        self._group.addButton(button)
+        button.clicked.connect(
+            lambda _checked=False, k=item.key: self.item_selected.emit(k)
+        )
+        self._layout.addWidget(button)
+
+    def _apply_group_margins(self, label: DSLabel) -> None:
+        top = max(0, self._group_spacing - self._layout.spacing())
+        label.setContentsMargins(LAYOUT.space8, top, LAYOUT.space8, LAYOUT.space4)
+
+    def set_header(self, header: QWidget | None) -> None:
+        """Slot no topo com padding de 14px e divisor abaixo; recebe a paleta da sidebar. `None` remove o header e o divisor."""
+        for widget in (self._header_area, self._divider):
+            if widget is not None:
+                self._root.removeWidget(widget)
+                widget.deleteLater()
+        self._header = header
+        self._header_area = None
+        self._divider = None
+        if header is None:
+            return
+        self._header_area = QWidget()
+        area_layout = QVBoxLayout(self._header_area)
+        area_layout.setContentsMargins(
+            _HEADER_PADDING, _HEADER_PADDING, _HEADER_PADDING, _HEADER_PADDING
+        )
+        area_layout.addWidget(header)
+        self._divider = _make_divider(self.palette)
+        self._root.insertWidget(0, self._header_area)
+        self._root.insertWidget(1, self._divider)
+        self._inherit_header_palette()
+
+    def _inherit_header_palette(self) -> None:
+        if isinstance(self._header, DSPaletteable):
+            self._header.set_palette(self.palette)
+
+
+def _make_divider(palette: DSPalette) -> QFrame:
+    divider = QFrame()
+    divider.setObjectName("DSSidebarDivider")
+    divider.setFixedHeight(1)
+    _style_divider(divider, palette)
+    return divider
+
+
+def _style_divider(divider: QFrame, palette: DSPalette) -> None:
+    color = qss_color(with_alpha(palette.fill, _DIVIDER_ALPHA))
+    divider.setStyleSheet(
+        f"#DSSidebarDivider {{ background-color: {color}; border: none; }}"
+    )
