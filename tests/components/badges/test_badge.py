@@ -13,6 +13,10 @@
 - Dot flag
 - Dot and text use on tint
 - Background uses tint
+- Neutral background is surface with a subtle border
+- Neutral stands out from surface subtle
+- Status accent and custom palette keep tint without border
+- Set status leaves and returns to neutral
 - Set text
 - Size tokens
 - Size is applied to layout and dot
@@ -21,6 +25,9 @@
 - Width grows with text
 - Identifier names the root
 - Set identifier none clears the name
+- Border can be forced on or off
+- Border follows the palette border color
+- Set border none returns to the default rule
 """
 
 import re
@@ -154,6 +161,48 @@ class TestBadge:
         # Then
         assert qss_color(badge.palette.tint) in badge.styleSheet()
 
+    def test_neutral_background_is_surface_with_subtle_border(self, make):
+        # When
+        badge = make("x")
+        # Then
+        style = badge.styleSheet()
+        assert f"background-color: {qss_color(badge.palette.surface)}" in style
+        assert f"border: 1px solid {qss_color(badge.palette.border_subtle)}" in style
+
+    def test_neutral_stands_out_from_surface_subtle(self, make):
+        # When
+        palette = make("x").palette
+        # Then
+        assert palette.surface != palette.surface_subtle
+
+    @pytest.mark.parametrize(
+        "kwargs",
+        [
+            {"status": DSStatusType.ERROR},
+            {"accent": BLUE},
+            {"palette": DSPalette()},
+        ],
+    )
+    def test_non_neutral_keeps_tint_without_border(self, make, kwargs):
+        # When
+        badge = make("x", **kwargs)
+        # Then
+        style = badge.styleSheet()
+        assert f"background-color: {qss_color(badge.palette.tint)}" in style
+        assert "border: none" in style
+
+    def test_set_status_leaves_and_returns_to_neutral(self, make):
+        # Given
+        badge = make("x")
+        # When
+        badge.set_status(DSStatusType.ERROR)
+        # Then
+        assert "border: none" in badge.styleSheet()
+        # When
+        badge.set_status(None)
+        # Then
+        assert "1px solid" in badge.styleSheet()
+
     def test_set_text(self, make):
         # Given
         badge = make("x")
@@ -228,3 +277,34 @@ class TestBadgeIdentifier:
         # Then
         assert widget.identifier is None
         assert widget.objectName() == ""
+
+
+class TestBadgeBorder:
+    def test_border_can_be_forced_on_or_off(self, make):
+        # When
+        neutral_off = make("x", border=False)
+        status_on = make("x", status=DSStatusType.ERROR, border=True)
+        # Then
+        assert not neutral_off.has_border
+        assert "border: none" in neutral_off.styleSheet()
+        assert status_on.has_border
+        assert (
+            f"border: 1px solid {qss_color(status_on.palette.border_subtle)}"
+            in status_on.styleSheet()
+        )
+
+    def test_border_follows_the_palette_border_color(self, make):
+        # Given
+        palette = DSPalette(border_subtle=BLUE)
+        # When
+        badge = make("x", palette=palette, border=True)
+        # Then
+        assert f"border: 1px solid {qss_color(BLUE)}" in badge.styleSheet()
+
+    def test_set_border_none_returns_to_the_default_rule(self, make):
+        # Given
+        badge = make("x", border=False)
+        # When
+        badge.set_border(None)
+        # Then
+        assert badge.has_border
