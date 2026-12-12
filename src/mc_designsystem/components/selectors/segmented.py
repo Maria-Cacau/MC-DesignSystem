@@ -7,6 +7,7 @@ from PyQt6.QtCore import QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QFontMetricsF, QPainter, QPainterPath
 
 from mc_designsystem.components.types import DSOption
+from mc_designsystem.helpers import ds_unique_segments
 from mc_designsystem.helpers.selection import DSSelectable
 from mc_designsystem.tokens import LAYOUT, TYPOGRAPHY, DSPalette
 
@@ -48,11 +49,15 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
         animation_ms: int = _DEFAULT_ANIMATION_MS,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         self._setup_palette(palette)
         self._font = TYPOGRAPHY.label.to_qfont()
         self._init_selectable(options, multiple, allow_empty)
-        super().__init__(options, None, animated, animation_ms, parent)
+        super().__init__(
+            options, None, animated, animation_ms, parent, identifier=identifier
+        )
         initial = self._initial_selection(selected)
         if initial:
             self.set_selected(initial)
@@ -67,12 +72,18 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
 
     # ── Hooks da seleção ─────────────────────────────────────────────────────
 
+    @override
+    def _validate_options(self, options: Sequence[DSOption]) -> None:
+        if self._identifier is not None:
+            ds_unique_segments([option.key for option in options])
+
     def _on_options_changed(self) -> None:
         if self._hover_index >= len(self._options) or (
             self._hover_index != -1 and not self._options[self._hover_index].enabled
         ):
             self._hover_index = -1
         self._sync_indicator()
+        self._sync_anchors()
         self.updateGeometry()
 
     def _on_selection_changed(self) -> None:

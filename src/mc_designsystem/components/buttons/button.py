@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
 )
 
 from mc_designsystem.handlers import DSLoadingHandler
+from mc_designsystem.helpers import DSIdentifiable
 from mc_designsystem.tokens import (
     LAYOUT,
     DSFontFamily,
@@ -36,7 +37,9 @@ _QT_ICON_TEXT_GAP = 3
 _BUTTON_FONT = DSTypographyToken(DSFontFamily.SANS, 13, QFont.Weight.Medium)
 
 
-class DSButton(DSPaletteable, DSImageable, DSLoadingHandler, QPushButton):
+class DSButton(
+    DSPaletteable, DSImageable, DSIdentifiable, DSLoadingHandler, QPushButton
+):
     """Botão de comando com tipo visual, estado e ícone opcional.
 
     O `type` define altura, cores e largura mínima; o `width_mode` decide se o botão respeita essa
@@ -62,6 +65,8 @@ class DSButton(DSPaletteable, DSImageable, DSLoadingHandler, QPushButton):
         image: DSImage | None = None,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(text, parent)
         self._init_loading()
@@ -81,6 +86,7 @@ class DSButton(DSPaletteable, DSImageable, DSLoadingHandler, QPushButton):
         self._apply_width()
 
         self._apply_image()
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 

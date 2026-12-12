@@ -3,7 +3,7 @@
 from collections.abc import Hashable, Sequence
 from typing import override
 
-from PyQt6.QtCore import QEvent, QModelIndex, QPoint, Qt, pyqtSignal
+from PyQt6.QtCore import QEvent, QModelIndex, QPoint, QRect, Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QPalette, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 
@@ -12,6 +12,12 @@ from mc_designsystem.components.scroll.scroll_bar import (
     ds_scrollbar_style,
 )
 from mc_designsystem.components.types import DSOption
+from mc_designsystem.helpers import (
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_apply_part_name,
+    ds_style_selector,
+)
 from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSPalette, qss_color
 
 from ._drop_icon import DROP_DOWN_W, paint_drop_icon
@@ -84,6 +90,13 @@ class DSSelectInput(DSInputBase):
     ```
     """
 
+    _IDENTIFIER_PARTS = (
+        DSIdentifierPart.FIELD,
+        DSIdentifierPart.LABEL,
+        DSIdentifierPart.ERROR,
+        DSIdentifierPart.POPUP,
+    )
+
     current_changed = pyqtSignal(object)
 
     def __init__(
@@ -95,8 +108,10 @@ class DSSelectInput(DSInputBase):
         required: bool = False,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
-        super().__init__(label, required, palette, parent)
+        super().__init__(label, required, palette, parent=parent)
         self._combo: _DSCombo = self._editor
         self._combo.setFont(TYPOGRAPHY.body.to_qfont())
         self._combo.setPlaceholderText(placeholder)
@@ -115,6 +130,7 @@ class DSSelectInput(DSInputBase):
         self._fill(options)
         self._select(current)
         self._combo.currentIndexChanged.connect(self._on_index_changed)
+        self._init_identifier(identifier)
 
     def _create_editor(self) -> QWidget:
         combo = _DSCombo(self.palette.text)
@@ -126,11 +142,12 @@ class DSSelectInput(DSInputBase):
         return True
 
     def _editor_qss(self, palette: DSPalette) -> str:
+        editor = ds_style_selector(DSStyleRole.INPUT_EDITOR)
         return (
             "QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; "
             f"width: {DROP_DOWN_W}px; border: none; background: transparent; }}"
             "QComboBox::down-arrow { image: none; width: 0; height: 0; }"
-            f'#DSInputEditor[empty="true"]:enabled {{ color: {qss_color(palette.text_subtle)}; }}'
+            f'{editor}[empty="true"]:enabled {{ color: {qss_color(palette.text_subtle)}; }}'
             f"QComboBox QAbstractItemView {{ background: {qss_color(palette.surface)}; "
             f"border: 1px solid {qss_color(palette.border)}; outline: 0; "
             f"color: {qss_color(palette.text)}; }}"
@@ -139,9 +156,9 @@ class DSSelectInput(DSInputBase):
             f"QComboBox QAbstractItemView::item:selected {{ background: {qss_color(palette.surface_subtle)}; "
             f"color: {qss_color(palette.text)}; }}"
             f"QComboBox QAbstractItemView::item:disabled {{ color: {qss_color(palette.text_subtle)}; }}"
-            "#DSInputEditor QLineEdit { background: transparent; border: none; padding: 0; "
+            f"{editor} QLineEdit {{ background: transparent; border: none; padding: 0; "
             f"color: {qss_color(palette.text)}; }}"
-            f"#DSInputEditor QLineEdit:disabled {{ color: {qss_color(palette.text_disabled)}; }}"
+            f"{editor} QLineEdit:disabled {{ color: {qss_color(palette.text_disabled)}; }}"
         )
 
     # ── API pública ──────────────────────────────────────────────────────────
@@ -221,6 +238,58 @@ class DSSelectInput(DSInputBase):
     def set_empty_message(self, message: str | None) -> None:
         """Define a mensagem exibida quando a busca não encontra nada."""
         self._empty_message = message
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        view = self._combo.view()
+        ds_apply_part_name(view, identifier, DSIdentifierPart.POPUP)
+        ds_apply_part_name(
+            view.window(), identifier, DSIdentifierPart.POPUP, DSIdentifierPart.WINDOW
+        )
+        if self._completer is not None:
+            ds_apply_part_name(
+                self._completer.popup(), identifier, DSIdentifierPart.POPUP
+            )
+
+    def open_popup(self) -> None:
+        """Abre a lista de opções, como o clique no campo; depois dela, `option_rect` localiza cada opção."""
+        self._combo.showPopup()
+
+    def close_popup(self) -> None:
+        """Fecha a lista de opções, se estiver aberta."""
+        self._combo.hidePopup()
+
+    def option_index(self, key: Hashable) -> QModelIndex:
+        """Índice da opção de `key` na lista aberta; inválido se a busca a filtrou fora.
+
+        Chave desconhecida levanta `ValueError`. Com a busca ligada, a lista é a de sugestões e só
+        tem as opções que a lista mostra no momento.
+        """
+        row = self._index_of(key)
+        if self._completer is None:
+            return self._model.index(row, 0)
+        suggestions = self._completer.popup().model()
+        for position in range(suggestions.rowCount()):
+            index = suggestions.index(position, 0)
+            if index.data(ROW_ROLE) == row:
+                return index
+        return QModelIndex()
+
+    def option_rect(self, key: Hashable) -> QRect:
+        """Retângulo da opção de `key` na lista, nas coordenadas do viewport dela; vazio se não está visível.
+
+        Serve para clicar na opção por `popup_view().viewport()`; chave desconhecida levanta `ValueError`.
+        """
+        index = self.option_index(key)
+        if not index.isValid():
+            return QRect()
+        return self.popup_view().visualRect(index)
+
+    def popup_view(self) -> QListView:
+        """Lista de opções em uso: a do combo ou, com a busca ligada, a de sugestões."""
+        if self._completer is not None:
+            return self._completer.popup()
+        return self._combo.view()
 
     def _apply_palette(self) -> None:
         super()._apply_palette()
@@ -314,6 +383,7 @@ class DSSelectInput(DSInputBase):
         self._delegate = _DSSearchDelegate(self.palette, popup)
         popup.setItemDelegate(self._delegate)
         self._completer = completer
+        ds_apply_part_name(popup, self._identifier, DSIdentifierPart.POPUP)
         self._style_search_popup()
         line.setCompleter(completer)
         completer.highlighted[str].connect(self._restore_typed)

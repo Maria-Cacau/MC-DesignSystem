@@ -1,5 +1,6 @@
 """Tipos que descrevem colunas, linhas e células do `DSTable`."""
 
+from collections.abc import Hashable
 from dataclasses import dataclass
 from enum import Enum
 
@@ -67,6 +68,9 @@ class DSTableColumn:
 
     `wrap=True` quebra o texto em várias linhas e a linha da tabela cresce; o padrão elide com "…".
     `highlight` pinta o fundo das células do corpo da coluna (cabeçalho e faixas não mudam).
+
+    `key` identifica a coluna para localizar células (`DSTable.cell_rect`) e nomeá-las no identificador
+    da tabela; sem ela vale a posição da coluna, que muda se as colunas forem reordenadas.
     """
 
     title: str
@@ -78,3 +82,4 @@ class DSTableColumn:
     stretch: bool = False
     wrap: bool = False
     highlight: DSStatusType | None = None
+    key: Hashable | None = None

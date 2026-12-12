@@ -5,11 +5,14 @@
 - Container border is toggled
 - Container style background
 - Container follows palette
+- Identifier names the root
+- Set identifier none clears the name
 """
 
 from dataclasses import replace
 
 import pytest
+from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.components import (
     DSContainer,
@@ -63,3 +66,23 @@ class TestContainer:
         container.set_palette(replace(DSPalette(), surface=BLUE))
         # Then
         assert qss_color(BLUE) in container.styleSheet()
+
+
+class TestContainerIdentifier:
+    def test_identifier_names_the_root(self, add):
+        # Given
+        host = add(QWidget())
+        # When
+        widget = DSContainer(identifier="status", parent=host)
+        # Then
+        assert widget.identifier == "status"
+        assert host.findChild(DSContainer, "status") is widget
+
+    def test_set_identifier_none_clears_the_name(self, add):
+        # Given
+        widget = add(DSContainer(identifier="status"))
+        # When
+        widget.set_identifier(None)
+        # Then
+        assert widget.identifier is None
+        assert widget.objectName() == ""

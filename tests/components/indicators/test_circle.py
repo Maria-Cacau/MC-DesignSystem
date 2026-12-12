@@ -6,10 +6,12 @@
 - Circle with content is a fixed square
 - Circle centers its content
 - Circle owns a blink animation
+- Identifier names the root
+- Set identifier none clears the name
 """
 
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import QLabel
+from PyQt6.QtWidgets import QLabel, QWidget
 
 from mc_designsystem.components import DSCircle
 from mc_designsystem.motion import DSBlinkAnimation
@@ -81,3 +83,23 @@ class TestDSCircle:
         qtbot.addWidget(circle)
         # When / Then
         assert isinstance(circle.blink, DSBlinkAnimation)
+
+
+class TestCircleIdentifier:
+    def test_identifier_names_the_root(self, add):
+        # Given
+        host = add(QWidget())
+        # When
+        widget = DSCircle(8, identifier="status", parent=host)
+        # Then
+        assert widget.identifier == "status"
+        assert host.findChild(DSCircle, "status") is widget
+
+    def test_set_identifier_none_clears_the_name(self, add):
+        # Given
+        widget = add(DSCircle(8, identifier="status"))
+        # When
+        widget.set_identifier(None)
+        # Then
+        assert widget.identifier is None
+        assert widget.objectName() == ""

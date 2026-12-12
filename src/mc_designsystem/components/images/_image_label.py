@@ -22,9 +22,21 @@ class DSImageLabel(DSImageable, DSIconLabel):
     _explicit_color: QColor | None = None
 
     def __init__(
-        self, image: DSImage, size: DSIconSize, color: QColor, parent=None
+        self,
+        image: DSImage,
+        size: DSIconSize,
+        color: QColor,
+        parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
-        super().__init__(image.icon_glyph or DSIcon.MONITOR, size, color, parent)
+        super().__init__(
+            image.icon_glyph or DSIcon.MONITOR,
+            size,
+            color,
+            identifier=identifier,
+            parent=parent,
+        )
         self._init_imageable(image)
         self._default_size = int(size)
         self._default_color = color

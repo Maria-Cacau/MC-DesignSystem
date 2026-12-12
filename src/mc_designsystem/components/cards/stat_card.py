@@ -5,6 +5,10 @@ from dataclasses import replace
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QWIDGETSIZE_MAX, QFrame, QSizePolicy, QVBoxLayout, QWidget
 
+from mc_designsystem.helpers import (
+    DSIdentifierPart,
+    ds_part_name,
+)
 from mc_designsystem.tokens import LAYOUT, DSLabelStyle, DSPalette, qss_color
 
 from ..containers import DSContainer, DSContainerStyle
@@ -33,6 +37,12 @@ class DSStatCard(DSContainer):
     ```
     """
 
+    _IDENTIFIER_PARTS = (
+        DSIdentifierPart.TITLE,
+        DSIdentifierPart.VALUE,
+        DSIdentifierPart.SUBTITLE,
+    )
+
     def __init__(
         self,
         title: str,
@@ -43,6 +53,8 @@ class DSStatCard(DSContainer):
         fixed: bool = False,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         palette = palette or DSPalette()
         super().__init__(
@@ -70,6 +82,7 @@ class DSStatCard(DSContainer):
         self._build_layout()
         self._apply_accent()
         self._apply_width()
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -81,6 +94,15 @@ class DSStatCard(DSContainer):
     @accent.setter
     def accent(self, color: QColor) -> None:
         self.set_palette(replace(self.palette, accent=color))
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        for label, part in (
+            (self._title_label, DSIdentifierPart.TITLE),
+            (self._value_label, DSIdentifierPart.VALUE),
+            (self._subtitle_label, DSIdentifierPart.SUBTITLE),
+        ):
+            label.set_identifier(ds_part_name(identifier, part))
 
     def _apply_palette(self) -> None:
         super()._apply_palette()

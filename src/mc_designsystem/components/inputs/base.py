@@ -11,6 +11,14 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSIdentifierPart,
+    DSStyleRole,
+    ds_apply_part_name,
+    ds_set_style_role,
+    ds_style_selector,
+)
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -67,10 +75,11 @@ class _DSInputFrame(QWidget):
 
     def apply_palette(self, palette: DSPalette, extra_qss: str = "") -> None:
         self._palette = palette
+        editor = ds_style_selector(DSStyleRole.INPUT_EDITOR)
         self.edit.setStyleSheet(
-            "#DSInputEditor { background: transparent; border: none; padding: 0; "
+            f"{editor} {{ background: transparent; border: none; padding: 0; "
             f"color: {qss_color(palette.text)}; }}"
-            f"#DSInputEditor:disabled {{ color: {qss_color(palette.text_disabled)}; }}"
+            f"{editor}:disabled {{ color: {qss_color(palette.text_disabled)}; }}"
             f"{extra_qss}"
         )
         if self._placeholder:
@@ -138,12 +147,18 @@ class _DSInputFrame(QWidget):
         )
 
 
-class DSInputBase(DSPaletteable, QWidget):
+class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
     """Base dos campos de entrada: monta rótulo, moldura com foco e status, e mensagem.
 
     As subclasses fornecem o editor em `_create_editor`. `required` mostra o asterisco ao lado do
     rótulo, que some quando `label` é `None`.
     """
+
+    _IDENTIFIER_PARTS = (
+        DSIdentifierPart.FIELD,
+        DSIdentifierPart.LABEL,
+        DSIdentifierPart.ERROR,
+    )
 
     def __init__(
         self,
@@ -151,6 +166,8 @@ class DSInputBase(DSPaletteable, QWidget):
         required: bool = False,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
@@ -170,7 +187,7 @@ class DSInputBase(DSPaletteable, QWidget):
         row.addStretch(1)
 
         self._editor = self._create_editor()
-        self._editor.setObjectName("DSInputEditor")
+        ds_set_style_role(self._editor, DSStyleRole.INPUT_EDITOR)
         self.setFocusProxy(self._editor)
         self._frame = _DSInputFrame(
             self._editor,
@@ -196,6 +213,7 @@ class DSInputBase(DSPaletteable, QWidget):
 
         self.set_label(label)
         self._apply_label_colors()
+        self._init_identifier(identifier)
 
     # ── Ganchos ──────────────────────────────────────────────────────────────
 
@@ -209,6 +227,12 @@ class DSInputBase(DSPaletteable, QWidget):
         return ""
 
     # ── API pública ──────────────────────────────────────────────────────────
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        ds_apply_part_name(self._editor, identifier, DSIdentifierPart.FIELD)
+        ds_apply_part_name(self._label, identifier, DSIdentifierPart.LABEL)
+        ds_apply_part_name(self._message, identifier, DSIdentifierPart.ERROR)
 
     def _apply_palette(self) -> None:
         self._frame.apply_palette(self.palette, self._editor_qss(self.palette))

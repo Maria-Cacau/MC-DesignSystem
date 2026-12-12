@@ -18,6 +18,7 @@ from PyQt6.QtWidgets import QFrame, QWidget
 
 from mc_designsystem.components import DSScrollArea
 from mc_designsystem.components.scroll.scroll_bar import DSScrollBar
+from mc_designsystem.helpers import DSStyleRole
 from mc_designsystem.tokens import DSPalette, qss_color
 from tests.support.values import BLUE
 
@@ -62,8 +63,8 @@ class TestScrollAreaPalette:
         # Then
         sheet = area.styleSheet()
         assert f"background-color: {qss_color(BLUE)}" in sheet
-        assert area.widget().property("dsRole") == "scrollContent"
-        assert area.property("dsRole") == "scrollArea"
+        assert area.widget().property("dsRole") == DSStyleRole.SCROLL_CONTENT.value
+        assert area.property("dsRole") == DSStyleRole.SCROLL_AREA.value
 
     def test_set_palette_restyles(self, add):
         # Given

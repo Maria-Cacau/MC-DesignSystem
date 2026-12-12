@@ -13,11 +13,17 @@
 - Notice icon image becomes glyph text
 - Notice pixmap image becomes pixmap
 - Notice set image none removes icon
+- Identifier names text and icon
+- Icon added later is named
+- Set identifier none clears the parts
+- Icon removed later is no longer found
 """
 
 import pytest
+from PyQt6.QtWidgets import QLabel
 
 from mc_designsystem.components import DSImage, DSNotice
+from mc_designsystem.components.images._image_label import DSImageLabel
 from mc_designsystem.tokens import DSIcon, DSPalette, DSStatusType, qss_color
 from tests.support.values import BLUE
 
@@ -138,3 +144,44 @@ class TestNotice:
         notice.set_image(None)
         # Then
         assert notice._icon_label is None
+
+
+class TestNoticeIdentifier:
+    def test_identifier_names_text_and_icon(self, add):
+        # When
+        notice = add(
+            DSNotice("Saved", DSImage.from_icon(DSIcon.CHECK), identifier="saved")
+        )
+        # Then
+        assert notice.objectName() == "saved"
+        assert notice.findChild(QLabel, "saved.text").text() == "Saved"
+        assert notice.findChild(DSImageLabel, "saved.icon") is not None
+
+    def test_icon_added_later_is_named(self, add):
+        # Given
+        notice = add(DSNotice("Saved", identifier="saved"))
+        # When
+        notice.set_image(DSImage.from_icon(DSIcon.CHECK))
+        # Then
+        assert notice.findChild(DSImageLabel, "saved.icon") is not None
+
+    def test_set_identifier_none_clears_the_parts(self, add):
+        # Given
+        notice = add(
+            DSNotice("Saved", DSImage.from_icon(DSIcon.CHECK), identifier="saved")
+        )
+        # When
+        notice.set_identifier(None)
+        # Then
+        assert notice.findChild(QLabel, "saved.text") is None
+        assert notice.findChild(DSImageLabel, "saved.icon") is None
+
+    def test_icon_removed_later_is_no_longer_found(self, add):
+        # Given
+        notice = add(
+            DSNotice("Saved", DSImage.from_icon(DSIcon.CHECK), identifier="saved")
+        )
+        # When
+        notice.set_image(None)
+        # Then
+        assert notice.findChild(DSImageLabel, "saved.icon") is None

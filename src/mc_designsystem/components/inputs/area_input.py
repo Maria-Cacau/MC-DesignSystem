@@ -8,6 +8,7 @@ from mc_designsystem.components.scroll.scroll_bar import (
     ds_scrollbar_style,
 )
 from mc_designsystem.components.types import DSSizeMode
+from mc_designsystem.helpers import DSStyleRole, ds_style_selector
 from mc_designsystem.tokens import TYPOGRAPHY, DSPalette
 
 from .base import DSInputBase
@@ -53,9 +54,11 @@ class DSAreaInput(DSInputBase):
         max_height: int | None = None,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         _check_mode(height_mode)
-        super().__init__(label, required, palette, parent)
+        super().__init__(label, required, palette, parent, identifier=identifier)
         self._edit = self._editor
         self._height_mode = height_mode
         self._min_height = min_height
@@ -86,7 +89,8 @@ class DSAreaInput(DSInputBase):
         return True
 
     def _editor_qss(self, palette: DSPalette) -> str:
-        return f"#DSInputEditor {{ padding: {_PADDING_V}px 0; }}" + ds_scrollbar_style(
+        editor = ds_style_selector(DSStyleRole.INPUT_EDITOR)
+        return f"{editor} {{ padding: {_PADDING_V}px 0; }}" + ds_scrollbar_style(
             palette
         )
 

@@ -7,16 +7,18 @@ from mc_designsystem.components.scroll.scroll_bar import (
     ds_scrollbar_setup,
     ds_scrollbar_style,
 )
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSStyleRole,
+    ds_set_style_role,
+    ds_style_selector,
+)
 from mc_designsystem.tokens import DSPalette, qss_color
 
 from ..palette import DSPaletteable
 
-_ROLE_PROPERTY = "dsRole"
-_AREA_ROLE = "scrollArea"
-_CONTENT_ROLE = "scrollContent"
 
-
-class DSScrollArea(DSPaletteable, QScrollArea):
+class DSScrollArea(DSPaletteable, DSIdentifiable, QScrollArea):
     """Área de rolagem para telas inteiras: conteúdo redimensionável, sem moldura e com a barra do DS.
 
     A rolagem vertical aparece quando o conteúdo passa da altura e a horizontal fica desligada.
@@ -32,6 +34,8 @@ class DSScrollArea(DSPaletteable, QScrollArea):
         content: QWidget | None = None,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
@@ -40,16 +44,17 @@ class DSScrollArea(DSPaletteable, QScrollArea):
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         ds_scrollbar_setup(self)
-        self.setProperty(_ROLE_PROPERTY, _AREA_ROLE)
+        ds_set_style_role(self, DSStyleRole.SCROLL_AREA)
         if content is not None:
             self.setWidget(content)
         self._apply_style()
+        self._init_identifier(identifier)
 
     def setWidget(self, widget: QWidget | None) -> None:
         """Define o conteúdo rolável e o pinta com o fundo da paleta."""
         super().setWidget(widget)
         if widget is not None:
-            widget.setProperty(_ROLE_PROPERTY, _CONTENT_ROLE)
+            ds_set_style_role(widget, DSStyleRole.SCROLL_CONTENT)
             widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
             self._apply_style()
 
@@ -59,7 +64,7 @@ class DSScrollArea(DSPaletteable, QScrollArea):
     def _apply_style(self) -> None:
         background = f"background-color: {qss_color(self.palette.canvas)};"
         self.setStyleSheet(
-            f'QScrollArea[{_ROLE_PROPERTY}="{_AREA_ROLE}"] {{ {background} border: none; }}'
-            f'[{_ROLE_PROPERTY}="{_CONTENT_ROLE}"] {{ {background} }}'
+            f"QScrollArea{ds_style_selector(DSStyleRole.SCROLL_AREA)} {{ {background} border: none; }}"
+            f"{ds_style_selector(DSStyleRole.SCROLL_CONTENT)} {{ {background} }}"
             + ds_scrollbar_style(self.palette)
         )

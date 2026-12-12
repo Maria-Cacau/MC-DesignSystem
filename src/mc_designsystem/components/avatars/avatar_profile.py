@@ -2,6 +2,11 @@
 
 from PyQt6.QtWidgets import QHBoxLayout, QVBoxLayout, QWidget
 
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSIdentifierPart,
+    ds_part_name,
+)
 from mc_designsystem.tokens import LAYOUT, DSLabelStyle, DSPalette
 
 from ..images.image import DSImage
@@ -13,12 +18,18 @@ from .avatar import DSAvatar
 _GAP = LAYOUT.space10
 
 
-class DSAvatarProfile(DSPaletteable, DSImageable, QWidget):
+class DSAvatarProfile(DSPaletteable, DSImageable, DSIdentifiable, QWidget):
     """Avatar com título e subtítulo ao lado, na horizontal.
 
     Sem `image`, o avatar mostra `initials`; sem elas, as iniciais derivadas do título.
     O subtítulo é opcional. Sem margens próprias: quem hospeda define o espaçamento.
     """
+
+    _IDENTIFIER_PARTS = (
+        DSIdentifierPart.AVATAR,
+        DSIdentifierPart.TITLE,
+        DSIdentifierPart.SUBTITLE,
+    )
 
     def __init__(
         self,
@@ -28,6 +39,8 @@ class DSAvatarProfile(DSPaletteable, DSImageable, QWidget):
         image: DSImage | None = None,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
@@ -57,6 +70,7 @@ class DSAvatarProfile(DSPaletteable, DSImageable, QWidget):
         self._layout.setSpacing(_GAP)
         self._layout.addWidget(self._avatar)
         self._layout.addLayout(texts, 1)
+        self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -92,6 +106,15 @@ class DSAvatarProfile(DSPaletteable, DSImageable, QWidget):
         self._avatar.set_initials(initials)
 
     # ── Interno ──────────────────────────────────────────────────────────────
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        for child, part in (
+            (self._avatar, DSIdentifierPart.AVATAR),
+            (self._title_label, DSIdentifierPart.TITLE),
+            (self._subtitle_label, DSIdentifierPart.SUBTITLE),
+        ):
+            child.set_identifier(ds_part_name(identifier, part))
 
     def _apply_image(self) -> None:
         self._avatar.set_image(self.image)

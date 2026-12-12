@@ -5,12 +5,16 @@
 - Empty state set title
 - Empty state message is optional
 - Empty state is borderless by default and toggles
+- Identifier names icon title and message
+- Hidden message is still named
 """
 
 import pytest
+from PyQt6.QtWidgets import QLabel
 
 from mc_designsystem.components import DSEmptyState, DSImage
 from mc_designsystem.components.containers import DSContainerStyle
+from mc_designsystem.components.images._image_label import DSImageLabel
 from mc_designsystem.tokens import DSIcon
 
 
@@ -78,3 +82,20 @@ class TestEmptyState:
         assert state.bordered is True
         assert state._style is DSContainerStyle.PLAIN
         assert state.graphicsEffect() is None
+
+
+class TestEmptyStateIdentifier:
+    def test_identifier_names_icon_title_and_message(self, add):
+        # When
+        empty = add(DSEmptyState("Empty", "Nothing here", identifier="orders"))
+        # Then
+        assert empty.objectName() == "orders"
+        assert empty.findChild(QLabel, "orders.title").text() == "Empty"
+        assert empty.findChild(QLabel, "orders.message").text() == "Nothing here"
+        assert empty.findChild(DSImageLabel, "orders.icon") is not None
+
+    def test_hidden_message_is_still_named(self, add):
+        # When
+        empty = add(DSEmptyState("Empty", identifier="orders"))
+        # Then
+        assert empty.findChild(QLabel, "orders.message") is not None

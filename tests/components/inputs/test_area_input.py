@@ -11,11 +11,15 @@
 - Fill mode is rejected in setter and keeps fit
 - Narrower width increases height
 - Group features
+- Identifier names field label and error
+- Typing into the named field changes the text
+- Named error shows the status message
+- Set identifier none clears the parts
 """
 
 import pytest
 from PyQt6.QtCore import Qt
-from PyQt6.QtWidgets import QPlainTextEdit, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QLabel, QPlainTextEdit, QVBoxLayout, QWidget
 
 from mc_designsystem.components import DSAreaInput, DSInputBase, DSSizeMode
 from mc_designsystem.tokens import DSStatusType
@@ -208,3 +212,43 @@ class TestAreaInput:
         area.set_placeholder("novo")
         # Then
         assert area._edit.placeholderText() == "novo"
+
+
+class TestAreaInputIdentifier:
+    def test_identifier_names_field_label_and_error(self, add):
+        # When
+        field = add(DSAreaInput("Notes", identifier="customer"))
+        # Then
+        assert field.objectName() == "customer"
+        assert field.findChild(QPlainTextEdit, "customer.field") is not None
+        assert field.findChild(QLabel, "customer.label").text() != ""
+        assert field.findChild(QLabel, "customer.error") is not None
+
+    def test_typing_into_the_named_field_changes_the_text(self, add, qtbot):
+        # Given
+        field = add(DSAreaInput("Notes", identifier="customer"))
+        field.show()
+        # When
+        qtbot.keyClicks(field.findChild(QPlainTextEdit, "customer.field"), "abc")
+        # Then
+        assert field.text == "abc"
+
+    def test_named_error_shows_the_status_message(self, add):
+        # Given
+        field = add(DSAreaInput("Notes", identifier="customer"))
+        field.show()
+        # When
+        field.set_status(DSStatusType.ERROR, "Required")
+        # Then
+        error = field.findChild(QLabel, "customer.error")
+        assert error.text() == "Required"
+        assert error.isVisible()
+
+    def test_set_identifier_none_clears_the_parts(self, add):
+        # Given
+        field = add(DSAreaInput("Notes", identifier="customer"))
+        # When
+        field.set_identifier(None)
+        # Then
+        assert field.findChild(QPlainTextEdit, "customer.field") is None
+        assert field.findChild(QLabel, "customer.error") is None

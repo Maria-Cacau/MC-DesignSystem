@@ -33,13 +33,24 @@ TestSidebarHeader:
 - Set header none removes area and divider
 - Set header again restores area and divider
 - Sidebar without header still has no current
+
+TestSidebarIdentifier:
+- Identifier names items by key and their text
+- Items added later are named
+- Item click emits the key
+- Colliding keys raise
+- Colliding keys in add group add nothing
+- Duplicate key in add group adds nothing
+- Set identifier none clears the items
 """
 
 from dataclasses import replace
+from enum import Enum
 
 import pytest
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
+from PyQt6.QtWidgets import QAbstractButton, QLabel
 
 from mc_designsystem.components import (
     DSAvatarProfile,
@@ -81,6 +92,10 @@ def with_header(qtbot):
     qtbot.addWidget(widget)
     widget.show()
     return widget, header
+
+
+class Page(Enum):
+    ORDERS = 1
 
 
 class TestSidebarGroups:
@@ -286,3 +301,95 @@ class TestSidebarHeader:
         qtbot.addWidget(widget)
         # When / Then
         assert widget.current_key is None
+
+
+class TestSidebarIdentifier:
+    def test_identifier_names_items_by_key_and_their_text(self, add):
+        # When
+        bar = add(
+            DSSidebar(
+                groups=[
+                    DSNavGroup(
+                        "Menu",
+                        [
+                            DSNavItem(Page.ORDERS, "Orders"),
+                            DSNavItem("new order", "New"),
+                        ],
+                    )
+                ],
+                identifier="nav",
+            )
+        )
+        # Then
+        assert bar.objectName() == "nav"
+        assert bar.findChild(QAbstractButton, "nav.item.orders").text() == "Orders"
+        assert bar.findChild(QAbstractButton, "nav.item.new_order") is not None
+        assert bar.findChild(QLabel, "nav.item.orders.label").text() == "Orders"
+
+    def test_items_added_later_are_named(self, add):
+        # Given
+        bar = add(DSSidebar(identifier="nav"))
+        # When
+        bar.add_group(None, [DSNavItem(Page.ORDERS, "Orders")])
+        # Then
+        assert bar.findChild(QAbstractButton, "nav.item.orders") is not None
+
+    def test_item_click_emits_the_key(self, add, qtbot):
+        # Given
+        bar = add(
+            DSSidebar(
+                groups=[DSNavGroup(None, [DSNavItem(Page.ORDERS, "Orders")])],
+                identifier="nav",
+            )
+        )
+        # When
+        with qtbot.waitSignal(bar.item_selected) as blocker:
+            bar.findChild(QAbstractButton, "nav.item.orders").click()
+        # Then
+        assert blocker.args == [Page.ORDERS]
+
+    def test_colliding_keys_raise(self, add):
+        # Given
+        groups = [DSNavGroup(None, [DSNavItem("A b", "x"), DSNavItem("a_b", "y")])]
+        # When / Then
+        with pytest.raises(ValueError):
+            add(DSSidebar(groups=groups, identifier="nav"))
+
+    def test_colliding_keys_in_add_group_add_nothing(self, add):
+        # Given
+        bar = add(
+            DSSidebar(
+                groups=[DSNavGroup(None, [DSNavItem("a_b", "x")])], identifier="nav"
+            )
+        )
+        # When
+        with pytest.raises(ValueError):
+            bar.add_group("Group", [DSNavItem("ok", "Ok"), DSNavItem("A b", "y")])
+        # Then
+        assert list(bar._buttons) == ["a_b"]
+        assert bar._group_labels == []
+        assert bar._layout.count() == 1
+
+    def test_duplicate_key_in_add_group_adds_nothing(self, add):
+        # Given
+        bar = add(DSSidebar(groups=[DSNavGroup(None, [DSNavItem("a", "A")])]))
+        # When
+        with pytest.raises(ValueError):
+            bar.add_group("Group", [DSNavItem("b", "B"), DSNavItem("a", "A2")])
+        # Then
+        assert list(bar._buttons) == ["a"]
+        assert bar._group_labels == []
+        assert bar._layout.count() == 1
+
+    def test_set_identifier_none_clears_the_items(self, add):
+        # Given
+        bar = add(
+            DSSidebar(
+                groups=[DSNavGroup(None, [DSNavItem(Page.ORDERS, "Orders")])],
+                identifier="nav",
+            )
+        )
+        # When
+        bar.set_identifier(None)
+        # Then
+        assert bar.findChild(QAbstractButton, "nav.item.orders") is None

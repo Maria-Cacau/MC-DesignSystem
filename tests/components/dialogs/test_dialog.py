@@ -61,6 +61,12 @@ Growing content
 
 Test support
 - Shown dialog in a reference cycle survives until teardown
+- Identifier names header texts and actions
+- Action key wins over the role name
+- Named action click chooses it
+- Duplicate roles without key raise
+- Duplicate roles with keys are named
+- Set identifier none clears the parts
 """
 
 import gc
@@ -72,6 +78,7 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
 
 from mc_designsystem.components import (
+    DSButton,
     DSCircle,
     DSDialog,
     DSDialogAction,
@@ -665,3 +672,88 @@ class TestDSDialogTestSupport:
         # Then
         assert ref() is not None
         assert ref().isVisible()
+
+
+class TestDialogIdentifier:
+    def test_identifier_names_header_texts_and_actions(self, add):
+        # When
+        dialog = add(
+            DSDialog(
+                title="Delete",
+                model=DSDialogModel("Delete?", "Gone.", detail="Really."),
+                actions=[
+                    DSDialogAction("Delete", DSDialogActionRole.DESTRUCTIVE),
+                    DSDialogAction("Cancel", DSDialogActionRole.CANCEL),
+                ],
+                identifier="confirm",
+            )
+        )
+        # Then
+        assert dialog.objectName() == "confirm"
+        assert dialog.findChild(DSLabel, "confirm.title").text() == "Delete?"
+        assert dialog.findChild(DSLabel, "confirm.message").text() == "Gone."
+        assert dialog.findChild(DSLabel, "confirm.detail").text() == "Really."
+        assert dialog.findChild(DSButton, "confirm.action.destructive") is not None
+        assert dialog.findChild(DSButton, "confirm.action.cancel") is not None
+
+    def test_action_key_wins_over_the_role_name(self, add):
+        # When
+        dialog = add(
+            DSDialog(
+                title="T",
+                actions=[
+                    DSDialogAction("Save", DSDialogActionRole.PRIMARY, key="save")
+                ],
+                identifier="form",
+            )
+        )
+        # Then
+        assert dialog.findChild(DSButton, "form.action.save") is not None
+        assert dialog.findChild(DSButton, "form.action.primary") is None
+
+    def test_named_action_click_chooses_it(self, add):
+        # Given
+        save = DSDialogAction("Save", DSDialogActionRole.PRIMARY, key="save")
+        dialog = add(DSDialog(title="T", actions=[save], identifier="form"))
+        # When
+        dialog.findChild(DSButton, "form.action.save").click()
+        # Then
+        assert dialog.chosen is save
+
+    def test_duplicate_roles_without_key_raise(self, add):
+        # Given
+        actions = [
+            DSDialogAction("A", DSDialogActionRole.SECONDARY),
+            DSDialogAction("B", DSDialogActionRole.SECONDARY),
+        ]
+        # When / Then
+        with pytest.raises(ValueError):
+            add(DSDialog(title="T", actions=actions, identifier="form"))
+
+    def test_duplicate_roles_with_keys_are_named(self, add):
+        # Given
+        actions = [
+            DSDialogAction("A", DSDialogActionRole.SECONDARY, key="first"),
+            DSDialogAction("B", DSDialogActionRole.SECONDARY, key="second"),
+        ]
+        # When
+        dialog = add(DSDialog(title="T", actions=actions, identifier="form"))
+        # Then
+        assert dialog.findChild(DSButton, "form.action.first").text() == "A"
+        assert dialog.findChild(DSButton, "form.action.second").text() == "B"
+
+    def test_set_identifier_none_clears_the_parts(self, add):
+        # Given
+        dialog = add(
+            DSDialog(
+                title="T",
+                model=DSDialogModel("Delete?", "Gone."),
+                actions=[DSDialogAction("OK")],
+                identifier="form",
+            )
+        )
+        # When
+        dialog.set_identifier(None)
+        # Then
+        assert dialog.findChild(DSLabel, "form.title") is None
+        assert dialog.findChild(DSButton, "form.action.primary") is None

@@ -11,10 +11,15 @@ TestAvatar:
 - Set initials none falls back to name
 - Set initials and image
 - Palette default set and reset
+
+TestAvatarIdentifier:
+- Identifier names the root
+- Set identifier none clears the name
 """
 
 import pytest
 from PyQt6.QtCore import QSize
+from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.components import DSAvatar
 from mc_designsystem.components.avatars.avatar import initials_from_name
@@ -144,3 +149,23 @@ class TestAvatar:
         avatar.set_palette(None)
         # Then
         assert avatar.palette == DSPalette()
+
+
+class TestAvatarIdentifier:
+    def test_identifier_names_the_root(self, add):
+        # Given
+        host = add(QWidget())
+        # When
+        widget = DSAvatar(name="Maria Cacau", identifier="status", parent=host)
+        # Then
+        assert widget.identifier == "status"
+        assert host.findChild(DSAvatar, "status") is widget
+
+    def test_set_identifier_none_clears_the_name(self, add):
+        # Given
+        widget = add(DSAvatar(name="Maria Cacau", identifier="status"))
+        # When
+        widget.set_identifier(None)
+        # Then
+        assert widget.identifier is None
+        assert widget.objectName() == ""

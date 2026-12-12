@@ -12,6 +12,9 @@
 - Profile text styles
 - Profile layout has gap and no margin
 - Profile palette change with custom accent reaches avatar
+- Identifier names avatar title and subtitle
+- Set identifier none clears the parts
+- Hidden subtitle is still named
 """
 
 from dataclasses import replace
@@ -19,7 +22,7 @@ from dataclasses import replace
 import pytest
 from PyQt6.QtGui import QColor
 
-from mc_designsystem.components import DSAvatarProfile
+from mc_designsystem.components import DSAvatar, DSAvatarProfile, DSLabel
 from mc_designsystem.tokens import DSLabelStyle
 from tests.support.values import DARK
 
@@ -133,3 +136,29 @@ class TestAvatarProfile:
         profile.set_palette(custom)
         # Then
         assert profile.avatar.palette.accent == QColor("#112233")
+
+
+class TestAvatarProfileIdentifier:
+    def test_identifier_names_avatar_title_and_subtitle(self, add):
+        # Given
+        profile = add(DSAvatarProfile("Maria", "Admin", identifier="user"))
+        # When / Then
+        assert profile.objectName() == "user"
+        assert profile.findChild(DSAvatar, "user.avatar") is profile.avatar
+        assert profile.findChild(DSLabel, "user.title") is not None
+        assert profile.findChild(DSLabel, "user.subtitle") is not None
+
+    def test_set_identifier_none_clears_the_parts(self, add):
+        # Given
+        profile = add(DSAvatarProfile("Maria", "Admin", identifier="user"))
+        # When
+        profile.set_identifier(None)
+        # Then
+        assert profile.findChild(DSLabel, "user.title") is None
+        assert profile.avatar.objectName() == ""
+
+    def test_hidden_subtitle_is_still_named(self, add):
+        # When
+        profile = add(DSAvatarProfile("Maria", identifier="user"))
+        # Then
+        assert profile.findChild(DSLabel, "user.subtitle") is not None

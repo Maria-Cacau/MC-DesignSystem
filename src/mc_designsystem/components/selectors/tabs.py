@@ -57,12 +57,16 @@ class DSTabs(DSPaletteable, DSSelectorBase):
         animation_ms: int = _DEFAULT_ANIMATION_MS,
         palette: DSPalette | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         self._setup_palette(palette)
         self._font = TYPOGRAPHY.caption_medium.to_qfont()
         self._font_active = TYPOGRAPHY.caption_strong.to_qfont()
         self._keyboard_focus = False
-        super().__init__(options, current, animated, animation_ms, parent)
+        super().__init__(
+            options, current, animated, animation_ms, parent, identifier=identifier
+        )
 
     def _apply_palette(self) -> None:
         self.update()
