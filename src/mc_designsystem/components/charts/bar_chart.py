@@ -52,7 +52,8 @@ class _DSBarChartLayout:
     track_color: QColor
     bar_color: QColor
     dimmed_color: QColor
-    maximum: float
+    largest: float
+    scale: float
     highlight_max: bool
     label_width: int
     value_left: int
@@ -67,8 +68,10 @@ class _DSBarChartLayout:
         geometry = chart.style.value
         label_font = chart.label_style.text_style.to_qfont()
         bar_color = chart.color
+        largest = max(item.value for item in chart.items)
         track_left = geometry.label_width + geometry.column_gap
-        track_right = width - geometry.value_width - geometry.column_gap
+        value_width = chart.value_column_width()
+        track_right = width - value_width - geometry.column_gap
         return cls(
             label_font=label_font,
             value_font=chart.value_style.text_style.to_qfont(),
@@ -77,11 +80,12 @@ class _DSBarChartLayout:
             track_color=chart.palette.color(geometry.track_role),
             bar_color=bar_color,
             dimmed_color=with_alpha(bar_color, _DIMMED_ALPHA),
-            maximum=max(item.value for item in chart.items),
+            largest=largest,
+            scale=largest if chart.maximum is None else chart.maximum,
             highlight_max=chart.highlight_max,
             label_width=geometry.label_width,
             value_left=track_right + geometry.column_gap,
-            value_width=geometry.value_width,
+            value_width=value_width,
             track_left=track_left,
             track_width=max(track_right - track_left, 0),
             bar_height=geometry.bar_height,
@@ -89,12 +93,12 @@ class _DSBarChartLayout:
         )
 
     def fill_width(self, item: DSBarChartItem) -> float:
-        if self.maximum <= 0:
+        if self.scale <= 0:
             return 0
-        return self.track_width * max(item.value, 0) / self.maximum
+        return self.track_width * min(max(item.value / self.scale, 0), 1)
 
     def fill_color(self, item: DSBarChartItem) -> QColor:
-        if self.highlight_max and item.value < self.maximum:
+        if self.highlight_max and item.value < self.largest:
             return self.dimmed_color
         return self.bar_color
 
@@ -200,11 +204,17 @@ class _DSBarChartCanvas(QWidget):
 
 
 class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
-    """Gráfico de barras horizontais: rótulo à esquerda, barra proporcional ao maior valor e valor à direita.
+    """Gráfico de barras horizontais: rótulo à esquerda, barra proporcional ao valor e valor à direita.
+
+    Sem `maximum`, a barra é proporcional ao maior valor da lista. Com `maximum`, cada barra mostra
+    `valor / maximum` (limitado a 0–1), útil para exibir a fração de um total, como 2 de 7.
+    A coluna do valor tem a largura fixa do `style` ou, se o texto de algum item for mais largo,
+    a largura do maior `display_text`: nenhum valor é cortado e a barra encolhe em troca.
 
     O rótulo que não cabe na coluna é truncado com "…". Sem `color`, a barra usa `palette.fill`.
     `label_style` e `value_style` trocam a fonte do rótulo e do valor; sem eles, vale a do `style`.
-    Com `highlight_max`, as barras abaixo do maior valor ficam com transparência. Uma lista vazia
+    Com `highlight_max`, as barras abaixo do maior valor da lista (não do `maximum`) ficam com
+    transparência. Uma lista vazia
     não ocupa espaço. `height_mode` e `fixed_height` podem ser alterados depois de criado: em FIT
     o gráfico cresce até mostrar todas as linhas (a página rola); em FIXED a altura trava em
     `fixed_height` e as linhas rolam dentro do gráfico. `row_rect` devolve o retângulo de cada
@@ -229,6 +239,7 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
         color: QColor | None = None,
         style: DSBarChartStyle = DSBarChartStyle.ROUNDED,
         highlight_max: bool = False,
+        maximum: float | None = None,
         label_style: DSLabelStyle | None = None,
         value_style: DSLabelStyle | None = None,
         height_mode: DSSizeMode = DSSizeMode.FIT,
@@ -244,6 +255,7 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
         self._explicit_color = color
         self._style = style
         self._highlight_max = highlight_max
+        self._maximum = maximum
         self._label_style = label_style
         self._value_style = value_style
         self._height_mode = height_mode
@@ -274,7 +286,7 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
         return self._items
 
     def set_items(self, items: Iterable[DSBarChartItem]) -> None:
-        """Substitui os itens e recalcula a altura."""
+        """Substitui os itens, no mesmo widget, e recalcula a altura e a coluna do valor."""
         self._items = tuple(items)
         self._refresh_geometry()
 
@@ -309,6 +321,16 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
         self._canvas.update()
 
     @property
+    def maximum(self) -> float | None:
+        """Valor que corresponde à barra cheia; `None` usa o maior valor da lista."""
+        return self._maximum
+
+    @maximum.setter
+    def maximum(self, maximum: float | None) -> None:
+        self._maximum = maximum
+        self._canvas.update()
+
+    @property
     def label_style(self) -> DSLabelStyle:
         """Fonte do rótulo: a explícita ou a do `style`."""
         return self._label_style or self._style.value.label_style
@@ -326,7 +348,16 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
     @value_style.setter
     def value_style(self, style: DSLabelStyle | None) -> None:
         self._value_style = style
-        self._canvas.update()
+        self._refresh_geometry()
+
+    def value_column_width(self) -> int:
+        """Largura da coluna do valor: a do `style` ou a do maior `display_text`, o que for maior."""
+        metrics = QFontMetrics(self.value_style.text_style.to_qfont())
+        widest = max(
+            (metrics.horizontalAdvance(item.display_text) for item in self._items),
+            default=0,
+        )
+        return max(self._style.value.value_width, widest)
 
     @property
     def height_mode(self) -> DSSizeMode:
@@ -366,7 +397,7 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
         geometry = self._style.value
         width = (
             geometry.label_width
-            + geometry.value_width
+            + self.value_column_width()
             + 2 * geometry.column_gap
             + _MIN_TRACK_WIDTH
         )

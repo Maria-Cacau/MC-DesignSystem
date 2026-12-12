@@ -4,6 +4,11 @@ TestDSBarChart
 - Default color is the palette fill
 - Explicit color wins over the palette
 - Set items replaces the items and grows the size hint
+- Set items keeps the same widget and repaints
+- Maximum defaults to none and has a setter
+- Value column grows to the widest display text
+- Value column keeps the fixed width when the text fits
+- Size hint widens with the value column
 - Empty list has zero height and paints nothing
 - Row rect stacks the rows with the gap of the style
 - Row rect out of range raises
@@ -16,6 +21,11 @@ TestDSBarChartPainting
 - Without highlight max every bar has the full color
 - Fill width is proportional to the value
 - Long label is elided inside the label column
+- Maximum scales the bars against itself
+- Maximum clamps bars above it
+- Without maximum the largest item scales the bars
+- Highlight max compares with the largest item, not the maximum
+- Long value text is fully painted
 
 TestDSBarChartIdentifier
 - Identifier names the root
@@ -62,7 +72,7 @@ def make(qtbot):
 def track_bounds(chart: DSBarChart) -> tuple[int, int]:
     geometry = chart.style.value
     left = geometry.label_width + geometry.column_gap
-    right = chart.width() - geometry.value_width - geometry.column_gap
+    right = chart.width() - chart.value_column_width() - geometry.column_gap
     return left, right
 
 
@@ -182,6 +192,72 @@ class TestDSBarChart:
         assert chart.row_rect(1) != before_row
 
 
+class TestDSBarChartMaximumAndValueColumn:
+    def test_set_items_keeps_the_same_widget_and_repaints(self, make):
+        # Given
+        chart = make(color=RED)
+        before = render(chart)
+        widget_id = id(chart)
+        # When
+        chart.set_items([DSBarChartItem("A", 1), DSBarChartItem("B", 1)])
+        after = render(chart)
+        # Then
+        assert id(chart) == widget_id
+        assert [item.label for item in chart.items] == ["A", "B"]
+        assert before != after
+
+    def test_maximum_defaults_to_none_and_has_a_setter(self, make):
+        # Given
+        chart = make()
+        # When
+        initial = chart.maximum
+        chart.maximum = 7
+        # Then
+        assert initial is None
+        assert chart.maximum == 7
+
+    def test_maximum_setter_repaints_the_bars(self, make):
+        # Given
+        chart = make(color=RED)
+        before = render(chart)
+        # When
+        chart.maximum = 100
+        # Then
+        assert render(chart) != before
+
+    def test_value_column_grows_to_the_widest_display_text(self, make):
+        # Given
+        chart = make([DSBarChartItem("Produto", 6300, "6.300 un")])
+        metrics = QFontMetrics(chart.value_style.text_style.to_qfont())
+        # When / Then
+        assert chart.value_column_width() == metrics.horizontalAdvance("6.300 un")
+        assert chart.value_column_width() > chart.style.value.value_width
+
+    def test_value_column_keeps_the_fixed_width_when_the_text_fits(self, make):
+        # Given
+        chart = make([DSBarChartItem("A", 3), DSBarChartItem("B", 1)])
+        # When / Then
+        assert chart.value_column_width() == chart.style.value.value_width
+
+    def test_size_hint_widens_with_the_value_column(self, make):
+        # Given
+        short = make([DSBarChartItem("A", 3)])
+        long = make([DSBarChartItem("A", 3, "6.300 unidades")])
+        # When / Then
+        extra = long.value_column_width() - long.style.value.value_width
+        assert extra > 0
+        assert long.sizeHint().width() == short.sizeHint().width() + extra
+
+    def test_value_style_change_recomputes_the_column(self, make):
+        # Given
+        chart = make([DSBarChartItem("A", 3, "6.300 un")])
+        before = chart.value_column_width()
+        # When
+        chart.value_style = DSLabelStyle.caption
+        # Then
+        assert chart.value_column_width() != before
+
+
 class TestDSBarChartPainting:
     def test_highlight_max_dims_the_smaller_bars(self, make):
         # Given
@@ -231,6 +307,92 @@ class TestDSBarChartPainting:
         assert abs(widths[0] - (right - left)) <= 2
         assert abs(widths[1] - widths[0] / 2) <= 2
         assert abs(widths[2] - widths[0] / 4) <= 2
+
+    def test_maximum_scales_the_bars_against_itself(self, make):
+        # Given
+        chart = make(
+            [DSBarChartItem("A", 3), DSBarChartItem("B", 1)], color=RED, maximum=6
+        )
+        image = render(chart)
+        left, right = track_bounds(chart)
+        # When
+        widths = [
+            colored_run(image, chart.row_rect(index).center().y(), RED, left, right)
+            for index in range(2)
+        ]
+        # Then
+        assert abs(widths[0] - (right - left) / 2) <= 2
+        assert abs(widths[1] - (right - left) / 6) <= 2
+
+    def test_maximum_clamps_the_bars_above_it(self, make):
+        # Given
+        chart = make(
+            [DSBarChartItem("A", 9), DSBarChartItem("B", 3)], color=RED, maximum=6
+        )
+        image = render(chart)
+        left, right = track_bounds(chart)
+        # When
+        widths = [
+            colored_run(image, chart.row_rect(index).center().y(), RED, left, right)
+            for index in range(2)
+        ]
+        # Then
+        assert abs(widths[0] - (right - left)) <= 2
+        assert abs(widths[1] - (right - left) / 2) <= 2
+
+    def test_without_maximum_the_largest_item_scales_the_bars(self, make):
+        # Given
+        chart = make(color=RED)
+        image = render(chart)
+        left, right = track_bounds(chart)
+        # When
+        widths = [
+            colored_run(image, chart.row_rect(index).center().y(), RED, left, right)
+            for index in range(2)
+        ]
+        # Then
+        assert chart.maximum is None
+        assert abs(widths[0] - (right - left)) <= 2
+        assert abs(widths[1] - (right - left) / 2) <= 2
+
+    def test_highlight_max_compares_with_the_largest_item_not_the_maximum(self, make):
+        # Given
+        chart = make(
+            [DSBarChartItem("A", 3), DSBarChartItem("B", 1)],
+            color=RED,
+            highlight_max=True,
+            maximum=7,
+        )
+        image = render(chart)
+        left, _ = track_bounds(chart)
+        # When
+        largest = image.pixelColor(left + 6, chart.row_rect(0).center().y())
+        smaller = image.pixelColor(left + 6, chart.row_rect(1).center().y())
+        # Then
+        assert largest == RED
+        assert smaller != RED
+
+    def test_long_value_text_is_fully_painted(self, make):
+        # Given
+        text = "6.300 un"
+        chart = make([DSBarChartItem("Produto", 6300, text)], color=RED)
+        image = render(chart)
+        metrics = QFontMetrics(chart.value_style.text_style.to_qfont())
+        _, right = track_bounds(chart)
+        value_left = right + chart.style.value.column_gap
+        row = chart.row_rect(0)
+        plain = background(image)
+        # When
+        ink = [
+            x
+            for x in range(value_left, image.width())
+            for y in range(row.top(), row.bottom() + 1)
+            if not close(image.pixelColor(x, y), plain, 30)
+        ]
+        # Then
+        assert chart.value_column_width() >= metrics.horizontalAdvance(text)
+        assert value_left <= min(ink) < value_left + metrics.horizontalAdvance("6") + 1
+        assert max(ink) >= image.width() - 4
 
     def test_long_label_is_elided_inside_the_label_column(self, make):
         # Given
