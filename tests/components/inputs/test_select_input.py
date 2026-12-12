@@ -56,6 +56,7 @@ TestSelectInputSearch:
 TestSelectInputIdentifier:
 - Identifier names field label error and popup
 - Popup window is a top level widget found by name
+- Open and close popup toggle the list
 - Option rect locates the option to click
 - Option rect of an unknown key raises
 - Searchable popup is named and locates only listed options
@@ -629,11 +630,23 @@ class TestSelectInputIdentifier:
         assert window in QApplication.topLevelWidgets()
         assert window.objectName() == "state.popup.window"
 
+    def test_open_and_close_popup_toggle_the_list(self, add):
+        # Given
+        field = add(DSSelectInput(STATES, "State", identifier="state"))
+        field.show()
+        # When
+        field.open_popup()
+        opened = field.popup_view().isVisible()
+        field.close_popup()
+        # Then
+        assert opened
+        assert not field.popup_view().isVisible()
+
     def test_option_rect_locates_the_option_to_click(self, add, qtbot):
         # Given
         field = add(DSSelectInput(STATES, "State", identifier="state"))
         field.show()
-        field._combo.showPopup()
+        field.open_popup()
         view = field.popup_view()
         # When
         qtbot.mouseClick(
@@ -662,7 +675,7 @@ class TestSelectInputIdentifier:
         field.set_searchable(True)
         field._combo.lineEdit().setFocus()
         field._combo.lineEdit().clear()
-        field._combo.showPopup()
+        field.open_popup()
         QTest.keyClicks(field._combo.lineEdit(), "rio")
         # Then
         assert field.popup_view().objectName() == "state.popup"

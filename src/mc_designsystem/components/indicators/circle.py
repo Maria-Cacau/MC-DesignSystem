@@ -31,8 +31,9 @@ class DSCircle(DSPaletteable, DSIdentifiable, QWidget):
         color: QColor | None = None,
         content: QWidget | None = None,
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)

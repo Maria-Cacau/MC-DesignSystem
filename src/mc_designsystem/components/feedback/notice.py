@@ -62,8 +62,9 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
         status: DSStatusType | None = None,
         accent: QColor | None = None,
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._init_imageable(image)

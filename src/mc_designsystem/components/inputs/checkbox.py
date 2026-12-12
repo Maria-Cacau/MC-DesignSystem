@@ -38,8 +38,9 @@ class DSCheckbox(DSPaletteable, DSSelectable, DSIdentifiable, QWidget):
         self,
         options: Sequence[DSOption],
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)

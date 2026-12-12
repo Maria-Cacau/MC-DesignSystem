@@ -26,8 +26,9 @@ class DSImageLabel(DSImageable, DSIconLabel):
         image: DSImage,
         size: DSIconSize,
         color: QColor,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(
             image.icon_glyph or DSIcon.MONITOR,

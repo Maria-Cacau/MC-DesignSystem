@@ -52,8 +52,9 @@ class DSStatCard(DSContainer):
         width: int = _DEFAULT_WIDTH,
         fixed: bool = False,
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         palette = palette or DSPalette()
         super().__init__(

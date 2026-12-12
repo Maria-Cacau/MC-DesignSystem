@@ -18,12 +18,14 @@ def ds_key_segment(key: Hashable) -> str:
     """Segmento de nome de uma chave de coleção.
 
     `Enum` vira o nome do membro em minúsculas, `str` é reduzida a `[a-z0-9_]` (o que sobra vira `_`)
-    e `int` vira o próprio número. Qualquer outro tipo levanta `ValueError`: o design system não
-    inventa nome para o que não sabe nomear.
+    e `int` vira o próprio número. Qualquer outro tipo, ou uma `str` vazia, levanta `ValueError`:
+    o design system não inventa nome para o que não sabe nomear.
     """
     if isinstance(key, Enum):
         return key.name.lower()
     if isinstance(key, str):
+        if not key:
+            raise ValueError("No identifier segment for an empty key")
         return _INVALID_CHARACTERS.sub("_", key.lower())
     if isinstance(key, int) and not isinstance(key, bool):
         return str(key)

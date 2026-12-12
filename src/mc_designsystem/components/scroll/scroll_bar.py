@@ -25,8 +25,9 @@ class DSScrollBar(DSIdentifiable, QScrollBar):
     def __init__(
         self,
         orientation: Qt.Orientation,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(orientation, parent)
         self.setProperty(_HOVER_PROPERTY, False)

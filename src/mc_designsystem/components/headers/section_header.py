@@ -39,8 +39,9 @@ class DSSectionHeader(DSPaletteable, DSIdentifiable, QWidget):
         self,
         title: str,
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)

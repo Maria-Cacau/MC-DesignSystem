@@ -1,6 +1,7 @@
 """Scenarios of the identifiers across the public components:
 
 - Every public component accepts an identifier and is identifiable
+- The identifier is keyword only
 - Every concrete public component has a factory in the identifier support
 - Every declared part exists under the identifier
 - Only the root and its parts are named
@@ -73,6 +74,13 @@ class TestIdentifiersPublicComponents:
         # When / Then
         assert issubclass(cls, DSIdentifiable)
         assert "identifier" in inspect.signature(cls.__init__).parameters
+
+    @pytest.mark.parametrize("cls", PUBLIC.values(), ids=PUBLIC)
+    def test_the_identifier_is_keyword_only(self, cls):
+        # When
+        parameter = inspect.signature(cls.__init__).parameters["identifier"]
+        # Then
+        assert parameter.kind is inspect.Parameter.KEYWORD_ONLY
 
     @pytest.mark.parametrize("cls", CONCRETE.values(), ids=CONCRETE)
     def test_every_concrete_public_component_has_a_factory(self, cls):

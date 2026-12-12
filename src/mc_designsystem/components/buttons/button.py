@@ -64,8 +64,9 @@ class DSButton(
         width_mode: DSButtonWidth = DSButtonWidth.DEFAULT,
         image: DSImage | None = None,
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(text, parent)
         self._init_loading()

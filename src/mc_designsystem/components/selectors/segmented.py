@@ -48,13 +48,16 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
         animated: bool = True,
         animation_ms: int = _DEFAULT_ANIMATION_MS,
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         self._setup_palette(palette)
         self._font = TYPOGRAPHY.label.to_qfont()
         self._init_selectable(options, multiple, allow_empty)
-        super().__init__(options, None, animated, animation_ms, identifier, parent)
+        super().__init__(
+            options, None, animated, animation_ms, parent, identifier=identifier
+        )
         initial = self._initial_selection(selected)
         if initial:
             self.set_selected(initial)

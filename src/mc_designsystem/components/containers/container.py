@@ -39,8 +39,9 @@ class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
         padding: int = _DEFAULT_PADDING,
         bordered: bool = True,
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)

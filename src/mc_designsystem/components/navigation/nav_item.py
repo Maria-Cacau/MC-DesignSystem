@@ -59,8 +59,9 @@ class _DSNavItemButton(DSPaletteable, DSImageable, DSIdentifiable, QAbstractButt
         tag: str | None = None,
         tag_color: QColor | None = None,
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._init_imageable(image)

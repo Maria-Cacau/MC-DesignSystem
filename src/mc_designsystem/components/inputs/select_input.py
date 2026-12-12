@@ -107,8 +107,9 @@ class DSSelectInput(DSInputBase):
         current: Hashable | None = None,
         required: bool = False,
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(label, required, palette, parent=parent)
         self._combo: _DSCombo = self._editor
@@ -249,6 +250,14 @@ class DSSelectInput(DSInputBase):
             ds_apply_part_name(
                 self._completer.popup(), identifier, DSIdentifierPart.POPUP
             )
+
+    def open_popup(self) -> None:
+        """Abre a lista de opções, como o clique no campo; depois dela, `option_rect` localiza cada opção."""
+        self._combo.showPopup()
+
+    def close_popup(self) -> None:
+        """Fecha a lista de opções, se estiver aberta."""
+        self._combo.hidePopup()
 
     def option_index(self, key: Hashable) -> QModelIndex:
         """Índice da opção de `key` na lista aberta; inválido se a busca a filtrou fora.

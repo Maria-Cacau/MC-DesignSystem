@@ -31,8 +31,9 @@ class DSIconLabel(DSIdentifiable, QLabel):
         icon: DSIcon,
         size: DSIconSize,
         color: QColor,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(glyph(icon), parent)
         ds_set_style_role(self, DSStyleRole.ICON_LABEL)

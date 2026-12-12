@@ -514,8 +514,9 @@ class DSTable(DSContainer):
         self,
         columns: list[DSTableColumn],
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(
             DSContainerStyle.PLAIN, shadow=True, palette=palette, parent=parent
@@ -625,6 +626,23 @@ class DSTable(DSContainer):
         linha fora da tabela levanta `ValueError`.
         """
         return self._view.visualRect(self.cell_index(row, column))
+
+    def header_rect(self, column: Hashable) -> QRect:
+        """Retângulo do cabeçalho da coluna de `column` (`key` ou posição), nas coordenadas do viewport do cabeçalho.
+
+        O cabeçalho é `view.horizontalHeader()`; o clique vai em `header.viewport()`. Com o cabeçalho
+        oculto devolve um retângulo vazio; coluna desconhecida levanta `ValueError`.
+        """
+        position = self._column_position(column)
+        if not self._show_header:
+            return QRect()
+        header = self._view.horizontalHeader()
+        return QRect(
+            header.sectionViewportPosition(position),
+            0,
+            header.sectionSize(position),
+            header.height(),
+        )
 
     def set_row_highlight(self, index: int, status: DSStatusType | None) -> None:
         """Destaca (ou, com None, limpa) o fundo de uma linha."""

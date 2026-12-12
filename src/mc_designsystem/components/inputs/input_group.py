@@ -43,8 +43,9 @@ class DSInputGroup(DSContainer):
         actions: Sequence[DSButton],
         trailing: Sequence[DSButton] = (),
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(palette=palette, identifier=identifier, parent=parent)
         self._inputs = list(inputs)

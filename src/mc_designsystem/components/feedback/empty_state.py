@@ -63,8 +63,9 @@ class DSEmptyState(DSImageable, DSContainer):
         image: DSImage | None = None,
         bordered: bool = False,
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(
             _style_for(bordered),

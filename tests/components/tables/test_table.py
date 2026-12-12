@@ -45,6 +45,9 @@ TestTableIdentifier:
 - Set identifier none clears the parts
 - Cell rect locates the cell to click by key
 - Cell rect accepts the position of an unkeyed column
+- Header rect locates the header to click by key
+- Header rect is empty when the header is hidden
+- Header rect of unknown column raises
 - Cell index of unknown row or column raises
 - Duplicate column keys raise
 - Colliding column keys raise with identifier
@@ -408,6 +411,33 @@ class TestTableIdentifier:
         orders.set_rows([("a1", "b1")])
         # When / Then
         assert orders.cell_index(0, 1).data() == "b1"
+
+    def test_header_rect_locates_the_header_to_click_by_key(self, add):
+        # Given
+        orders = add(identified_table("orders"))
+        orders.resize(400, 300)
+        orders.show()
+        header = orders._view.horizontalHeader()
+        # When
+        rect = orders.header_rect("status")
+        # Then
+        assert header.logicalIndexAt(rect.center()) == 1
+        assert header.logicalIndexAt(orders.header_rect("order").center()) == 0
+        assert rect.height() == header.height()
+
+    def test_header_rect_is_empty_when_the_header_is_hidden(self, add):
+        # Given
+        orders = add(identified_table("orders"))
+        orders.show_header = False
+        # When / Then
+        assert orders.header_rect("order").isEmpty()
+
+    def test_header_rect_of_unknown_column_raises(self, add):
+        # Given
+        orders = add(identified_table("orders"))
+        # When / Then
+        with pytest.raises(ValueError):
+            orders.header_rect("missing")
 
     def test_cell_index_of_unknown_row_or_column_raises(self, add):
         # Given

@@ -13,6 +13,7 @@
 - Key segments follow the type of the key
 - Declared parts default to none
 - Other key types raise
+- Empty string key raises
 - Part name joins identifier and segments
 - Part name without identifier is none
 """
@@ -161,6 +162,11 @@ class TestIdentifierKeySegment:
         # When / Then
         with pytest.raises(ValueError):
             ds_key_segment(key)
+
+    def test_empty_string_key_raises(self):
+        # When / Then
+        with pytest.raises(ValueError):
+            ds_key_segment("")
 
     def test_part_name_joins_identifier_and_segments(self):
         # When / Then

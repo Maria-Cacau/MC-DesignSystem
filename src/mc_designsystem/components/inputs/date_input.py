@@ -2,9 +2,25 @@
 
 from datetime import date as Date
 
-from PyQt6.QtCore import QDate, QLocale, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QColor, QTextCharFormat
-from PyQt6.QtWidgets import QCalendarWidget, QDateEdit, QToolButton, QWidget
+from PyQt6.QtCore import (
+    QDate,
+    QEvent,
+    QLocale,
+    QPointF,
+    QRect,
+    QSize,
+    Qt,
+    pyqtSignal,
+)
+from PyQt6.QtGui import QColor, QMouseEvent, QTextCharFormat
+from PyQt6.QtWidgets import (
+    QApplication,
+    QCalendarWidget,
+    QDateEdit,
+    QTableView,
+    QToolButton,
+    QWidget,
+)
 
 from mc_designsystem.helpers import DSIdentifierPart, ds_apply_part_name
 from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSIconSize, DSPalette, qss_color
@@ -15,6 +31,10 @@ from .base import DSInputBase
 
 _DISPLAY_FORMAT = "dd/MM/yyyy"
 _BOLD = 700
+_CALENDAR_VIEW_NAME = "qt_calendar_calendarview"
+_FIRST_WEEK_ROW = 1
+_WEEK_ROWS = 6
+_LAST_LEADING_DAY = 14
 _NAV_BUTTONS = (
     ("qt_calendar_prevmonth", DSIcon.CHEVRON_LEFT),
     ("qt_calendar_nextmonth", DSIcon.CHEVRON_RIGHT),
@@ -55,8 +75,9 @@ class DSDateInput(DSInputBase):
         minimum: Date | None = None,
         maximum: Date | None = None,
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(label, required, palette, parent=parent)
         self._edit: _DSDateEdit = self._editor
@@ -96,6 +117,46 @@ class DSDateInput(DSInputBase):
     def set_date(self, date: Date) -> None:
         """Seleciona a data indicada."""
         self._edit.setDate(_to_qdate(date))
+
+    def open_calendar(self) -> None:
+        """Abre o calendário, como o clique no ícone do campo; depois dele, `day_rect` localiza cada dia."""
+        edit = self._edit
+        position = QPointF(edit.width() - DROP_DOWN_W / 2, edit.height() / 2)
+        for kind in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease):
+            QApplication.sendEvent(
+                edit,
+                QMouseEvent(
+                    kind,
+                    position,
+                    edit.mapToGlobal(position),
+                    Qt.MouseButton.LeftButton,
+                    Qt.MouseButton.LeftButton,
+                    Qt.KeyboardModifier.NoModifier,
+                ),
+            )
+
+    def calendar_view(self) -> QTableView:
+        """Grade de dias do calendário; clique nos dias por `calendar_view().viewport()` na posição de `day_rect`."""
+        return self._edit.calendarWidget().findChild(QTableView, _CALENDAR_VIEW_NAME)
+
+    def day_rect(self, date: Date) -> QRect:
+        """Retângulo do dia de `date` na grade, nas coordenadas do viewport dela.
+
+        Leva o calendário ao mês de `date` sem selecioná-lo, para o dia estar na grade. Os dias de
+        meses vizinhos que a grade mostra não são considerados.
+        """
+        calendar = self._edit.calendarWidget()
+        calendar.setCurrentPage(date.year, date.month)
+        view = self.calendar_view()
+        model = view.model()
+        cells = [
+            model.index(row, column)
+            for row in range(_FIRST_WEEK_ROW, _FIRST_WEEK_ROW + _WEEK_ROWS)
+            for column in range(model.columnCount())
+            if model.index(row, column).data() == date.day
+        ]
+        cell = cells[0] if date.day <= _LAST_LEADING_DAY else cells[-1]
+        return view.visualRect(cell)
 
     def _apply_identifier(self, identifier: str | None) -> None:
         super()._apply_identifier(identifier)

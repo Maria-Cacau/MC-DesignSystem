@@ -53,11 +53,12 @@ class DSAreaInput(DSInputBase):
         min_height: int = _DEFAULT_MIN_HEIGHT,
         max_height: int | None = None,
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         _check_mode(height_mode)
-        super().__init__(label, required, palette, identifier, parent)
+        super().__init__(label, required, palette, parent, identifier=identifier)
         self._edit = self._editor
         self._height_mode = height_mode
         self._min_height = min_height

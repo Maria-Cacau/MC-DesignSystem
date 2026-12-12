@@ -61,8 +61,9 @@ class DSSidebar(DSPaletteable, DSIdentifiable, QFrame):
         groups: Sequence[DSNavGroup] = (),
         group_spacing: int = LAYOUT.space12,
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
@@ -123,8 +124,10 @@ class DSSidebar(DSPaletteable, DSIdentifiable, QFrame):
     def add_group(self, title: str | None, items: Sequence[DSNavItem]) -> None:
         """Acrescenta ao fim um grupo de itens; `title=None` os agrupa sem rótulo.
 
-        Chave já usada levanta `ValueError`.
+        Chave já usada, ou que gere nome repetido com o identificador, levanta `ValueError` e nada é
+        acrescentado.
         """
+        self._check_new_keys([item.key for item in items])
         if title is not None:
             label = DSLabel(title, DSLabelStyle.nav_group, palette=self.palette)
             self._apply_group_margins(label)
@@ -177,9 +180,14 @@ class DSSidebar(DSPaletteable, DSIdentifiable, QFrame):
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
+    def _check_new_keys(self, new_keys: list[Hashable]) -> None:
+        keys = [*self._buttons, *new_keys]
+        if len(set(keys)) != len(keys):
+            raise ValueError(f"Chave duplicada na sidebar: {new_keys!r}")
+        if self._identifier is not None:
+            ds_unique_segments(keys)
+
     def _add_item(self, item: DSNavItem) -> None:
-        if item.key in self._buttons:
-            raise ValueError(f"Chave duplicada na sidebar: {item.key!r}")
         button = _DSNavItemButton(
             item.text, item.image, item.tag, item.tag_color, self.palette
         )

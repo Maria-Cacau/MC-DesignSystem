@@ -38,8 +38,9 @@ class DSAvatarProfile(DSPaletteable, DSImageable, DSIdentifiable, QWidget):
         initials: str | None = None,
         image: DSImage | None = None,
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)

@@ -57,8 +57,9 @@ class DSSelectorBase(DSIdentifiable, QWidget):
         current: Hashable | None = None,
         animated: bool = True,
         animation_ms: int = _DEFAULT_ANIMATION_MS,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         if animation_ms < 0:

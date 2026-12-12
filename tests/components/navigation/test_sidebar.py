@@ -39,6 +39,8 @@ TestSidebarIdentifier:
 - Items added later are named
 - Item click emits the key
 - Colliding keys raise
+- Colliding keys in add group add nothing
+- Duplicate key in add group adds nothing
 - Set identifier none clears the items
 """
 
@@ -352,6 +354,32 @@ class TestSidebarIdentifier:
         # When / Then
         with pytest.raises(ValueError):
             add(DSSidebar(groups=groups, identifier="nav"))
+
+    def test_colliding_keys_in_add_group_add_nothing(self, add):
+        # Given
+        bar = add(
+            DSSidebar(
+                groups=[DSNavGroup(None, [DSNavItem("a_b", "x")])], identifier="nav"
+            )
+        )
+        # When
+        with pytest.raises(ValueError):
+            bar.add_group("Group", [DSNavItem("ok", "Ok"), DSNavItem("A b", "y")])
+        # Then
+        assert list(bar._buttons) == ["a_b"]
+        assert bar._group_labels == []
+        assert bar._layout.count() == 1
+
+    def test_duplicate_key_in_add_group_adds_nothing(self, add):
+        # Given
+        bar = add(DSSidebar(groups=[DSNavGroup(None, [DSNavItem("a", "A")])]))
+        # When
+        with pytest.raises(ValueError):
+            bar.add_group("Group", [DSNavItem("b", "B"), DSNavItem("a", "A2")])
+        # Then
+        assert list(bar._buttons) == ["a"]
+        assert bar._group_labels == []
+        assert bar._layout.count() == 1
 
     def test_set_identifier_none_clears_the_items(self, add):
         # Given

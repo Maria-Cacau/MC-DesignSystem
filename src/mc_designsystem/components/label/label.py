@@ -33,8 +33,9 @@ class DSLabel(DSPaletteable, DSIdentifiable, QLabel):
         style: DSLabelStyle = DSLabelStyle.body,
         number_of_lines: int = 1,
         palette: DSPalette | None = None,
-        identifier: str | None = None,
         parent=None,
+        *,
+        identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
