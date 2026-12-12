@@ -96,6 +96,7 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
         self._layout.addWidget(self._text_label, 1)
 
         self._trailing_slot = QWidget()
+        ds_set_style_role(self._trailing_slot, DSStyleRole.NOTICE_TRAILING)
         self._trailing_layout = QHBoxLayout(self._trailing_slot)
         self._trailing_layout.setContentsMargins(0, 0, 0, 0)
         self._trailing_slot.setVisible(False)
@@ -225,6 +226,7 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
             f"  border-radius: {LAYOUT.radius8}px;"
             "}"
             f"{ds_style_selector(DSStyleRole.NOTICE_TEXT)} {{ color: {qss_color(text)}; background: transparent; border: none; }}"
+            f"{ds_style_selector(DSStyleRole.ICON_LABEL)}, {ds_style_selector(DSStyleRole.NOTICE_TRAILING)} {{ background: transparent; border: none; }}"
         )
         if self._icon_label is not None:
             self._icon_label.set_color(text)

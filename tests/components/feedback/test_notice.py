@@ -23,12 +23,15 @@
 - Icon added later is named
 - Set identifier none clears the parts
 - Icon removed later is no longer found
+- Icon and trailing slot stay on the tint under an opaque ancestor
 """
 
 import pytest
-from PyQt6.QtWidgets import QLabel, QPushButton, QWidget
+from PyQt6.QtGui import QColor
+from PyQt6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 
-from mc_designsystem.components import DSImage, DSNotice
+from mc_designsystem.components import DSButton, DSImage, DSNotice
+from mc_designsystem.components.buttons.types import DSButtonType
 from mc_designsystem.components.images._image_label import DSImageLabel
 from mc_designsystem.tokens import DSIcon, DSPalette, DSStatusType, qss_color
 from tests.support.values import BLUE
@@ -261,3 +264,46 @@ class TestNoticeIdentifier:
         slot = notice.findChild(QWidget, "saved.trailing")
         assert slot is not None
         assert slot.isAncestorOf(button)
+
+
+class TestNoticeBackground:
+    @staticmethod
+    def _closest(color, options):
+        return min(
+            options,
+            key=lambda name: sum(
+                (a - b) ** 2
+                for a, b in zip(
+                    color.getRgb()[:3], options[name].getRgb()[:3], strict=True
+                )
+            ),
+        )
+
+    @pytest.mark.parametrize("status", [DSStatusType.WARNING, DSStatusType.ERROR])
+    def test_icon_and_trailing_slot_stay_on_the_tint_under_an_opaque_ancestor(
+        self, qtbot, status
+    ):
+        # Given
+        host = QWidget()
+        host.setStyleSheet("background: white")
+        layout = QVBoxLayout(host)
+        notice = DSNotice(
+            "msg",
+            image=DSImage.from_icon(DSIcon.WARNING),
+            status=status,
+            trailing=DSButton("Rename", DSButtonType.SECONDARY),
+        )
+        layout.addWidget(notice)
+        qtbot.addWidget(host)
+        host.setFixedWidth(500)
+        host.show()
+        image = notice.grab().toImage()
+        icon = notice._icon_label.geometry()
+        slot = notice._trailing_slot.geometry()
+        options = {"tint": notice.palette.tint, "white": QColor("white")}
+        # When
+        behind_icon = image.pixelColor(icon.left(), icon.top())
+        around_button = image.pixelColor(slot.left(), slot.top())
+        # Then
+        assert self._closest(behind_icon, options) == "tint"
+        assert self._closest(around_button, options) == "tint"
