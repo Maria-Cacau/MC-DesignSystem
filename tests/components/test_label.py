@@ -63,6 +63,11 @@ def test_multi_line_label_keeps_full_text(make):
     label.show()
     label.resize(40, 20)
     assert label.text() == text
+    assert label.wordWrap()
+
+
+def test_single_line_label_does_not_wrap(make):
+    assert not make("x").wordWrap()
 
 
 def test_alignment_flag_setter(make):

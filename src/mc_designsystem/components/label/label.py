@@ -23,6 +23,7 @@ class DSLabel(DSPaletteable, QLabel):
         self._full_text = text
         self._style = style
         self._number_of_lines = number_of_lines
+        self.setWordWrap(number_of_lines != 1)
 
         self.color: QColor | None = None
 
@@ -61,7 +62,9 @@ class DSLabel(DSPaletteable, QLabel):
             else self._full_text
         )
         if self._number_of_lines != 1:
-            super().setText(text)  # multi-linha: elide ainda não implementado
+            # TODO: analisar texto com número de linhas configurado — hoje quebra
+            # sem limite de linhas e sem "…" na última.
+            super().setText(text)
             return
         metrics = self.fontMetrics()
         elided = metrics.elidedText(text, Qt.TextElideMode.ElideRight, self.width())
