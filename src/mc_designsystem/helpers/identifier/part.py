@@ -35,3 +35,4 @@ class DSIdentifierPart(Enum):
     CUSTOM_HEADER = "custom_header"
     CUSTOM_FOOTER = "custom_footer"
     CELL = "cell"
+    SCROLL = "scroll"
