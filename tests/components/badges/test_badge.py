@@ -32,7 +32,7 @@ from mc_designsystem.tokens import (
     DSStatusType,
     qss_color,
 )
-from tests.helpers.values import BLUE
+from tests.support.values import BLUE
 
 
 @pytest.fixture

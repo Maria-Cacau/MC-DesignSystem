@@ -21,7 +21,7 @@ from PyQt6.QtGui import QColor
 
 from mc_designsystem.components import DSAvatarProfile
 from mc_designsystem.tokens import DSLabelStyle
-from tests.helpers.values import DARK
+from tests.support.values import DARK
 
 
 @pytest.fixture

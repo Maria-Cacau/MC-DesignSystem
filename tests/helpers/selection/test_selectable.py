@@ -39,8 +39,8 @@ import pytest
 from mc_designsystem.components import DSCheckbox, DSOption, DSSegmented
 from mc_designsystem.helpers import DSSelectable
 from mc_designsystem.helpers.selection import DSSelectable as DSSelectableFromSelection
-from tests.helpers.options import A, B, C, D
 from tests.mocks import SelectableHostMock, SignalRecorderMock
+from tests.support.options import A, B, C, D
 
 
 @pytest.fixture

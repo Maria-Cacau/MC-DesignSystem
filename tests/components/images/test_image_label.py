@@ -12,7 +12,7 @@ from PyQt6.QtGui import QPixmap
 from mc_designsystem.components import DSImage
 from mc_designsystem.components.images._image_label import DSImageLabel
 from mc_designsystem.tokens import COLORS, DSIcon, DSIconSize, qss_color
-from tests.helpers.values import ICON_FONT, RED
+from tests.support.values import ICON_FONT, RED
 
 
 class TestImageLabel:

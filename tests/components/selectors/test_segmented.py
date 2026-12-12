@@ -60,9 +60,9 @@ import pytest
 from PyQt6.QtCore import Qt
 
 from mc_designsystem.components import DSOption, DSSegmented
-from tests.helpers.animation import is_running
-from tests.helpers.options import A, B, C, D
 from tests.mocks import SignalRecorderMock
+from tests.support.animation import is_running
+from tests.support.options import A, B, C, D
 
 K = Qt.Key
 

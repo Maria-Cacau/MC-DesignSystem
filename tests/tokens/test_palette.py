@@ -42,7 +42,7 @@ from mc_designsystem.tokens import (
     DSPaletteRole,
     with_alpha,
 )
-from tests.helpers.values import BLUE
+from tests.support.values import BLUE
 
 LIGHT = QColor("#F9A879")
 

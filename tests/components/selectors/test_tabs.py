@@ -40,8 +40,8 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 
 from mc_designsystem.components import DSOption, DSPalette, DSSelectorBase, DSTabs
-from tests.helpers.animation import is_running
 from tests.mocks import SignalRecorderMock
+from tests.support.animation import is_running
 
 
 def opts():

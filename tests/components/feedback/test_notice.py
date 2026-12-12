@@ -19,7 +19,7 @@ import pytest
 
 from mc_designsystem.components import DSImage, DSNotice
 from mc_designsystem.tokens import DSIcon, DSPalette, DSStatusType, qss_color
-from tests.helpers.values import BLUE
+from tests.support.values import BLUE
 
 
 @pytest.fixture

@@ -19,7 +19,7 @@ from PyQt6.QtCore import Qt
 
 from mc_designsystem.components import DSLabel
 from mc_designsystem.tokens import COLORS, DSLabelStyle, DSPalette, qss_color
-from tests.helpers.values import BLUE, RED
+from tests.support.values import BLUE, RED
 
 
 @pytest.fixture

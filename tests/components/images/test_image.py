@@ -44,8 +44,8 @@ from PyQt6.QtGui import QColor, QIcon, QPixmap
 
 from mc_designsystem.components import DSImage
 from mc_designsystem.tokens import DSIcon
-from tests.helpers.pixels import ink
-from tests.helpers.values import RED
+from tests.support.pixels import ink
+from tests.support.values import RED
 
 BLACK = QColor("black")
 

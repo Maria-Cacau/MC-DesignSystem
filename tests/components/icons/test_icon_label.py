@@ -8,7 +8,7 @@
 
 from mc_designsystem.components import DSIconLabel
 from mc_designsystem.tokens import COLORS, DSIcon, DSIconSize, qss_color
-from tests.helpers.values import ICON_FONT, RED
+from tests.support.values import ICON_FONT, RED
 
 
 class TestIconLabel:

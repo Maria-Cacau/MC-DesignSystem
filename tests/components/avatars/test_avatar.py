@@ -19,7 +19,7 @@ from PyQt6.QtCore import QSize
 from mc_designsystem.components import DSAvatar
 from mc_designsystem.components.avatars.avatar import initials_from_name
 from mc_designsystem.tokens import DSPalette
-from tests.helpers.values import DARK
+from tests.support.values import DARK
 
 
 @pytest.fixture

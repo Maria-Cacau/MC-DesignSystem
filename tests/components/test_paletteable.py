@@ -39,8 +39,8 @@ from mc_designsystem.components import (
     DSTabs,
     DSTextInput,
 )
-from tests.helpers.values import DARK
 from tests.mocks import MethodSpy
+from tests.support.values import DARK
 
 OPTIONS = [DSOption("a", "A"), DSOption("b", "B")]
 

@@ -21,8 +21,8 @@ from mc_designsystem.tokens import (
     _fonts,
     load_fonts,
 )
-from tests.helpers.values import ICON_FONT
 from tests.mocks import FontDatabaseMock, ReadAssetSpy
+from tests.support.values import ICON_FONT
 
 
 class TestLoadFonts:

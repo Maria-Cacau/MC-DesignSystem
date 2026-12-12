@@ -49,8 +49,8 @@ from mc_designsystem.components import (
     DSSidebar,
 )
 from mc_designsystem.tokens import DSIcon
-from tests.helpers.values import DARK
 from tests.mocks import SignalRecorderMock
+from tests.support.values import DARK
 
 
 def items():

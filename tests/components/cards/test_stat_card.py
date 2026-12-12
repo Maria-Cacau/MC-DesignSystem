@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import QWIDGETSIZE_MAX
 from mc_designsystem.components import (
     DSStatCard,
 )
-from tests.helpers.values import BLUE
+from tests.support.values import BLUE
 
 
 class TestStatCard:

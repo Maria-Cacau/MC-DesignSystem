@@ -16,7 +16,7 @@ from mc_designsystem.components import (
     DSContainerStyle,
 )
 from mc_designsystem.tokens import DSPalette, qss_color
-from tests.helpers.values import BLUE
+from tests.support.values import BLUE
 
 
 class TestContainer:

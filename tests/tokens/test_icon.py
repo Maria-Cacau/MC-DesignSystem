@@ -15,7 +15,7 @@ from mc_designsystem.components import DSImage
 from mc_designsystem.tokens import (
     DSIcon,
 )
-from tests.helpers.values import ICON_FONT
+from tests.support.values import ICON_FONT
 
 icons = pytest.mark.parametrize("icon", list(DSIcon), ids=lambda i: i.name)
 

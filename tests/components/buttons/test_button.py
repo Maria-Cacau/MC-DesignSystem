@@ -38,7 +38,7 @@ from mc_designsystem.components import (
 )
 from mc_designsystem.handlers.loading_handler import DSLoadingHandler
 from mc_designsystem.tokens import COLORS, DSIcon, DSIconSize, DSPalette, qss_color
-from tests.helpers.values import BLUE, HOVER, RED
+from tests.support.values import BLUE, HOVER, RED
 
 
 @pytest.fixture
