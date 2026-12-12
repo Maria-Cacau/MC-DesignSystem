@@ -1,18 +1,14 @@
-# MC-DesignSystem — instruções pra IA
+# MC-DesignSystem — instruções para IA
 
-- **O que é:** o design system da Maria Cacau como pacote Python (`mc-designsystem` no PyPI, import `mc_designsystem`), consumido pelo Maria-Cacau-App com a versão travada.
-- **Plano:** card KTK-169 no [Kings] Board (Notion) → "Plano técnico — MC-DesignSystem (aprovado)".
+Design system da Maria Cacau como pacote Python (`mc-designsystem` no PyPI, import `mc_designsystem`).
 
-## Regras
+- **Como contribuir** (branches, PR, CI, testes, release): [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Regras de código:** [wiki — Style guide](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Home)
+- **Decisões:** [wiki — Decisões](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Decisões) — não reabrir decisão registrada sem motivo novo.
 
-- Código, comentários, docstrings e README em **inglês**; PR na língua dos PRs da Maria Cacau (skill `git-flow`).
-- Layout `src/mc_designsystem/`, `pyproject.toml` com hatchling + hatch-vcs: **a versão vem da tag** (`x.y.z`, sem prefixo) — nada de versão escrita em arquivo.
-- Testes unitários em `tests/` (pytest; `pytest-qt` offscreen pros componentes).
+## Regras específicas da IA
 
-## Git e entrega
-
-- Trunk-based: branch curta a partir da `main`, **squash** com o título do PR.
-- Título: `[KTK-n][MAJOR|MINOR|PATCH|NONE] Tipo - Área: texto` (ou label `no-version`); o `pre-merge` checa título e evidência.
-- PR aberto pelo **Kings Agent** (`GH_TOKEN="$(kings agent-token)"`), sempre em draft até estar pronto; o Gui aprova (CODEOWNERS) e mergeia.
-- **Nunca mergear com check vermelho ou pendente.**
-- Release no push da `main`: tag + GitHub Release + pacote; o job `publish` do `release.yml` publica no PyPI por trusted publishing (environment `pypi`, só a `main`).
+- **Autoria:** trabalho 100% IA sai como `kings-agent[bot]` (`GH_TOKEN="$(kings agent-token Maria-Cacau)"`); se o dono participou, usa a conta dele.
+- **Um git worktree por branch**; testes rodam com `PYTHONPATH=src`.
+- **Divisão de modelos:** decisão e revisão no Opus, código no Sonnet, conferência de formato no Haiku.
+- **Revisão cega** por um agente sem contexto antes de abrir o PR.
