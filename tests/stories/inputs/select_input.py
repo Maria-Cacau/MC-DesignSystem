@@ -17,8 +17,8 @@ DECLARED_STATES = frozenset(
         DSStoryState.PRESSED,
     }
 )
-_SIZE = QSize(320, 110)
-_ERROR_SIZE = QSize(320, 130)
+_SIZE = QSize(380, 110)
+_ERROR_SIZE = QSize(380, 130)
 _OPTIONS = (
     DSOption("pix", "Pix"),
     DSOption("card", "Cartão de crédito"),
@@ -32,7 +32,7 @@ _CODED = (
 
 def _select(options=_OPTIONS, **kwargs) -> DSSelectInput:
     field = DSSelectInput(options, "Forma de pagamento", **kwargs)
-    field.setFixedWidth(280)
+    field.setFixedWidth(340)
     return field
 
 

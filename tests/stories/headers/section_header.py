@@ -8,13 +8,13 @@ from tests.support.story import DSStory, DSStoryState
 COMPONENT = DSSectionHeader
 DECLARED_STATES = frozenset({DSStoryState.DEFAULT})
 PENDING = []
-_SIZE = QSize(420, 90)
+_SIZE = QSize(500, 90)
 _DEFAULT = DSStoryState.DEFAULT
 
 
 def _header(with_actions: bool) -> DSSectionHeader:
     header = DSSectionHeader("Pedidos em aberto")
-    header.setFixedWidth(380)
+    header.setFixedWidth(460)
     if with_actions:
         header.add_action(DSButton("Exportar", DSButtonType.SECONDARY))
         header.add_action(DSButton("Novo pedido"))

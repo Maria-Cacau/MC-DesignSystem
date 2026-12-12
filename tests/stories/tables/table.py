@@ -23,7 +23,7 @@ DECLARED_STATES = frozenset(
         DSStoryState.PRESSED,
     }
 )
-_SIZE = QSize(500, 230)
+_SIZE = QSize(560, 230)
 _ROWS = [
     ["Maria Cacau", "ORD-0001", "128.50", DSTableBadge("Pago", DSStatusType.SUCCESS)],
     ["João Silva", "ORD-0002", "64.00", DSTableBadge("Pendente", DSStatusType.WARNING)],
@@ -33,19 +33,19 @@ _ROWS = [
 
 def _columns() -> list[DSTableColumn]:
     return [
-        DSTableColumn("Cliente", DSCellKind.TEXT, width=120),
+        DSTableColumn("Cliente", DSCellKind.TEXT, width=150),
         DSTableColumn("Pedido", DSCellKind.MONO, width=120),
         DSTableColumn(
             "Total", DSCellKind.NUMBER, align=Qt.AlignmentFlag.AlignRight, width=100
         ),
-        DSTableColumn("Status", DSCellKind.BADGE, width=110),
+        DSTableColumn("Status", DSCellKind.BADGE, width=130),
     ]
 
 
 def _table(rows=_ROWS) -> DSTable:
     table = DSTable(_columns())
     table.set_rows(rows)
-    table.setFixedWidth(460)
+    table.setFixedWidth(520)
     return table
 
 

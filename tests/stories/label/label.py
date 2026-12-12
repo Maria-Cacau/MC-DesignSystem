@@ -9,7 +9,7 @@ from tests.support.story import DSStory, DSStoryState
 COMPONENT = DSLabel
 DECLARED_STATES = frozenset({DSStoryState.DEFAULT})
 PENDING = []
-_SIZE = QSize(320, 72)
+_SIZE = QSize(380, 72)
 _TEXT = "Trufa de chocolate 12,50"
 _ON_DARK = frozenset(
     {
@@ -24,7 +24,7 @@ _ON_DARK = frozenset(
 def _label(style: DSLabelStyle) -> DSLabel:
     palette = DSPalette.dark_brand() if style in _ON_DARK else None
     label = DSLabel(_TEXT, style, palette=palette)
-    label.setFixedWidth(280)
+    label.setFixedWidth(340)
     return label
 
 
@@ -50,5 +50,5 @@ STORIES = [
         )
         for style in DSLabelStyle
     ),
-    DSStory(DSLabel, "multiline", DSStoryState.DEFAULT, _multiline, QSize(280, 100)),
+    DSStory(DSLabel, "multiline", DSStoryState.DEFAULT, _multiline, QSize(280, 112)),
 ]
