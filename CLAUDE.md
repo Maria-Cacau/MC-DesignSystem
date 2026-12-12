@@ -15,4 +15,5 @@
 - Título: `[KTK-n][MAJOR|MINOR|PATCH|NONE] Tipo - Área: texto` (ou label `no-version`); o `pre-merge` checa título e evidência.
 - PR aberto pelo **Kings Agent** (`GH_TOKEN="$(kings agent-token)"`), sempre em draft até estar pronto; o Gui aprova (CODEOWNERS) e mergeia.
 - **Nunca mergear com check vermelho ou pendente.**
+- **Wiki junto com o PR:** mudança na wiki vai na branch `pr-<número do PR>` da wiki (`<repo>.wiki.git`), nunca direto na `master`; o `wiki-sync` publica e apaga a branch quando o PR é mergeado.
 - Release no push da `main`: tag + GitHub Release + pacote; o job `publish` do `release.yml` publica no PyPI por trusted publishing (environment `pypi`, só a `main`).
