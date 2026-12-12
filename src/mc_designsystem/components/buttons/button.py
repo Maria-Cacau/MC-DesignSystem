@@ -43,7 +43,9 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
     largura mínima ou se ajusta ao texto. As cores vêm da `palette` — `color` e `text_color`
     sobrescrevem fundo e texto, e exigem `refresh_style()` depois de alterados.
 
-    Em `LOADING`, o texto vira uma animação e cliques e teclas são ignorados.
+    Em `LOADING`, o botão mantém exatamente o tamanho que tinha, ícone e texto somem e só o
+    indicador de carregamento aparece centralizado; cliques e teclas são ignorados. Ao sair de
+    `LOADING`, texto, ícone e regra de largura voltam.
 
     ```python
     save = DSButton("Salvar", image=DSImage.from_icon(DSIcon.CHECK))
@@ -111,7 +113,7 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
     def paintEvent(self, event) -> None:
         super().paintEvent(event)
         image = self.image
-        if image is None or not image.is_icon:
+        if image is None or not image.is_icon or self._state == DSButtonState.LOADING:
             return
         resolved = image.resolved(DSIconSize.SM, self._icon_color)
         size = resolved.icon_size
@@ -139,6 +141,7 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
 
     def update_state(self, state: DSButtonState) -> None:
         """Aplica o estado; toda transição parte do estado padrão, sem herdar o anterior."""
+        was_loading = self._state == DSButtonState.LOADING
         self._state = state
 
         # Todo estado parte da mesma base — sem isso, um DISABLED anterior
@@ -147,6 +150,9 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
         self._stop_loading()
         self.setEnabled(True)
         self.setGraphicsEffect(None)
+        if was_loading:
+            self._apply_width()
+            self._apply_image()
 
         match state:
             case DSButtonState.DEFAULT:
@@ -160,6 +166,8 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
                 self.setGraphicsEffect(effect)
 
             case DSButtonState.LOADING:
+                self._freeze_width()
+                self.setIcon(DSImage().icon)
                 self._start_loading()
 
     def set_action(self, callback: Callable[[], None]) -> None:
@@ -191,6 +199,10 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
             self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         elif self._type.min_width is not None:
             self.setMinimumWidth(self._type.min_width)
+
+    def _freeze_width(self) -> None:
+        width = self.width() if self.isVisible() else self.sizeHint().width()
+        self.setFixedWidth(max(width, self.minimumWidth()))
 
     # ── Estilo ───────────────────────────────────────────────────────────────
 
