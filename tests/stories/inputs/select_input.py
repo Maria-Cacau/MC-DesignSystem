@@ -1,0 +1,80 @@
+"""Stories of DSSelectInput (components/inputs/select_input.py)."""
+
+from PyQt6.QtCore import QSize
+
+from mc_designsystem.components import DSOption, DSSelectInput
+from mc_designsystem.tokens import DSStatusType
+from tests.support.story import DSPendingStory, DSStory, DSStoryState
+
+COMPONENT = DSSelectInput
+DECLARED_STATES = frozenset(
+    {
+        DSStoryState.EMPTY,
+        DSStoryState.FILLED,
+        DSStoryState.ERROR,
+        DSStoryState.DISABLED,
+        DSStoryState.HOVER,
+        DSStoryState.PRESSED,
+    }
+)
+_SIZE = QSize(320, 110)
+_ERROR_SIZE = QSize(320, 130)
+_OPTIONS = (
+    DSOption("pix", "Pix"),
+    DSOption("card", "Credit card"),
+    DSOption("cash", "Cash"),
+)
+_CODED = (
+    DSOption("br", "Brazil", code="BR"),
+    DSOption("pt", "Portugal", code="PT"),
+)
+
+
+def _select(options=_OPTIONS, **kwargs) -> DSSelectInput:
+    field = DSSelectInput(options, "Payment method", **kwargs)
+    field.setFixedWidth(280)
+    return field
+
+
+def _error() -> DSSelectInput:
+    field = _select(current="pix")
+    field.set_status(DSStatusType.ERROR, "Payment method is not available.")
+    return field
+
+
+def _disabled() -> DSSelectInput:
+    field = _select(current="pix")
+    field.set_enabled(False)
+    return field
+
+
+STORIES = [
+    DSStory(DSSelectInput, "placeholder", DSStoryState.EMPTY, _select, _SIZE),
+    DSStory(
+        DSSelectInput,
+        "selected",
+        DSStoryState.FILLED,
+        lambda: _select(current="card"),
+        _SIZE,
+    ),
+    DSStory(
+        DSSelectInput,
+        "with-code",
+        DSStoryState.FILLED,
+        lambda: _select(_CODED, current="br"),
+        _SIZE,
+    ),
+    DSStory(DSSelectInput, "error-message", DSStoryState.ERROR, _error, _ERROR_SIZE),
+    DSStory(DSSelectInput, "selected", DSStoryState.DISABLED, _disabled, _SIZE),
+]
+
+PENDING = [
+    DSPendingStory(
+        DSSelectInput, "all", DSStoryState.HOVER, "no visual in the component"
+    ),
+    DSPendingStory(
+        DSSelectInput, "all", DSStoryState.PRESSED, "no visual in the component"
+    ),
+    DSPendingStory(DSSelectInput, "list", DSStoryState.DEFAULT, "popup"),
+    DSPendingStory(DSSelectInput, "search", DSStoryState.DEFAULT, "popup"),
+]
