@@ -29,6 +29,18 @@ _CARRIERS = [
     DSBarChartItem("JADLOG COM", 1),
     DSBarChartItem("LATAM CARGO", 1),
 ]
+_LONG_VALUES = [
+    DSBarChartItem("(FIN001) Saquinho personalizado 10x15", 6300, "6.300 un"),
+    DSBarChartItem("(LAT006) Latinha 7x5 c/ Adesivo", 1534, "1.534 un"),
+    DSBarChartItem("(VEL004) Velinha 30g tampa rolha", 320, "320 un"),
+    DSBarChartItem("(LOU003) Lousa Digital-G", 11, "11 un"),
+]
+_SHARE_OF_TOTAL = [
+    DSBarChartItem("Motoboy", 3),
+    DSBarChartItem("SEDEX", 2),
+    DSBarChartItem("JADLOG", 1),
+    DSBarChartItem("LATAM", 1),
+]
 
 STORIES = [
     DSStory(
@@ -44,6 +56,20 @@ STORIES = [
         DSStoryState.DEFAULT,
         lambda: DSBarChart(_CARRIERS, highlight_max=True),
         QSize(520, 100),
+    ),
+    DSStory(
+        DSBarChart,
+        "share-of-total",
+        DSStoryState.DEFAULT,
+        lambda: DSBarChart(_SHARE_OF_TOTAL, maximum=7),
+        QSize(520, 100),
+    ),
+    DSStory(
+        DSBarChart,
+        "long-values",
+        DSStoryState.DEFAULT,
+        lambda: DSBarChart(_LONG_VALUES, style=DSBarChartStyle.SQUARE),
+        QSize(520, 120),
     ),
     DSStory(
         DSBarChart,
