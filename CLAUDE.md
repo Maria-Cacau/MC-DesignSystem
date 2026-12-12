@@ -15,4 +15,4 @@
 - Título: `[KTK-n][MAJOR|MINOR|PATCH|NONE] Tipo - Área: texto` (ou label `no-version`); o `pre-merge` checa título e evidência.
 - PR aberto pelo **Kings Agent** (`GH_TOKEN="$(kings agent-token)"`), sempre em draft até estar pronto; o Gui aprova (CODEOWNERS) e mergeia.
 - **Nunca mergear com check vermelho ou pendente.**
-- Release no push da `main`: tag + GitHub Release + pacote; o job `publish` do `release.yml` publica no PyPI por trusted publishing (environment `pypi`, só a `main`).
+- Release no push da `main`: tag + GitHub Release + pacote; o job `deploy` do `release.yml` publica no PyPI por trusted publishing (environment `pypi`, só a `main`).

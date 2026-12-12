@@ -22,8 +22,9 @@ jobs:
     uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/module-release.yml@v2
     with:
       release-type: ${{ inputs.release-type }}
+      qt: true
 
-  publish:
+  deploy:
     needs: release
     if: needs.release.outputs.released == 'true'
     runs-on: ubuntu-latest
