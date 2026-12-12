@@ -113,8 +113,10 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
         self._apply_state()
 
     def set_tag(self, text: str | None, color: QColor | None = None) -> None:
-        """Pílula à direita. `color` é o fundo; `None` usa o acento (ou o cinza, se desabilitado).
-        `text=None` remove a tag."""
+        """Mostra a pílula à direita do item; `text=None` remove a tag.
+
+        `color` é o fundo; `None` usa o acento (ou o cinza, se desabilitado).
+        """
         self._tag = text
         self._tag_color = color
         self._sync_tag()
