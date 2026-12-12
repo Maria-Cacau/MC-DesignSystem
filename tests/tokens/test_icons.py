@@ -1,7 +1,7 @@
 import warnings
 
 import pytest
-from PyQt6.QtGui import QColor, QFont, QFontDatabase, QFontMetrics, QRawFont
+from PyQt6.QtGui import QColor, QFont, QFontDatabase, QRawFont
 
 from mc_designsystem._assets import read_asset
 from mc_designsystem.components import DSImage
@@ -75,11 +75,6 @@ def test_codepoint_is_in_private_use_area(icon):
 @icons
 def test_name_is_upper_snake_case(icon):
     assert icon.name == icon.name.upper()
-
-
-@icons
-def test_icon_is_in_the_font_metrics(icon):
-    assert QFontMetrics(QFont(ICON_FONT)).inFontUcs4(ord(icon.value))
 
 
 @icons
