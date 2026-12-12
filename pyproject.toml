@@ -23,7 +23,7 @@ dependencies = [
 Repository = "https://github.com/Maria-Cacau/MC-DesignSystem"
 
 [project.optional-dependencies]
-test = ["pytest", "pytest-qt"]
+test = ["pytest", "pytest-qt", "pytest-regressions", "pillow", "numpy"]
 
 [tool.hatch.version]
 source = "vcs"
