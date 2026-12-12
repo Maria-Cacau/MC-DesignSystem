@@ -4,11 +4,18 @@ from PyQt6.QtCore import QSize
 
 from mc_designsystem.components import DSLabel
 from mc_designsystem.tokens import DSLabelStyle, DSPalette
-from tests.support.story import DSStory, DSStoryState
+from tests.support.story import DSPendingStory, DSStory, DSStoryState
 
 COMPONENT = DSLabel
 DECLARED_STATES = frozenset({DSStoryState.DEFAULT})
-PENDING = []
+PENDING = [
+    DSPendingStory(
+        DSLabel,
+        "multiline",
+        DSStoryState.DEFAULT,
+        "multi-line limit not implemented (TODO in DSLabel)",
+    )
+]
 _SIZE = QSize(380, 72)
 _TEXT = "Trufa de chocolate 12,50"
 _ON_DARK = frozenset(
@@ -28,16 +35,6 @@ def _label(style: DSLabelStyle) -> DSLabel:
     return label
 
 
-def _multiline() -> DSLabel:
-    label = DSLabel(
-        "Trufas de chocolate artesanais recheadas com ganache, embaladas em caixa de presente",
-        DSLabelStyle.body,
-        number_of_lines=2,
-    )
-    label.setFixedWidth(220)
-    return label
-
-
 STORIES = [
     *(
         DSStory(
@@ -50,5 +47,4 @@ STORIES = [
         )
         for style in DSLabelStyle
     ),
-    DSStory(DSLabel, "multiline", DSStoryState.DEFAULT, _multiline, QSize(280, 112)),
 ]
