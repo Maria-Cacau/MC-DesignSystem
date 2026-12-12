@@ -54,6 +54,8 @@ Quando os testes novos tomam boa parte do diff, a entrega vira dois PRs em pilha
 
 **Nunca mergear com check vermelho ou pendente.**
 
+**Wiki junto com o PR:** mudança na wiki vai na branch `pr-<número do PR>` da wiki (`MC-DesignSystem.wiki.git`), nunca direto na `master`; o `wiki-sync` publica e apaga a branch quando o PR é mergeado.
+
 ## Testes locais
 
 ```bash
