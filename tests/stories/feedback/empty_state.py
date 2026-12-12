@@ -29,7 +29,7 @@ STORIES = [
             message="Os novos pedidos aparecem aqui.",
             image=DSImage.from_icon(DSIcon.NEW_ORDER, DSIconSize.LG),
         ),
-        _SIZE,
+        QSize(320, 260),
     ),
     DSStory(
         DSEmptyState,

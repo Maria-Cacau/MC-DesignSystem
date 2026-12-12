@@ -84,7 +84,12 @@ STORIES = [
         DSButton,
         "primary-accent-palette",
         DSStoryState.DEFAULT,
-        _build(DSButtonType.PRIMARY, palette=DSPalette.from_accent(QColor("#7C3AED"))),
+        _build(
+            DSButtonType.PRIMARY,
+            palette=DSPalette.from_accent(
+                QColor("#7C3AED"), on_color=QColor("#FFFFFF")
+            ),
+        ),
         _SIZE,
     ),
 ]

@@ -2,12 +2,11 @@
 
 TestPaletteFromAccent:
 - From accent sets accent on tint and tint
-- From accent light color uses brand on accent
-- From accent dark color uses inverse on accent
-- From accent lightness boundary
+- From accent defaults on color to inverse regardless of the accent
+- From accent passes on color through
 - From accent does not share the color
 - From accent keeps neutral roles
-- From accent fills with the color, a darker hover and the on accent text
+- From accent fills with the color, a darker hover and the on color
 
 TestPaletteDarkBrand:
 - Dark brand surface and fill
@@ -79,25 +78,22 @@ class TestPaletteFromAccent:
         assert palette.accent == palette.on_tint == BLUE
         assert palette.tint == with_alpha(BLUE, 0.04)
 
-    def test_from_accent_light_color_uses_brand_on_accent(self):
-        # When / Then
-        assert DSPalette.from_accent(LIGHT).on_accent == COLORS.bg_brand
+    @pytest.mark.parametrize("accent", [BLUE, LIGHT], ids=["dark", "light"])
+    def test_from_accent_defaults_on_color_to_inverse_regardless_of_the_accent(
+        self, accent
+    ):
+        # When
+        palette = DSPalette.from_accent(accent)
+        # Then
+        assert palette.on_accent == palette.on_fill == COLORS.fg_inverse
 
-    def test_from_accent_dark_color_uses_inverse_on_accent(self):
-        # When / Then
-        assert DSPalette.from_accent(BLUE).on_accent == COLORS.fg_inverse
-
-    @pytest.mark.parametrize(
-        ("color", "expected"),
-        [
-            (QColor.fromHslF(0.1, 0.5, 0.49999), COLORS.fg_inverse),
-            (QColor(255, 0, 0), COLORS.bg_brand),
-        ],
-        ids=["just-below-half", "just-above-half"],
-    )
-    def test_from_accent_lightness_boundary(self, color, expected):
-        # When / Then
-        assert DSPalette.from_accent(color).on_accent == expected
+    def test_from_accent_passes_on_color_through(self):
+        # Given
+        on_color = QColor("#123456")
+        # When
+        palette = DSPalette.from_accent(LIGHT, on_color=on_color)
+        # Then
+        assert palette.on_accent == palette.on_fill == on_color
 
     def test_from_accent_does_not_share_the_color(self):
         # When / Then
@@ -110,7 +106,7 @@ class TestPaletteFromAccent:
         assert palette.surface == DSPalette().surface
         assert palette.text == DSPalette().text
 
-    def test_from_accent_fills_with_the_color_a_darker_hover_and_the_on_accent_text(
+    def test_from_accent_fills_with_the_color_a_darker_hover_and_the_on_color(
         self,
     ):
         # When

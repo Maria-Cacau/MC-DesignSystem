@@ -10,7 +10,6 @@ _SHADOW_ALPHA = 0.08
 _DISABLED_ALPHA = 0.6
 _ACCENT_TINT_ALPHA = 0.04
 _FILL_HOVER_DARKER = 110
-_ON_ACCENT_LIGHTNESS = 0.5
 
 
 def _token(color, alpha: float | None = None):
@@ -86,22 +85,18 @@ class DSPalette:
         return with_alpha(self.text, _SHADOW_ALPHA)
 
     @classmethod
-    def from_accent(cls, color: QColor) -> "DSPalette":
-        """Cor livre: o fundo suave e o texto saem de uma cor só; `on_accent` é o marrom da marca sobre cor clara e o branco sobre cor escura.
+    def from_accent(cls, color: QColor, on_color: QColor | None = None) -> "DSPalette":
+        """Paleta a partir de uma cor: acento, preenchimento e fundo suave saem dela.
 
-        O preenchimento (`fill`, `fill_hover`, `on_fill`) também sai da cor: o botão primário pinta nela, e `on_fill` repete `on_accent`.
+        `on_color` é o texto/ícone sobre `accent` e `fill`; sem ele, vale `COLORS.fg_inverse`.
         """
-        on_accent = QColor(
-            COLORS.bg_brand
-            if color.lightnessF() > _ON_ACCENT_LIGHTNESS
-            else COLORS.fg_inverse
-        )
+        on_color = QColor(COLORS.fg_inverse) if on_color is None else QColor(on_color)
         return cls(
             fill=QColor(color),
             fill_hover=color.darker(_FILL_HOVER_DARKER),
-            on_fill=QColor(on_accent),
+            on_fill=QColor(on_color),
             accent=QColor(color),
-            on_accent=on_accent,
+            on_accent=on_color,
             tint=with_alpha(color, _ACCENT_TINT_ALPHA),
             on_tint=QColor(color),
         )
