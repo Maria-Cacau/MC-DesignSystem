@@ -13,6 +13,12 @@
 - Notice icon image becomes glyph text
 - Notice pixmap image becomes pixmap
 - Notice set image none removes icon
+- Notice has no trailing by default
+- Notice trailing is placed right of the text and centered
+- Notice set trailing replaces and deletes the previous one
+- Notice set trailing none removes
+- Notice takes ownership of trailing
+- Identifier names trailing slot
 - Identifier names text and icon
 - Icon added later is named
 - Set identifier none clears the parts
@@ -20,7 +26,7 @@
 """
 
 import pytest
-from PyQt6.QtWidgets import QLabel
+from PyQt6.QtWidgets import QLabel, QPushButton, QWidget
 
 from mc_designsystem.components import DSImage, DSNotice
 from mc_designsystem.components.images._image_label import DSImageLabel
@@ -146,6 +152,66 @@ class TestNotice:
         assert notice._icon_label is None
 
 
+class TestNoticeTrailing:
+    def test_notice_has_no_trailing_by_default(self, make_notice):
+        # When
+        notice = make_notice("msg")
+        # Then
+        assert notice.trailing is None
+
+    def test_notice_trailing_is_placed_right_of_the_text_and_centered(
+        self, make_notice
+    ):
+        # Given
+        button = QPushButton("Rename")
+        notice = make_notice("msg", trailing=button)
+        notice.resize(400, 80)
+        notice.show()
+        text = notice.findChildren(QLabel)[0]
+        # Then
+        assert notice.trailing is button
+        assert (
+            button.mapTo(notice, button.rect().topLeft()).x() >= text.geometry().right()
+        )
+        assert button.mapTo(notice, button.rect().center()).y() == pytest.approx(
+            notice.height() / 2, abs=1
+        )
+
+    def test_notice_set_trailing_replaces_and_deletes_the_previous_one(
+        self, make_notice, qtbot
+    ):
+        # Given
+        first = QPushButton("A")
+        second = QPushButton("B")
+        notice = make_notice("msg", trailing=first)
+        destroyed = []
+        first.destroyed.connect(lambda: destroyed.append(True))
+        # When
+        notice.set_trailing(second)
+        # Then
+        assert notice.trailing is second
+        assert first.parent() is None
+        qtbot.waitUntil(lambda: bool(destroyed), timeout=1000)
+
+    def test_notice_set_trailing_none_removes(self, make_notice):
+        # Given
+        notice = make_notice("msg", trailing=QPushButton("A"))
+        # When
+        notice.set_trailing(None)
+        # Then
+        assert notice.trailing is None
+        assert notice.findChildren(QPushButton) == []
+
+    def test_notice_takes_ownership_of_trailing(self, make_notice):
+        # Given
+        button = QPushButton("A")
+        # When
+        notice = make_notice("msg", trailing=button)
+        # Then
+        assert isinstance(button.parent(), QWidget)
+        assert notice.isAncestorOf(button)
+
+
 class TestNoticeIdentifier:
     def test_identifier_names_text_and_icon(self, add):
         # When
@@ -185,3 +251,13 @@ class TestNoticeIdentifier:
         notice.set_image(None)
         # Then
         assert notice.findChild(DSImageLabel, "saved.icon") is None
+
+    def test_identifier_names_trailing_slot(self, add):
+        # Given
+        button = QPushButton("Rename")
+        # When
+        notice = add(DSNotice("Saved", trailing=button, identifier="saved"))
+        # Then
+        slot = notice.findChild(QWidget, "saved.trailing")
+        assert slot is not None
+        assert slot.isAncestorOf(button)

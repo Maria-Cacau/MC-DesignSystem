@@ -112,7 +112,9 @@ FACTORIES: dict[type[QWidget], Callable[[str], QWidget]] = {
         [DSTextInput("Name")], [DSButton("Go")], identifier=i
     ),
     DSLabel: lambda i: DSLabel("Hello", identifier=i),
-    DSNotice: lambda i: DSNotice("Saved", image=ICON, identifier=i),
+    DSNotice: lambda i: DSNotice(
+        "Saved", image=ICON, trailing=QLabel("Go"), identifier=i
+    ),
     DSSectionHeader: lambda i: DSSectionHeader("Orders", identifier=i),
     DSSegmented: lambda i: DSSegmented([A, B, C], identifier=i),
     DSSelectInput: lambda i: DSSelectInput(
