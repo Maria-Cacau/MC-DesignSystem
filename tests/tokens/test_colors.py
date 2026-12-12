@@ -1,3 +1,5 @@
+from pathlib import Path
+
 import pytest
 from PyQt6.QtGui import QColor
 
@@ -23,3 +25,17 @@ def test_with_alpha_returns_new_color_and_keeps_original():
     assert result is not original
     assert result.alphaF() == pytest.approx(0.2, abs=0.01)
     assert original.alpha() == 255
+
+
+SOURCE_ROOT = Path(__import__("mc_designsystem").__file__).parent
+SOURCE_FILES = [path for path in SOURCE_ROOT.rglob("*.py") if path.name != "_colors.py"]
+
+
+@pytest.mark.parametrize(
+    "path", SOURCE_FILES, ids=lambda p: str(p.relative_to(SOURCE_ROOT))
+)
+def test_color_formatting_goes_through_qss_color(path):
+    text = path.read_text()
+    assert "def _rgba" not in text
+    assert "def _css_color" not in text
+    assert "rgba(" not in text
