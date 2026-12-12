@@ -58,7 +58,13 @@ Growing content
 - Consumer error grows the dialog and the buttons follow
 - Clearing the consumer error shrinks the dialog back
 - Trigger validation error keeps the dialog fitting
+
+Test support
+- Shown dialog in a reference cycle survives until teardown
 """
+
+import gc
+import weakref
 
 import pytest
 from PyQt6.QtCore import Qt
@@ -88,12 +94,17 @@ CANCEL = DSDialogActionRole.CANCEL
 
 @pytest.fixture
 def make_dialog(qtbot):
+    built = []
+
     def build(title="Título", **kwargs):
         dialog = DSDialog(title=title, **kwargs)
         qtbot.addWidget(dialog)
+        built.append(dialog)
         return dialog
 
-    return build
+    yield build
+    for dialog in built:
+        dialog.close()
 
 
 @pytest.fixture
@@ -633,3 +644,24 @@ class TestDSDialogGrowingContent:
         assert dialog.buttons[0].mapTo(
             dialog, dialog.buttons[0].rect().bottomLeft()
         ).y() < (dialog.height())
+
+
+class TestDSDialogTestSupport:
+    def test_shown_dialog_in_a_reference_cycle_survives_until_teardown(self, form):
+        """Um trigger que guarda o diálogo fecha um ciclo de referências; sem dono, o GC
+        apagava o diálogo visível no meio de um paintEvent e derrubava o processo."""
+
+        # Given
+        def open_dialog():
+            dialog = form(TriggerRecorderMock(False))
+            dialog.show()
+            click(dialog, "Conectar")
+            return weakref.ref(dialog)
+
+        ref = open_dialog()
+        # When
+        gc.collect()
+        QApplication.processEvents()
+        # Then
+        assert ref() is not None
+        assert ref().isVisible()
