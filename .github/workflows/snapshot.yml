@@ -1,0 +1,18 @@
+name: snapshot
+
+# Manual run on any branch: tag X.Y.Z-dev.N, GitHub pre-release with the wheel attached.
+# Not published to PyPI; the app installs it from the pre-release.
+on:
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  snapshot:
+    permissions:
+      contents: write
+    uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/module-snapshot.yml@v2
+    with:
+      qt: true
+    secrets:
+      actions-bot-private-key: ${{ secrets.KINGS_ACTIONS_BOT_PRIVATE_KEY }}
