@@ -311,6 +311,8 @@ class DSDialog(DSPaletteable, QDialog):
 
     def _on_field_edited(self, key: str) -> None:
         self._inputs[key].set_status(None)
+        self._content.layout().activate()
+        self._body_changed()
         self._refresh_submit_state()
 
     def _is_complete(self) -> bool:
@@ -337,6 +339,8 @@ class DSDialog(DSPaletteable, QDialog):
             field.set_status(
                 DSStatusType.ERROR if message else None, message if message else None
             )
+        self._content.layout().activate()
+        self._body_changed()
         return not errors
 
     # ── Cabeçalho ────────────────────────────────────────────────────────────

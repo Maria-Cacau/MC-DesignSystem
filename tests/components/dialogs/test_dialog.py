@@ -449,6 +449,26 @@ class TestForm:
         assert nome._status is None
         assert dialog.chosen is None
 
+    def test_error_sits_below_the_field_and_the_dialog_grows(self, form):
+        # Given
+        dialog = form(validate=ValidatorMock({"link": "Link inválido"}))
+        type_into(dialog, "link", "abc")
+        type_into(dialog, "nome", "P2026")
+        dialog.show()
+        height = dialog.height()
+        # When
+        dialog.buttons[0].click()
+        # Then
+        link, nome = dialog.inputs["link"], dialog.inputs["nome"]
+        message = link._message
+        assert message.mapTo(dialog, message.rect().topLeft()).y() >= (
+            link._frame.mapTo(dialog, link._frame.rect().bottomLeft()).y()
+        )
+        assert nome.mapTo(dialog, nome.rect().topLeft()).y() >= (
+            message.mapTo(dialog, message.rect().bottomLeft()).y()
+        )
+        assert dialog.height() > height
+
     def test_editing_a_field_clears_its_error(self, form):
         # Given
         dialog = form(validate=ValidatorMock({"link": "Link inválido"}))
