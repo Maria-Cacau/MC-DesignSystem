@@ -13,16 +13,25 @@
 - Notice icon image becomes glyph text
 - Notice pixmap image becomes pixmap
 - Notice set image none removes icon
+- Notice has no trailing by default
+- Notice trailing is placed right of the text and centered
+- Notice set trailing replaces and deletes the previous one
+- Notice set trailing none removes
+- Notice takes ownership of trailing
+- Identifier names trailing slot
 - Identifier names text and icon
 - Icon added later is named
 - Set identifier none clears the parts
 - Icon removed later is no longer found
+- Icon and trailing slot stay on the tint under an opaque ancestor
 """
 
 import pytest
-from PyQt6.QtWidgets import QLabel
+from PyQt6.QtGui import QColor
+from PyQt6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 
-from mc_designsystem.components import DSImage, DSNotice
+from mc_designsystem.components import DSButton, DSImage, DSNotice
+from mc_designsystem.components.buttons.types import DSButtonType
 from mc_designsystem.components.images._image_label import DSImageLabel
 from mc_designsystem.tokens import DSIcon, DSPalette, DSStatusType, qss_color
 from tests.support.values import BLUE
@@ -146,6 +155,66 @@ class TestNotice:
         assert notice._icon_label is None
 
 
+class TestNoticeTrailing:
+    def test_notice_has_no_trailing_by_default(self, make_notice):
+        # When
+        notice = make_notice("msg")
+        # Then
+        assert notice.trailing is None
+
+    def test_notice_trailing_is_placed_right_of_the_text_and_centered(
+        self, make_notice
+    ):
+        # Given
+        button = QPushButton("Rename")
+        notice = make_notice("msg", trailing=button)
+        notice.resize(400, 80)
+        notice.show()
+        text = notice.findChildren(QLabel)[0]
+        # Then
+        assert notice.trailing is button
+        assert (
+            button.mapTo(notice, button.rect().topLeft()).x() >= text.geometry().right()
+        )
+        assert button.mapTo(notice, button.rect().center()).y() == pytest.approx(
+            notice.height() / 2, abs=1
+        )
+
+    def test_notice_set_trailing_replaces_and_deletes_the_previous_one(
+        self, make_notice, qtbot
+    ):
+        # Given
+        first = QPushButton("A")
+        second = QPushButton("B")
+        notice = make_notice("msg", trailing=first)
+        destroyed = []
+        first.destroyed.connect(lambda: destroyed.append(True))
+        # When
+        notice.set_trailing(second)
+        # Then
+        assert notice.trailing is second
+        assert first.parent() is None
+        qtbot.waitUntil(lambda: bool(destroyed), timeout=1000)
+
+    def test_notice_set_trailing_none_removes(self, make_notice):
+        # Given
+        notice = make_notice("msg", trailing=QPushButton("A"))
+        # When
+        notice.set_trailing(None)
+        # Then
+        assert notice.trailing is None
+        assert notice.findChildren(QPushButton) == []
+
+    def test_notice_takes_ownership_of_trailing(self, make_notice):
+        # Given
+        button = QPushButton("A")
+        # When
+        notice = make_notice("msg", trailing=button)
+        # Then
+        assert isinstance(button.parent(), QWidget)
+        assert notice.isAncestorOf(button)
+
+
 class TestNoticeIdentifier:
     def test_identifier_names_text_and_icon(self, add):
         # When
@@ -185,3 +254,56 @@ class TestNoticeIdentifier:
         notice.set_image(None)
         # Then
         assert notice.findChild(DSImageLabel, "saved.icon") is None
+
+    def test_identifier_names_trailing_slot(self, add):
+        # Given
+        button = QPushButton("Rename")
+        # When
+        notice = add(DSNotice("Saved", trailing=button, identifier="saved"))
+        # Then
+        slot = notice.findChild(QWidget, "saved.trailing")
+        assert slot is not None
+        assert slot.isAncestorOf(button)
+
+
+class TestNoticeBackground:
+    @staticmethod
+    def _closest(color, options):
+        return min(
+            options,
+            key=lambda name: sum(
+                (a - b) ** 2
+                for a, b in zip(
+                    color.getRgb()[:3], options[name].getRgb()[:3], strict=True
+                )
+            ),
+        )
+
+    @pytest.mark.parametrize("status", [DSStatusType.WARNING, DSStatusType.ERROR])
+    def test_icon_and_trailing_slot_stay_on_the_tint_under_an_opaque_ancestor(
+        self, qtbot, status
+    ):
+        # Given
+        host = QWidget()
+        host.setStyleSheet("background: white")
+        layout = QVBoxLayout(host)
+        notice = DSNotice(
+            "msg",
+            image=DSImage.from_icon(DSIcon.WARNING),
+            status=status,
+            trailing=DSButton("Rename", DSButtonType.SECONDARY),
+        )
+        layout.addWidget(notice)
+        qtbot.addWidget(host)
+        host.setFixedWidth(500)
+        host.show()
+        image = notice.grab().toImage()
+        icon = notice._icon_label.geometry()
+        slot = notice._trailing_slot.geometry()
+        options = {"tint": notice.palette.tint, "white": QColor("white")}
+        # When
+        behind_icon = image.pixelColor(icon.left(), icon.top())
+        around_button = image.pixelColor(slot.left(), slot.top())
+        # Then
+        assert self._closest(behind_icon, options) == "tint"
+        assert self._closest(around_button, options) == "tint"

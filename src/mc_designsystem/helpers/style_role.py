@@ -25,6 +25,7 @@ class DSStyleRole(Enum):
     DIALOG_BAND = "dialog-band"
     NOTICE = "notice"
     NOTICE_TEXT = "notice-text"
+    NOTICE_TRAILING = "notice-trailing"
     STATUS_BAR = "status-bar"
     STATUS_BAR_TEXT = "status-bar-text"
     STATUS_BAR_TRAILING = "status-bar-trailing"

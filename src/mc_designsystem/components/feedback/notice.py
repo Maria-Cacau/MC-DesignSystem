@@ -4,7 +4,7 @@ from typing import override
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
+from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel, QWidget
 
 from mc_designsystem.helpers import (
     DSIdentifiable,
@@ -44,6 +44,10 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
     ou `status.palette`. A imagem não tem padrão por status: quem consome escolhe.
     Tudo pode ser alterado depois de criado.
 
+    `trailing` é um widget livre (um botão, uma linha de botões) na ponta direita da linha,
+    centralizado na vertical, depois do texto. O aviso assume a posse dele: ao trocar ou
+    remover, o anterior é destruído, então não o reutilize.
+
     ```python
     notice = DSNotice(
         "Não foi possível salvar.",
@@ -53,7 +57,11 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
     ```
     """
 
-    _IDENTIFIER_PARTS = (DSIdentifierPart.ICON, DSIdentifierPart.TEXT)
+    _IDENTIFIER_PARTS = (
+        DSIdentifierPart.ICON,
+        DSIdentifierPart.TEXT,
+        DSIdentifierPart.TRAILING,
+    )
 
     def __init__(
         self,
@@ -64,6 +72,7 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
         palette: DSPalette | None = None,
         parent=None,
         *,
+        trailing: QWidget | None = None,
         identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
@@ -86,6 +95,15 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
         self._layout.setSpacing(_GAP)
         self._layout.addWidget(self._text_label, 1)
 
+        self._trailing_slot = QWidget()
+        ds_set_style_role(self._trailing_slot, DSStyleRole.NOTICE_TRAILING)
+        self._trailing_layout = QHBoxLayout(self._trailing_slot)
+        self._trailing_layout.setContentsMargins(0, 0, 0, 0)
+        self._trailing_slot.setVisible(False)
+        self._layout.addWidget(self._trailing_slot, 0, Qt.AlignmentFlag.AlignVCenter)
+        self._trailing: QWidget | None = None
+        self.set_trailing(trailing)
+
         self._apply_image()
         self._apply_palette()
         self._init_identifier(identifier)
@@ -107,6 +125,11 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
         """Cor de acento que define a variante colorida, quando houver."""
         return self._accent
 
+    @property
+    def trailing(self) -> QWidget | None:
+        """Widget na ponta direita da linha, ou `None`."""
+        return self._trailing
+
     def set_text(self, text: str) -> None:
         """Atualiza o texto."""
         self._text_label.setText(text)
@@ -121,6 +144,19 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
         self._accent = accent
         self._refresh_palette()
 
+    def set_trailing(self, widget: QWidget | None) -> None:
+        """Troca o widget da ponta direita; `None` remove. O aviso assume a posse e destrói o anterior."""
+        if widget is self._trailing:
+            return
+        if self._trailing is not None:
+            self._trailing_layout.removeWidget(self._trailing)
+            self._trailing.setParent(None)
+            self._trailing.deleteLater()
+        self._trailing = widget
+        if widget is not None:
+            self._trailing_layout.addWidget(widget)
+        self._trailing_slot.setVisible(widget is not None)
+
     @override
     def set_palette(self, palette: DSPalette | None) -> None:
         self._custom_palette = palette is not None
@@ -131,6 +167,7 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
     def _apply_identifier(self, identifier: str | None) -> None:
         super()._apply_identifier(identifier)
         ds_apply_part_name(self._text_label, identifier, DSIdentifierPart.TEXT)
+        ds_apply_part_name(self._trailing_slot, identifier, DSIdentifierPart.TRAILING)
         self._name_icon()
 
     def _name_icon(self) -> None:
@@ -189,6 +226,7 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
             f"  border-radius: {LAYOUT.radius8}px;"
             "}"
             f"{ds_style_selector(DSStyleRole.NOTICE_TEXT)} {{ color: {qss_color(text)}; background: transparent; border: none; }}"
+            f"{ds_style_selector(DSStyleRole.ICON_LABEL)}, {ds_style_selector(DSStyleRole.NOTICE_TRAILING)} {{ background: transparent; border: none; }}"
         )
         if self._icon_label is not None:
             self._icon_label.set_color(text)
