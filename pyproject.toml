@@ -33,6 +33,8 @@ packages = ["src/mc_designsystem"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+addopts = "--import-mode=importlib"
+pythonpath = ["."]
 
 [tool.isort]
 profile = "black"
