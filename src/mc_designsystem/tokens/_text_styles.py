@@ -1,3 +1,5 @@
+"""Estilos de texto: tipografia combinada com o papel de cor."""
+
 from dataclasses import dataclass
 from enum import Enum
 
@@ -9,11 +11,15 @@ from ._typography import TYPOGRAPHY, DSTypographyToken
 
 @dataclass(frozen=True)
 class DSTextStyle:
-    """Tipografia + papel de cor. `role` é o papel da `DSPalette` que dá a cor do texto."""
+    """Estilo de texto completo: tipografia, cor e tratamentos opcionais.
+
+    `role` é o papel da `DSPalette` que dá a cor do texto. `letter_spacing` é uma fração do tamanho
+    da fonte (0.06 = 6%); `uppercase` indica que o componente exibe o texto em caixa alta.
+    """
 
     token: DSTypographyToken
     role: DSPaletteRole
-    letter_spacing: float | None = None  # em (ex: 0.06 = 6%); None = sem espaçamento
+    letter_spacing: float | None = None
     uppercase: bool = False
 
     def to_qfont(self) -> QFont:
@@ -70,7 +76,11 @@ _TEXT_STYLES: dict[str, DSTextStyle] = {
 
 
 class DSLabelStyle(Enum):
-    """Casos semânticos do moodboard. O componente extrai o DSTextStyle via `.text_style`."""
+    """Estilo de texto semântico do moodboard, escolhido pelo papel e não pela fonte.
+
+    Os membros `mono*` usam a fonte monoespaçada. O componente obtém o `DSTextStyle` correspondente
+    com `text_style`.
+    """
 
     title = "title"
     numeric = "numeric"
@@ -99,4 +109,5 @@ class DSLabelStyle(Enum):
 
     @property
     def text_style(self) -> DSTextStyle:
+        """`DSTextStyle` associado a este caso."""
         return _TEXT_STYLES[self.value]

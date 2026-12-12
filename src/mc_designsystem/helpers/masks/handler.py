@@ -1,4 +1,7 @@
+"""Aplicação de uma máscara de entrada a um `QLineEdit`."""
+
 from decimal import Decimal
+from typing import override
 
 from PyQt6.QtCore import QEvent, QObject, Qt
 from PyQt6.QtWidgets import QLineEdit
@@ -7,6 +10,18 @@ from .types import DSInputMask, only_digits
 
 
 class DSMaskHandler(QObject):
+    """Formata o texto de um `QLineEdit` conforme uma `DSInputMask`, enquanto o usuário digita.
+
+    Instalado como filho do `line_edit`, reformata a cada edição e mantém o cursor junto dos dígitos;
+    `Backspace` e `Delete` ao lado de um separador removem o dígito vizinho. Já formata o texto
+    existente na criação. Em geral é criado por `DSMaskable.set_mask`.
+
+    ```python
+    handler = DSMaskHandler(DSInputMask.CPF, line_edit)
+    handler.is_complete
+    ```
+    """
+
     def __init__(self, mask: DSInputMask, line_edit: QLineEdit) -> None:
         super().__init__(line_edit)
         self._mask = mask
@@ -22,28 +37,35 @@ class DSMaskHandler(QObject):
 
     @property
     def mask(self) -> DSInputMask:
+        """Máscara aplicada."""
         return self._mask
 
     @property
     def placeholder(self) -> str:
+        """Texto de exemplo da máscara."""
         return self._mask.placeholder
 
     @property
     def raw_text(self) -> str:
+        """Só os dígitos do campo, sem a formatação."""
         return self._mask.digits(self._edit.text())
 
     @property
     def value(self) -> Decimal | None:
+        """Valor do campo como `Decimal`; `None` se a máscara não é monetária ou o campo está vazio."""
         return self._mask.to_decimal(self._edit.text())
 
     @property
     def is_complete(self) -> bool:
+        """Se o campo tem os dígitos que a máscara exige."""
         return self._mask.is_complete(self._edit.text())
 
     def format(self, text: str) -> str:
+        """`text` formatado pela máscara."""
         return self._mask.format(text)
 
     def detach(self) -> None:
+        """Desliga a máscara do campo, que mantém o texto atual; repetir a chamada não faz nada."""
         if not self._attached:
             return
         self._attached = False
@@ -52,6 +74,7 @@ class DSMaskHandler(QObject):
 
     # ── Internos ─────────────────────────────────────────────────────────────
 
+    @override
     def eventFilter(self, watched, event) -> bool:
         if event.type() == QEvent.Type.KeyPress:
             self._key = event.key()

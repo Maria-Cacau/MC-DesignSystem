@@ -1,3 +1,7 @@
+"""Barra de rolagem do DS e o QSS que a estiliza."""
+
+from typing import override
+
 from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtWidgets import QAbstractScrollArea, QScrollBar
 
@@ -21,10 +25,12 @@ class DSScrollBar(QScrollBar):
         super().__init__(orientation, parent)
         self.setProperty(_HOVER_PROPERTY, False)
 
+    @override
     def enterEvent(self, event) -> None:
         super().enterEvent(event)
         self._set_hover(True)
 
+    @override
     def leaveEvent(self, event: QEvent) -> None:
         super().leaveEvent(event)
         self._set_hover(False)
@@ -38,7 +44,7 @@ class DSScrollBar(QScrollBar):
 
 
 def ds_scrollbar_setup(area: QAbstractScrollArea) -> None:
-    """Troca as barras da área por `DSScrollBar`, vertical e horizontal; repetir a chamada não faz nada."""
+    """Troca as barras vertical e horizontal da `area` por `DSScrollBar`; repetir a chamada não faz nada."""
     if not isinstance(area.verticalScrollBar(), DSScrollBar):
         area.setVerticalScrollBar(DSScrollBar(Qt.Orientation.Vertical))
     if not isinstance(area.horizontalScrollBar(), DSScrollBar):
@@ -71,7 +77,11 @@ def _orientation_style(
 
 
 def ds_scrollbar_style(palette: DSPalette) -> str:
-    """QSS das barras vertical e horizontal sem setas: haste de 6px (8px no hover e no arrasto) numa barra de 10px."""
+    """QSS das barras vertical e horizontal sem setas, nas cores da `palette`.
+
+    A haste tem 6px (8px no hover e no arrasto) numa barra de 10px. Aplicar no widget que contém a
+    área de rolagem, depois de `ds_scrollbar_setup`.
+    """
     inset, inset_hot = (
         (_BAR_THICKNESS - _THUMB_REST) // 2,
         (_BAR_THICKNESS - _THUMB_ACTIVE) // 2,

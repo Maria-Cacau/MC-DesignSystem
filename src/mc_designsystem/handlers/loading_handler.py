@@ -1,8 +1,14 @@
+"""Mixin de animação de carregamento."""
+
 from PyQt6.QtCore import QTimer
 
 
 class DSLoadingHandler:
-    """Mixin que adiciona comportamento de loading animado a qualquer componente QObject."""
+    """Mixin que anima um spinner de texto em um componente `QObject`.
+
+    O componente chama `_setup_loading` no `__init__`, implementa `_on_loading_tick` para exibir cada
+    frame e usa `_start_loading` e `_stop_loading` para ligar e desligar a animação.
+    """
 
     _SPINNER_FRAMES = ("⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏")
 

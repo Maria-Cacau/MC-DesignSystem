@@ -1,3 +1,5 @@
+"""Tokens de tipografia do design system."""
+
 from dataclasses import dataclass
 
 from PyQt6.QtGui import QFont
@@ -7,12 +9,18 @@ from ._fonts import DSFontFamily
 
 @dataclass(frozen=True)
 class DSTypographyToken:
+    """Fonte de um papel visual: família, tamanho em pt, peso e dígitos tabulares opcionais.
+
+    Com `tabular`, os dígitos têm largura uniforme (OpenType `tnum`), para alinhar colunas numéricas.
+    """
+
     family: DSFontFamily
     size_pt: int
     weight: QFont.Weight
     tabular: bool = False  # OpenType tnum — dígitos de largura uniforme
 
     def to_qfont(self) -> QFont:
+        """`QFont` equivalente ao token."""
         font = QFont(self.family.value.name, self.size_pt)
         font.setWeight(self.weight)
         if self.tabular:
@@ -21,7 +29,10 @@ class DSTypographyToken:
 
 
 class DSTypographyTokens:
-    """Instâncias nomeadas de DSTypographyToken — um token por papel visual do moodboard."""
+    """Um `DSTypographyToken` por papel visual do moodboard, em sans (Segoe UI Variable) e mono (Cascadia Code).
+
+    `TYPOGRAPHY` é a instância única.
+    """
 
     # ── Sans — Segoe UI Variable ─────────────────────────────────────────────
     title = DSTypographyToken(DSFontFamily.SANS, 20, QFont.Weight.DemiBold)
