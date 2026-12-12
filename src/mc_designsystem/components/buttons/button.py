@@ -36,7 +36,7 @@ _QT_ICON_TEXT_GAP = 3
 _BUTTON_FONT = DSTypographyToken(DSFontFamily.SANS, 13, QFont.Weight.Medium)
 
 
-class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
+class DSButton(DSPaletteable, DSImageable, DSLoadingHandler, QPushButton):
     """Botão de comando com tipo visual, estado e ícone opcional.
 
     O `type` define altura, cores e largura mínima; o `width_mode` decide se o botão respeita essa
@@ -64,6 +64,7 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
         parent=None,
     ) -> None:
         super().__init__(text, parent)
+        self._init_loading()
         self._init_imageable(image)
         self._setup_palette(palette)
         self.setFont(_BUTTON_FONT.to_qfont())
@@ -79,7 +80,6 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
         self.setFixedHeight(type.height)
         self._apply_width()
 
-        self._setup_loading()
         self._apply_image()
 
     # ── API pública ──────────────────────────────────────────────────────────
@@ -97,6 +97,8 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
     def _apply_image(self) -> None:
         color = self._apply_style()
         self._icon_color = color
+        if self.is_loading:
+            return
         if self.image is None:
             self.setIcon(DSImage().icon)
             return
@@ -141,18 +143,14 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
 
     def update_state(self, state: DSButtonState) -> None:
         """Aplica o estado; toda transição parte do estado padrão, sem herdar o anterior."""
-        was_loading = self._state == DSButtonState.LOADING
         self._state = state
 
         # Todo estado parte da mesma base — sem isso, um DISABLED anterior
         # deixaria a opacidade e o enabled=False presos numa transição pra
         # LOADING, já que só DEFAULT limpava esses dois explicitamente.
-        self._stop_loading()
+        self.set_loading(state == DSButtonState.LOADING)
         self.setEnabled(True)
         self.setGraphicsEffect(None)
-        if was_loading:
-            self._apply_width()
-            self._apply_image()
 
         match state:
             case DSButtonState.DEFAULT:
@@ -164,11 +162,6 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
                 effect = QGraphicsOpacityEffect(self)
                 effect.setOpacity(_DISABLED_OPACITY)
                 self.setGraphicsEffect(effect)
-
-            case DSButtonState.LOADING:
-                self._freeze_width()
-                self.setIcon(DSImage().icon)
-                self._start_loading()
 
     def set_action(self, callback: Callable[[], None]) -> None:
         """Conecta `callback` ao clique."""
@@ -199,10 +192,6 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
             self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
         elif self._type.min_width is not None:
             self.setMinimumWidth(self._type.min_width)
-
-    def _freeze_width(self) -> None:
-        width = self.width() if self.isVisible() else self.sizeHint().width()
-        self.setFixedWidth(max(width, self.minimumWidth()))
 
     # ── Estilo ───────────────────────────────────────────────────────────────
 
@@ -258,6 +247,14 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
         return bg, bg_hover, text, border
 
     # ── DSLoadingHandler ─────────────────────────────────────────────────────
+
+    def _hide_loading_content(self) -> None:
+        self.setText("")
+        self.setIcon(DSImage().icon)
+
+    def _show_loading_content(self) -> None:
+        self.setText(self._label)
+        self._apply_image()
 
     def _on_loading_tick(self, frame: str) -> None:
         self.setText(frame)

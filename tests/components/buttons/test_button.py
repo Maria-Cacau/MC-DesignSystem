@@ -21,6 +21,7 @@
 - Loading keeps the size of the button
 - Loading shows only the spinner without icon
 - Leaving loading restores text, icon and size rules
+- Changing width mode during loading keeps the size
 - Palette recolors fill and hover
 - Palette none returns to brand fill
 - Refresh style applies manual color
@@ -271,6 +272,24 @@ class TestButton:
         assert button.minimumWidth() == minimum
         assert button.maximumWidth() == maximum
         assert button.sizePolicy().horizontalPolicy() == policy
+
+    def test_changing_width_mode_during_loading_keeps_the_size(self, make):
+        """Width mode applied while loading takes effect only after loading ends."""
+        # Given
+        button = make("Consultar", width_mode=DSButtonWidth.DEFAULT)
+        button.show()
+        before = button.size()
+        button.update_state(DSButtonState.LOADING)
+        # When
+        button.width_mode = DSButtonWidth.AUTO
+        # Then
+        assert button.size() == before
+        assert button.minimumWidth() == before.width()
+        # When
+        button.update_state(DSButtonState.DEFAULT)
+        # Then
+        assert button.minimumWidth() == DSButtonWidth.AUTO.min_width
+        assert button.sizePolicy().horizontalPolicy() == QSizePolicy.Policy.Fixed
 
     def test_palette_recolors_fill_and_hover(self, make):
         # Given
