@@ -1,9 +1,8 @@
 name: ci
 
+# Pull requests only: on main the same checks run as the `ci` box of release.yml.
 on:
   pull_request:
-  push:
-    branches: [main]
 
 permissions:
   contents: read
