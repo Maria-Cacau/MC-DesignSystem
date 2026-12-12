@@ -28,6 +28,11 @@ test = ["pytest", "pytest-qt", "pytest-regressions", "pillow", "numpy"]
 [tool.hatch.version]
 source = "vcs"
 
+# Pre-release tags (X.Y.Z-dev.N from a dev release) are not versions: without this, every build after
+# a dev release fails with "choosing custom numbers for the .devX distance is not supported".
+[tool.hatch.version.raw-options]
+git_describe_command = ["git", "describe", "--dirty", "--tags", "--long", "--match", "[0-9]*.[0-9]*.[0-9]*", "--exclude", "*-*"]
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/mc_designsystem"]
 
