@@ -4,6 +4,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
 from mc_designsystem.components.indicators import DSCircle
+from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -19,9 +20,6 @@ _DOT_DIAMETER = 6
 _PADDING_H = LAYOUT.space14
 _GAP = LAYOUT.space8
 _RADIUS = LAYOUT.radius8
-_OBJECT_NAME = "DSStatusBar"
-_TEXT_NAME = "DSStatusBarText"
-_TRAILING_NAME = "DSStatusBarTrailing"
 
 
 class DSStatusBar(DSPaletteable, QFrame):
@@ -49,18 +47,18 @@ class DSStatusBar(DSPaletteable, QFrame):
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
-        self.setObjectName(_OBJECT_NAME)
+        ds_set_style_role(self, DSStyleRole.STATUS_BAR)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFixedHeight(_HEIGHT)
 
         self._dot = DSCircle(_DOT_DIAMETER, status.color, parent=self)
 
         self._text_label = QLabel(text)
-        self._text_label.setObjectName(_TEXT_NAME)
+        ds_set_style_role(self._text_label, DSStyleRole.STATUS_BAR_TEXT)
         self._text_label.setFont(TYPOGRAPHY.caption_muted.to_qfont())
 
         self._trailing_label = QLabel()
-        self._trailing_label.setObjectName(_TRAILING_NAME)
+        ds_set_style_role(self._trailing_label, DSStyleRole.STATUS_BAR_TRAILING)
         self._trailing_label.setFont(TYPOGRAPHY.mono_muted.to_qfont())
 
         layout = QHBoxLayout(self)
@@ -133,7 +131,7 @@ class DSStatusBar(DSPaletteable, QFrame):
     def _apply_palette(self) -> None:
         text = qss_color(self.palette.text_subtle)
         self.setStyleSheet(
-            f"#{_OBJECT_NAME} {{"
+            f"{ds_style_selector(DSStyleRole.STATUS_BAR)} {{"
             f"  background-color: {qss_color(self.palette.surface)};"
             "  border: none;"
             f"  border-top: 1px solid {qss_color(self.palette.border_subtle)};"
@@ -142,5 +140,7 @@ class DSStatusBar(DSPaletteable, QFrame):
             f"  border-bottom-left-radius: {_RADIUS}px;"
             f"  border-bottom-right-radius: {_RADIUS}px;"
             "}"
-            f"#{_TEXT_NAME}, #{_TRAILING_NAME} {{ color: {text}; background: transparent; border: none; }}"
+            f"{ds_style_selector(DSStyleRole.STATUS_BAR_TEXT)}, "
+            f"{ds_style_selector(DSStyleRole.STATUS_BAR_TRAILING)} "
+            f"{{ color: {text}; background: transparent; border: none; }}"
         )

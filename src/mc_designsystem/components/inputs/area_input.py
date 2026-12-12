@@ -4,6 +4,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QPlainTextEdit, QWidget
 
 from mc_designsystem.components.types import DSSizeMode
+from mc_designsystem.helpers import DSStyleRole, ds_style_selector
 from mc_designsystem.helpers.scrollbar import ds_scrollbar_setup, ds_scrollbar_style
 from mc_designsystem.tokens import TYPOGRAPHY, DSPalette
 
@@ -83,7 +84,8 @@ class DSAreaInput(DSInputBase):
         return True
 
     def _editor_qss(self, palette: DSPalette) -> str:
-        return f"#DSInputEditor {{ padding: {_PADDING_V}px 0; }}" + ds_scrollbar_style(
+        editor = ds_style_selector(DSStyleRole.INPUT_EDITOR)
+        return f"{editor} {{ padding: {_PADDING_V}px 0; }}" + ds_scrollbar_style(
             palette
         )
 

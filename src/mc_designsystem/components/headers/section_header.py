@@ -3,12 +3,12 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
+from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
 from mc_designsystem.tokens import LAYOUT, DSLabelStyle, DSPalette, qss_color
 
 from ..label import DSLabel
 from ..palette import DSPaletteable
 
-_OBJECT_NAME = "DSSectionHeader"
 _PADDING_BOTTOM = LAYOUT.space8
 _ACTIONS_GAP = LAYOUT.space8
 
@@ -31,7 +31,7 @@ class DSSectionHeader(DSPaletteable, QWidget):
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
-        self.setObjectName(_OBJECT_NAME)
+        ds_set_style_role(self, DSStyleRole.SECTION_HEADER)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._apply_border()
 
@@ -67,10 +67,10 @@ class DSSectionHeader(DSPaletteable, QWidget):
         self._title_label.set_palette(self.palette)
 
     def _apply_border(self) -> None:
-        # Seletor por objectName: um seletor de tipo cascateia a borda para os
+        # Seletor por papel de estilo: um seletor de tipo cascateia a borda para os
         # filhos (QLabel herda de QFrame).
         self.setStyleSheet(
-            f"#{_OBJECT_NAME} {{ border-bottom: 1px solid {qss_color(self.palette.border_subtle)}; }}"
+            f"{ds_style_selector(DSStyleRole.SECTION_HEADER)} {{ border-bottom: 1px solid {qss_color(self.palette.border_subtle)}; }}"
         )
 
     def add_action(self, widget: QWidget) -> None:

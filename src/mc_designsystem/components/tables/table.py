@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
 from mc_designsystem.helpers.scrollbar import ds_scrollbar_setup, ds_scrollbar_style
 from mc_designsystem.tokens import (
     LAYOUT,
@@ -37,9 +38,6 @@ def _check_mode(mode: DSSizeMode) -> None:
     if mode is DSSizeMode.FILL:
         raise ValueError("DSTable does not support DSSizeMode.FILL; use FIT or FIXED")
 
-
-_VIEW_NAME = "DSTableView"
-_HEADER_NAME = "DSTableHeader"
 
 _CELL_PADDING_V = LAYOUT.space8 + 1  # 9px do moodboard, fora da escala de 4pt
 _CELL_PADDING_H = LAYOUT.space12 + 1  # 13px do moodboard, fora da escala de 4pt
@@ -99,7 +97,7 @@ def _as_badge(value) -> DSTableBadge | None:
 
 def _view_qss(palette: DSPalette) -> str:
     return (
-        f"#{_VIEW_NAME} {{ background-color: {qss_color(palette.surface)}; border: none; }}"
+        f"{ds_style_selector(DSStyleRole.TABLE_VIEW)} {{ background-color: {qss_color(palette.surface)}; border: none; }}"
         + ds_scrollbar_style(palette)
     )
 
@@ -265,13 +263,13 @@ class _DSHeader(QHeaderView):
         self.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
         self.setFixedHeight(_header_height())
         # A área à direita da última seção (quando um max_width deixa sobra) não passa por paintSection.
-        self.setObjectName(_HEADER_NAME)
+        ds_set_style_role(self, DSStyleRole.TABLE_HEADER)
         self.apply_palette(palette)
 
     def apply_palette(self, palette: DSPalette) -> None:
         self.palette = palette
         self.setStyleSheet(
-            f"#{_HEADER_NAME} {{ background-color: {qss_color(palette.surface_subtle)}; border: none; }}"
+            f"{ds_style_selector(DSStyleRole.TABLE_HEADER)} {{ background-color: {qss_color(palette.surface_subtle)}; border: none; }}"
         )
         self.viewport().update()
 
@@ -427,11 +425,11 @@ class _DSBand(QWidget):
 class _DSSlot(QFrame):
     """Moldura de um widget livre (faixa acima ou abaixo da tabela) com o separador voltado para a tabela."""
 
-    def __init__(self, name: str, border_side: str, palette: DSPalette) -> None:
+    def __init__(self, role: DSStyleRole, border_side: str, palette: DSPalette) -> None:
         super().__init__()
-        self._name = name
+        self._role = role
         self._border_side = border_side
-        self.setObjectName(name)
+        ds_set_style_role(self, role)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.apply_palette(palette)
         self._layout = QHBoxLayout(self)
@@ -441,7 +439,7 @@ class _DSSlot(QFrame):
 
     def apply_palette(self, palette: DSPalette) -> None:
         self.setStyleSheet(
-            f"#{self._name} {{ border: none; {self._border_side}: 1px solid {qss_color(palette.border_subtle)}; }}"
+            f"{ds_style_selector(self._role)} {{ border: none; {self._border_side}: 1px solid {qss_color(palette.border_subtle)}; }}"
         )
 
     @property
@@ -509,14 +507,18 @@ class DSTable(DSContainer):
         self._delegate = _DSRowDelegate(self._columns, self.palette)
         self._view = self._build_view()
 
-        self._header_slot = _DSSlot("DSTableHeaderSlot", "border-bottom", self.palette)
+        self._header_slot = _DSSlot(
+            DSStyleRole.TABLE_HEADER_SLOT, "border-bottom", self.palette
+        )
         self._header_band = _DSBand(
             self._columns, self.palette, 0, _HEADER_BORDER, DSPaletteRole.BORDER_SUBTLE
         )
         self._footer_band = _DSBand(
             self._columns, self.palette, _FOOTER_BORDER, 0, DSPaletteRole.BORDER
         )
-        self._footer_slot = _DSSlot("DSTableFooterSlot", "border-top", self.palette)
+        self._footer_slot = _DSSlot(
+            DSStyleRole.TABLE_FOOTER_SLOT, "border-top", self.palette
+        )
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -536,7 +538,7 @@ class DSTable(DSContainer):
 
     def _build_view(self) -> _DSTableView:
         view = _DSTableView()
-        view.setObjectName(_VIEW_NAME)
+        ds_set_style_role(view, DSStyleRole.TABLE_VIEW)
         view.setStyleSheet(_view_qss(self.palette))
         ds_scrollbar_setup(view)
         view.setModel(self._model)

@@ -6,6 +6,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
 
+from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -25,7 +26,6 @@ _PADDING_V = LAYOUT.space8
 _PADDING_H = LAYOUT.space14
 _GAP = LAYOUT.space8
 _BORDER_ALPHA = 0.2
-_OBJECT_NAME = "DSNotice"
 
 
 class DSNotice(DSPaletteable, DSImageable, QFrame):
@@ -56,7 +56,7 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
     ) -> None:
         super().__init__(parent)
         self._init_imageable(image)
-        self.setObjectName(_OBJECT_NAME)
+        ds_set_style_role(self, DSStyleRole.NOTICE)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self._status = status
         self._accent = accent
@@ -67,7 +67,7 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
         self._text_label = QLabel(text)
         self._text_label.setFont(TYPOGRAPHY.caption_medium.to_qfont())
         self._text_label.setWordWrap(True)
-        self._text_label.setObjectName("DSNoticeText")
+        ds_set_style_role(self._text_label, DSStyleRole.NOTICE_TEXT)
 
         self._layout = QHBoxLayout(self)
         self._layout.setContentsMargins(_PADDING_H, _PADDING_V, _PADDING_H, _PADDING_V)
@@ -157,12 +157,12 @@ class DSNotice(DSPaletteable, DSImageable, QFrame):
             border = self.palette.border_subtle
 
         self.setStyleSheet(
-            f"#{_OBJECT_NAME} {{"
+            f"{ds_style_selector(DSStyleRole.NOTICE)} {{"
             f"  background-color: {qss_color(background)};"
             f"  border: 1px solid {qss_color(border)};"
             f"  border-radius: {LAYOUT.radius8}px;"
             "}"
-            f"#DSNoticeText {{ color: {qss_color(text)}; background: transparent; border: none; }}"
+            f"{ds_style_selector(DSStyleRole.NOTICE_TEXT)} {{ color: {qss_color(text)}; background: transparent; border: none; }}"
         )
         if self._icon_label is not None:
             self._icon_label.set_color(text)

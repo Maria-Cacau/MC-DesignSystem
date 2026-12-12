@@ -6,6 +6,7 @@ from PyQt6.QtCore import QEvent, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath
 from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QSizePolicy
 
+from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -20,9 +21,6 @@ from ..images._image_label import DSImageLabel
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
 from ..palette import DSPaletteable
-
-_OBJECT_NAME = "DSNavItem"
-_TEXT_NAME = "DSNavItemText"
 
 _PADDING_V = LAYOUT.space4
 _PADDING_H = LAYOUT.space8
@@ -57,7 +55,6 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
         super().__init__(parent)
         self._init_imageable(image)
         self._setup_palette(palette or DSPalette.dark_brand())
-        self.setObjectName(_OBJECT_NAME)
         self.setCheckable(True)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
@@ -68,7 +65,7 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
         self._tag_color = tag_color
 
         self._text_label = QLabel(text)
-        self._text_label.setObjectName(_TEXT_NAME)
+        ds_set_style_role(self._text_label, DSStyleRole.NAV_ITEM_TEXT)
         self._text_label.setAttribute(
             Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
         )
@@ -222,7 +219,7 @@ class _DSNavItemButton(DSPaletteable, DSImageable, QAbstractButton):
             font.setWeight(QFont.Weight.DemiBold)
         self._text_label.setFont(font)
         self._text_label.setStyleSheet(
-            f"#{_TEXT_NAME} {{ color: {qss_color(color)}; background: transparent; border: none; }}"
+            f"{ds_style_selector(DSStyleRole.NAV_ITEM_TEXT)} {{ color: {qss_color(color)}; background: transparent; border: none; }}"
         )
         if self._icon_label is not None:
             self._icon_label.set_color(color)

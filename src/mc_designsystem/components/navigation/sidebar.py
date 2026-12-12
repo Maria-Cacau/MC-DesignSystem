@@ -6,6 +6,7 @@ from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QButtonGroup, QFrame, QVBoxLayout, QWidget
 
+from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
 from mc_designsystem.tokens import (
     LAYOUT,
     DSLabelStyle,
@@ -18,8 +19,6 @@ from ..label import DSLabel
 from ..palette import DSPaletteable
 from .nav_item import _DSNavItemButton
 from .types import DSNavGroup, DSNavItem
-
-_OBJECT_NAME = "DSSidebar"
 
 _WIDTH = 220
 _DIVIDER_ALPHA = 0.08
@@ -56,7 +55,7 @@ class DSSidebar(DSPaletteable, QFrame):
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
-        self.setObjectName(_OBJECT_NAME)
+        ds_set_style_role(self, DSStyleRole.SIDEBAR)
         self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFixedWidth(_WIDTH)
         self._apply_background()
@@ -147,7 +146,7 @@ class DSSidebar(DSPaletteable, QFrame):
 
     def _apply_background(self) -> None:
         self.setStyleSheet(
-            f"#{_OBJECT_NAME} {{ background-color: {qss_color(self.palette.surface)}; border: none; }}"
+            f"{ds_style_selector(DSStyleRole.SIDEBAR)} {{ background-color: {qss_color(self.palette.surface)}; border: none; }}"
         )
 
     def set_item_tag(
@@ -205,7 +204,7 @@ class DSSidebar(DSPaletteable, QFrame):
 
 def _make_divider(palette: DSPalette) -> QFrame:
     divider = QFrame()
-    divider.setObjectName("DSSidebarDivider")
+    ds_set_style_role(divider, DSStyleRole.SIDEBAR_DIVIDER)
     divider.setFixedHeight(1)
     _style_divider(divider, palette)
     return divider
@@ -214,5 +213,5 @@ def _make_divider(palette: DSPalette) -> QFrame:
 def _style_divider(divider: QFrame, palette: DSPalette) -> None:
     color = qss_color(with_alpha(palette.fill, _DIVIDER_ALPHA))
     divider.setStyleSheet(
-        f"#DSSidebarDivider {{ background-color: {color}; border: none; }}"
+        f"{ds_style_selector(DSStyleRole.SIDEBAR_DIVIDER)} {{ background-color: {color}; border: none; }}"
     )

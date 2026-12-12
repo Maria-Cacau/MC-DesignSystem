@@ -8,6 +8,7 @@ from PyQt6.QtGui import QFont, QPalette, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 
 from mc_designsystem.components.types import DSOption
+from mc_designsystem.helpers import DSStyleRole, ds_style_selector
 from mc_designsystem.helpers.scrollbar import ds_scrollbar_setup, ds_scrollbar_style
 from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSPalette, qss_color
 
@@ -123,11 +124,12 @@ class DSSelectInput(DSInputBase):
         return True
 
     def _editor_qss(self, palette: DSPalette) -> str:
+        editor = ds_style_selector(DSStyleRole.INPUT_EDITOR)
         return (
             "QComboBox::drop-down { subcontrol-origin: padding; subcontrol-position: center right; "
             f"width: {DROP_DOWN_W}px; border: none; background: transparent; }}"
             "QComboBox::down-arrow { image: none; width: 0; height: 0; }"
-            f'#DSInputEditor[empty="true"]:enabled {{ color: {qss_color(palette.text_subtle)}; }}'
+            f'{editor}[empty="true"]:enabled {{ color: {qss_color(palette.text_subtle)}; }}'
             f"QComboBox QAbstractItemView {{ background: {qss_color(palette.surface)}; "
             f"border: 1px solid {qss_color(palette.border)}; outline: 0; "
             f"color: {qss_color(palette.text)}; }}"
@@ -136,9 +138,9 @@ class DSSelectInput(DSInputBase):
             f"QComboBox QAbstractItemView::item:selected {{ background: {qss_color(palette.surface_subtle)}; "
             f"color: {qss_color(palette.text)}; }}"
             f"QComboBox QAbstractItemView::item:disabled {{ color: {qss_color(palette.text_subtle)}; }}"
-            "#DSInputEditor QLineEdit { background: transparent; border: none; padding: 0; "
+            f"{editor} QLineEdit {{ background: transparent; border: none; padding: 0; "
             f"color: {qss_color(palette.text)}; }}"
-            f"#DSInputEditor QLineEdit:disabled {{ color: {qss_color(palette.text_disabled)}; }}"
+            f"{editor} QLineEdit:disabled {{ color: {qss_color(palette.text_disabled)}; }}"
         )
 
     # ── API pública ──────────────────────────────────────────────────────────

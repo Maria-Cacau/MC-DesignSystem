@@ -4,11 +4,10 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QLabel
 
+from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
 from mc_designsystem.tokens import DSIcon, DSIconSize, qss_color
 
 from ._icon_paint import glyph, icon_font
-
-_OBJECT_NAME = "DSIconLabel"
 
 
 class DSIconLabel(QLabel):
@@ -26,7 +25,7 @@ class DSIconLabel(QLabel):
         self, icon: DSIcon, size: DSIconSize, color: QColor, parent=None
     ) -> None:
         super().__init__(glyph(icon), parent)
-        self.setObjectName(_OBJECT_NAME)
+        ds_set_style_role(self, DSStyleRole.ICON_LABEL)
         self.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self.setFont(icon_font(size))
         self.setFixedSize(int(size), int(size))
@@ -39,4 +38,6 @@ class DSIconLabel(QLabel):
 
     def set_color(self, color: QColor) -> None:
         """Troca a cor do glifo."""
-        self.setStyleSheet(f"#{_OBJECT_NAME} {{ color: {qss_color(color)}; }}")
+        self.setStyleSheet(
+            f"{ds_style_selector(DSStyleRole.ICON_LABEL)} {{ color: {qss_color(color)}; }}"
+        )

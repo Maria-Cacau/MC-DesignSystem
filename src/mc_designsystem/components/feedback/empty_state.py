@@ -6,6 +6,7 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLabel, QVBoxLayout
 
+from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -66,10 +67,12 @@ class DSEmptyState(DSImageable, DSContainer):
         )
 
         self._title_label = self._build_label(
-            title, _TITLE_FONT.to_qfont(), "DSEmptyStateTitle"
+            title, _TITLE_FONT.to_qfont(), DSStyleRole.EMPTY_STATE_TITLE
         )
         self._message_label = self._build_label(
-            message or "", TYPOGRAPHY.caption.to_qfont(), "DSEmptyStateMessage"
+            message or "",
+            TYPOGRAPHY.caption.to_qfont(),
+            DSStyleRole.EMPTY_STATE_MESSAGE,
         )
         self._apply_label_colors()
         self._message_label.setVisible(message is not None)
@@ -116,17 +119,22 @@ class DSEmptyState(DSImageable, DSContainer):
         self._apply_label_colors()
 
     def _apply_label_colors(self) -> None:
-        for label, color in (
-            (self._title_label, self.palette.text_muted),
-            (self._message_label, self.palette.text_subtle),
+        for label, role, color in (
+            (self._title_label, DSStyleRole.EMPTY_STATE_TITLE, self.palette.text_muted),
+            (
+                self._message_label,
+                DSStyleRole.EMPTY_STATE_MESSAGE,
+                self.palette.text_subtle,
+            ),
         ):
-            name = label.objectName()
-            # Escopo por objectName: o seletor de tipo cascatearia para os filhos.
-            label.setStyleSheet(f"#{name} {{ color: {qss_color(color)}; }}")
+            # Escopo por papel de estilo: o seletor de tipo cascatearia para os filhos.
+            label.setStyleSheet(
+                f"{ds_style_selector(role)} {{ color: {qss_color(color)}; }}"
+            )
 
-    def _build_label(self, text: str, font: QFont, name: str) -> QLabel:
+    def _build_label(self, text: str, font: QFont, role: DSStyleRole) -> QLabel:
         label = QLabel(text)
-        label.setObjectName(name)
+        ds_set_style_role(label, role)
         label.setFont(font)
         label.setWordWrap(True)
         label.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)

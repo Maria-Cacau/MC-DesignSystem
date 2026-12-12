@@ -13,6 +13,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
 from mc_designsystem.tokens import (
     LAYOUT,
     DSIcon,
@@ -49,8 +50,6 @@ _BUTTON_MIN_WIDTH = 88
 _BUTTON_HEIGHT = 32
 _DEFAULT_ACTION = "OK"
 _CANCEL_TEXT = "Cancelar"
-_OBJECT_NAME = "DSDialog"
-_BAND_NAME = "DSDialogBand"
 
 
 class DSDialog(DSPaletteable, QDialog):
@@ -114,7 +113,7 @@ class DSDialog(DSPaletteable, QDialog):
         self._actions = tuple(actions)
         self._chosen: DSDialogAction | None = None
 
-        self.setObjectName(_OBJECT_NAME)
+        ds_set_style_role(self, DSStyleRole.DIALOG)
         self.setModal(True)
         self.setWindowTitle(window_title or title)
         self.setWindowFlag(Qt.WindowType.WindowContextHelpButtonHint, False)
@@ -296,7 +295,7 @@ class DSDialog(DSPaletteable, QDialog):
 
     def _build_band(self) -> QFrame:
         band = QFrame()
-        band.setObjectName(_BAND_NAME)
+        ds_set_style_role(band, DSStyleRole.DIALOG_BAND)
         band.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         layout = QHBoxLayout(band)
         layout.setContentsMargins(
@@ -353,8 +352,8 @@ class DSDialog(DSPaletteable, QDialog):
 
     def _apply_style(self) -> None:
         self.setStyleSheet(
-            f"#{_OBJECT_NAME} {{ background-color: {qss_color(self.palette.surface)}; }}"
-            f"#{_BAND_NAME} {{"
+            f"{ds_style_selector(DSStyleRole.DIALOG)} {{ background-color: {qss_color(self.palette.surface)}; }}"
+            f"{ds_style_selector(DSStyleRole.DIALOG_BAND)} {{"
             f"  background-color: {qss_color(self.palette.surface_subtle)};"
             "  border: none;"
             f"  border-top: 1px solid {qss_color(self.palette.border)};"
