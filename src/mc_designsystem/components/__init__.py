@@ -11,6 +11,7 @@ from .buttons import (
     DSButtonWidth,
 )
 from .cards import DSStatCard
+from .charts import DSBarChart, DSBarChartItem, DSBarChartStyle
 from .containers import DSContainer, DSContainerStyle
 from .dialogs import (
     DSDialog,
