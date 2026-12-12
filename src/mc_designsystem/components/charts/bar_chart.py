@@ -1,22 +1,202 @@
 """Gráfico de barras horizontais, uma linha por item."""
 
 from collections.abc import Iterable
+from dataclasses import dataclass
 from typing import override
 
-from PyQt6.QtCore import QRect, QRectF, QSize, Qt
-from PyQt6.QtGui import QColor, QFontMetrics, QPainter
-from PyQt6.QtWidgets import QSizePolicy, QWidget
+from PyQt6.QtCore import QPoint, QRect, QRectF, QSize, Qt
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QPainter
+from PyQt6.QtWidgets import (
+    QFrame,
+    QScrollArea,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
 
-from mc_designsystem.helpers import DSIdentifiable
+from mc_designsystem.components.scroll.scroll_bar import (
+    ds_scrollbar_setup,
+    ds_scrollbar_style,
+)
+from mc_designsystem.helpers import (
+    DSIdentifiable,
+    DSIdentifierPart,
+    ds_apply_part_name,
+)
 from mc_designsystem.tokens import DSLabelStyle, DSPalette, DSPaletteRole, with_alpha
 
 from ..palette import DSPaletteable
+from ..types import DSSizeMode
 from .types import DSBarChartItem, DSBarChartStyle
 
 _DIMMED_ALPHA = 0.7
 _MIN_TRACK_WIDTH = 120
+_DEFAULT_FIXED_HEIGHT = 240
 _ALIGN_LEFT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 _ALIGN_RIGHT = Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter
+
+
+def _check_mode(mode: DSSizeMode) -> None:
+    if mode is DSSizeMode.FILL:
+        raise ValueError(
+            "DSBarChart does not support DSSizeMode.FILL; use FIT or FIXED"
+        )
+
+
+@dataclass(frozen=True)
+class _DSBarChartLayout:
+    label_font: QFont
+    value_font: QFont
+    label_metrics: QFontMetrics
+    text_color: QColor
+    track_color: QColor
+    bar_color: QColor
+    dimmed_color: QColor
+    maximum: float
+    highlight_max: bool
+    label_width: int
+    value_left: int
+    value_width: int
+    track_left: int
+    track_width: int
+    bar_height: int
+    radius: float
+
+    @classmethod
+    def build(cls, chart: "DSBarChart", width: int) -> "_DSBarChartLayout":
+        geometry = chart.style.value
+        label_font = chart.label_style.text_style.to_qfont()
+        bar_color = chart.color
+        track_left = geometry.label_width + geometry.column_gap
+        track_right = width - geometry.value_width - geometry.column_gap
+        return cls(
+            label_font=label_font,
+            value_font=chart.value_style.text_style.to_qfont(),
+            label_metrics=QFontMetrics(label_font),
+            text_color=chart.palette.color(DSPaletteRole.TEXT),
+            track_color=chart.palette.color(geometry.track_role),
+            bar_color=bar_color,
+            dimmed_color=with_alpha(bar_color, _DIMMED_ALPHA),
+            maximum=max(item.value for item in chart.items),
+            highlight_max=chart.highlight_max,
+            label_width=geometry.label_width,
+            value_left=track_right + geometry.column_gap,
+            value_width=geometry.value_width,
+            track_left=track_left,
+            track_width=max(track_right - track_left, 0),
+            bar_height=geometry.bar_height,
+            radius=chart.style.radius,
+        )
+
+    def fill_width(self, item: DSBarChartItem) -> float:
+        if self.maximum <= 0:
+            return 0
+        return self.track_width * max(item.value, 0) / self.maximum
+
+    def fill_color(self, item: DSBarChartItem) -> QColor:
+        if self.highlight_max and item.value < self.maximum:
+            return self.dimmed_color
+        return self.bar_color
+
+
+class _DSBarChartCanvas(QWidget):
+    def __init__(self, chart: "DSBarChart") -> None:
+        super().__init__()
+        self._chart = chart
+
+    def row_height(self) -> int:
+        font_height = QFontMetrics(
+            self._chart.label_style.text_style.to_qfont()
+        ).height()
+        return max(self._chart.style.value.row_height, font_height)
+
+    def total_height(self) -> int:
+        count = len(self._chart.items)
+        if count == 0:
+            return 0
+        return count * self.row_height() + (count - 1) * self._chart.style.value.row_gap
+
+    def row_rect(self, index: int) -> QRect:
+        row_height = self.row_height()
+        top = index * (row_height + self._chart.style.value.row_gap)
+        return QRect(0, top, self.width(), row_height)
+
+    @override
+    def sizeHint(self) -> QSize:
+        return QSize(0, self.total_height())
+
+    @override
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
+
+    @override
+    def paintEvent(self, event) -> None:
+        if not self._chart.items:
+            return
+        layout = _DSBarChartLayout.build(self._chart, self.width())
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        for index, item in enumerate(self._chart.items):
+            row = self.row_rect(index)
+            self._paint_label(painter, layout, row, item)
+            self._paint_value(painter, layout, row, item)
+            self._paint_bar(painter, layout, row, item)
+
+    @staticmethod
+    def _paint_label(
+        painter: QPainter,
+        layout: _DSBarChartLayout,
+        row: QRect,
+        item: DSBarChartItem,
+    ) -> None:
+        painter.setPen(layout.text_color)
+        painter.setFont(layout.label_font)
+        painter.drawText(
+            QRect(0, row.top(), layout.label_width, row.height()),
+            int(_ALIGN_LEFT),
+            layout.label_metrics.elidedText(
+                item.label, Qt.TextElideMode.ElideRight, layout.label_width
+            ),
+        )
+
+    @staticmethod
+    def _paint_value(
+        painter: QPainter,
+        layout: _DSBarChartLayout,
+        row: QRect,
+        item: DSBarChartItem,
+    ) -> None:
+        painter.setFont(layout.value_font)
+        painter.drawText(
+            QRect(layout.value_left, row.top(), layout.value_width, row.height()),
+            int(_ALIGN_RIGHT),
+            item.display_text,
+        )
+
+    @staticmethod
+    def _paint_bar(
+        painter: QPainter,
+        layout: _DSBarChartLayout,
+        row: QRect,
+        item: DSBarChartItem,
+    ) -> None:
+        top = row.top() + (row.height() - layout.bar_height) / 2
+        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(layout.track_color)
+        painter.drawRoundedRect(
+            QRectF(layout.track_left, top, layout.track_width, layout.bar_height),
+            layout.radius,
+            layout.radius,
+        )
+        fill_width = layout.fill_width(item)
+        if fill_width <= 0:
+            return
+        painter.setBrush(layout.fill_color(item))
+        painter.drawRoundedRect(
+            QRectF(layout.track_left, top, fill_width, layout.bar_height),
+            layout.radius,
+            layout.radius,
+        )
 
 
 class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
@@ -24,18 +204,23 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
 
     O rótulo que não cabe na coluna é truncado com "…". Sem `color`, a barra usa `palette.fill`.
     `label_style` e `value_style` trocam a fonte do rótulo e do valor; sem eles, vale a do `style`.
-    Com `highlight_max`, as barras abaixo do maior valor ficam com transparência. A altura cresce
-    com o número de itens e uma lista vazia não ocupa espaço; a rolagem é de quem consome
-    (`DSScrollArea`). `row_rect` devolve o retângulo de cada linha, para localizá-la em testes.
+    Com `highlight_max`, as barras abaixo do maior valor ficam com transparência. Uma lista vazia
+    não ocupa espaço. `height_mode` e `fixed_height` podem ser alterados depois de criado: em FIT
+    o gráfico cresce até mostrar todas as linhas (a página rola); em FIXED a altura trava em
+    `fixed_height` e as linhas rolam dentro do gráfico. `row_rect` devolve o retângulo de cada
+    linha, para localizá-la em testes.
 
     ```python
     chart = DSBarChart(
         [DSBarChartItem("Motoboy", 3), DSBarChartItem("SEDEX PLP", 1)],
         style=DSBarChartStyle.ROUNDED,
         highlight_max=True,
+        height_mode=DSSizeMode.FIXED,
     )
     ```
     """
+
+    _IDENTIFIER_PARTS = (DSIdentifierPart.SCROLL,)
 
     def __init__(
         self,
@@ -46,10 +231,13 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
         highlight_max: bool = False,
         label_style: DSLabelStyle | None = None,
         value_style: DSLabelStyle | None = None,
+        height_mode: DSSizeMode = DSSizeMode.FIT,
+        fixed_height: int = _DEFAULT_FIXED_HEIGHT,
         palette: DSPalette | None = None,
         parent=None,
         identifier: str | None = None,
     ) -> None:
+        _check_mode(height_mode)
         super().__init__(parent)
         self._setup_palette(palette)
         self._items = tuple(items)
@@ -58,7 +246,24 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
         self._highlight_max = highlight_max
         self._label_style = label_style
         self._value_style = value_style
+        self._height_mode = height_mode
+        self._fixed_height = fixed_height
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+
+        self._canvas = _DSBarChartCanvas(self)
+        self._scroll = QScrollArea()
+        self._scroll.setWidgetResizable(True)
+        self._scroll.setFrameShape(QFrame.Shape.NoFrame)
+        self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self._scroll.viewport().setAutoFillBackground(False)
+        ds_scrollbar_setup(self._scroll)
+        self._scroll.setWidget(self._canvas)
+        self._canvas.setAutoFillBackground(False)
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.addWidget(self._scroll)
+        self._apply_height()
+        self._apply_palette()
         self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
@@ -71,8 +276,7 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
     def set_items(self, items: Iterable[DSBarChartItem]) -> None:
         """Substitui os itens e recalcula a altura."""
         self._items = tuple(items)
-        self.updateGeometry()
-        self.update()
+        self._refresh_geometry()
 
     @property
     def color(self) -> QColor:
@@ -82,7 +286,7 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
     @color.setter
     def color(self, color: QColor | None) -> None:
         self._explicit_color = color
-        self.update()
+        self._canvas.update()
 
     @property
     def style(self) -> DSBarChartStyle:
@@ -92,8 +296,7 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
     @style.setter
     def style(self, style: DSBarChartStyle) -> None:
         self._style = style
-        self.updateGeometry()
-        self.update()
+        self._refresh_geometry()
 
     @property
     def highlight_max(self) -> bool:
@@ -103,7 +306,7 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
     @highlight_max.setter
     def highlight_max(self, highlight: bool) -> None:
         self._highlight_max = highlight
-        self.update()
+        self._canvas.update()
 
     @property
     def label_style(self) -> DSLabelStyle:
@@ -113,8 +316,7 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
     @label_style.setter
     def label_style(self, style: DSLabelStyle | None) -> None:
         self._label_style = style
-        self.updateGeometry()
-        self.update()
+        self._refresh_geometry()
 
     @property
     def value_style(self) -> DSLabelStyle:
@@ -124,19 +326,40 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
     @value_style.setter
     def value_style(self, style: DSLabelStyle | None) -> None:
         self._value_style = style
-        self.update()
+        self._canvas.update()
+
+    @property
+    def height_mode(self) -> DSSizeMode:
+        """Regra de altura: `FIT` mostra todas as linhas, `FIXED` trava em `fixed_height`. `FILL` levanta `ValueError`."""
+        return self._height_mode
+
+    @height_mode.setter
+    def height_mode(self, mode: DSSizeMode) -> None:
+        _check_mode(mode)
+        self._height_mode = mode
+        self._apply_height()
+
+    @property
+    def fixed_height(self) -> int:
+        """Altura do gráfico, em pixels, no modo `FIXED`."""
+        return self._fixed_height
+
+    @fixed_height.setter
+    def fixed_height(self, height: int) -> None:
+        self._fixed_height = height
+        self._apply_height()
 
     def row_rect(self, index: int) -> QRect:
         """Retângulo da linha `index` (posição, a partir de 0), nas coordenadas do widget.
 
-        Índice fora da lista levanta `ValueError`.
+        Em `FIXED` as linhas rolam: o retângulo acompanha a rolagem atual e pode ficar parcial
+        ou fora da área visível. Índice fora da lista levanta `ValueError`.
         """
         if not 0 <= index < len(self._items):
             raise ValueError(f"Unknown row: {index!r}")
-        geometry = self._style.value
-        row_height = self._row_height()
-        top = index * (row_height + geometry.row_gap)
-        return QRect(0, top, self.width(), row_height)
+        rect = self._canvas.row_rect(index)
+        origin = self._canvas.mapTo(self, QPoint(0, 0))
+        return rect.translated(origin)
 
     @override
     def sizeHint(self) -> QSize:
@@ -147,91 +370,38 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
             + 2 * geometry.column_gap
             + _MIN_TRACK_WIDTH
         )
-        return QSize(width, self._total_height())
+        if self._height_mode is DSSizeMode.FIT:
+            return QSize(width, self._canvas.total_height())
+        return QSize(width, self._fixed_height)
 
     @override
     def minimumSizeHint(self) -> QSize:
         return self.sizeHint()
 
+    # ── Identificador ────────────────────────────────────────────────────────
+
     @override
-    def paintEvent(self, event) -> None:
-        if not self._items:
-            return
-        painter = QPainter(self)
-        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-        geometry = self._style.value
-        label_font = self.label_style.text_style.to_qfont()
-        value_font = self.value_style.text_style.to_qfont()
-        label_metrics = QFontMetrics(label_font)
-        maximum = max(item.value for item in self._items)
-        bar_color = self.color
-        dimmed_color = with_alpha(bar_color, _DIMMED_ALPHA)
-        track_color = self.palette.color(geometry.track_role)
-        text_color = self.palette.color(DSPaletteRole.TEXT)
-
-        label_right = geometry.label_width
-        track_left = label_right + geometry.column_gap
-        track_right = self.width() - geometry.value_width - geometry.column_gap
-        track_width = max(track_right - track_left, 0)
-
-        for index, item in enumerate(self._items):
-            row = self.row_rect(index)
-            painter.setPen(text_color)
-            painter.setFont(label_font)
-            painter.drawText(
-                QRect(0, row.top(), label_right, row.height()),
-                int(_ALIGN_LEFT),
-                label_metrics.elidedText(
-                    item.label, Qt.TextElideMode.ElideRight, label_right
-                ),
-            )
-            painter.setFont(value_font)
-            painter.drawText(
-                QRect(
-                    track_right + geometry.column_gap,
-                    row.top(),
-                    geometry.value_width,
-                    row.height(),
-                ),
-                int(_ALIGN_RIGHT),
-                item.display_text,
-            )
-
-            bar_top = row.top() + (row.height() - geometry.bar_height) / 2
-            painter.setPen(Qt.PenStyle.NoPen)
-            painter.setBrush(track_color)
-            painter.drawRoundedRect(
-                QRectF(track_left, bar_top, track_width, geometry.bar_height),
-                self._style.radius,
-                self._style.radius,
-            )
-            fill_width = (
-                track_width * max(item.value, 0) / maximum if maximum > 0 else 0
-            )
-            if fill_width <= 0:
-                continue
-            is_max = item.value >= maximum
-            painter.setBrush(
-                dimmed_color if self._highlight_max and not is_max else bar_color
-            )
-            painter.drawRoundedRect(
-                QRectF(track_left, bar_top, fill_width, geometry.bar_height),
-                self._style.radius,
-                self._style.radius,
-            )
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        ds_apply_part_name(self._scroll, identifier, DSIdentifierPart.SCROLL)
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
     def _apply_palette(self) -> None:
+        self._scroll.setStyleSheet(ds_scrollbar_style(self.palette))
+        self._canvas.update()
+
+    def _apply_height(self) -> None:
+        policy = (
+            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+            if self._height_mode is DSSizeMode.FIT
+            else Qt.ScrollBarPolicy.ScrollBarAsNeeded
+        )
+        self._scroll.setVerticalScrollBarPolicy(policy)
+        self._refresh_geometry()
+
+    def _refresh_geometry(self) -> None:
+        self._canvas.updateGeometry()
+        self.updateGeometry()
         self.update()
-
-    def _row_height(self) -> int:
-        geometry = self._style.value
-        font_height = QFontMetrics(self.label_style.text_style.to_qfont()).height()
-        return max(geometry.row_height, font_height)
-
-    def _total_height(self) -> int:
-        count = len(self._items)
-        if count == 0:
-            return 0
-        return count * self._row_height() + (count - 1) * self._style.value.row_gap
+        self._canvas.update()

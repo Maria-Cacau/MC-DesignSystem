@@ -2,7 +2,12 @@
 
 from PyQt6.QtCore import QSize
 
-from mc_designsystem.components import DSBarChart, DSBarChartItem, DSBarChartStyle
+from mc_designsystem.components import (
+    DSBarChart,
+    DSBarChartItem,
+    DSBarChartStyle,
+    DSSizeMode,
+)
 from tests.support.story import DSStory, DSStoryState
 
 COMPONENT = DSBarChart
@@ -39,6 +44,18 @@ STORIES = [
         DSStoryState.DEFAULT,
         lambda: DSBarChart(_CARRIERS, highlight_max=True),
         QSize(520, 100),
+    ),
+    DSStory(
+        DSBarChart,
+        "fixed-height",
+        DSStoryState.DEFAULT,
+        lambda: DSBarChart(
+            _PRODUCTS,
+            style=DSBarChartStyle.SQUARE,
+            height_mode=DSSizeMode.FIXED,
+            fixed_height=120,
+        ),
+        QSize(520, 152),
     ),
     DSStory(
         DSBarChart,
