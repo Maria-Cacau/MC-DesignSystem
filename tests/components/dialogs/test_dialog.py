@@ -13,11 +13,16 @@ Confirm
 - Confirm default button is cancel
 - Confirm escape returns false
 - Confirm without destructive uses a primary button
-- Destructive button uses the error fill and white text
+- Destructive button is an outline in the error color
+- Default secondary button has a brand border
+- Non default secondary button keeps the light border
+- Disabled primary uses the subtle surface and text
+- Enabled primary stays filled
 
 Header
 - Status icon follows the status
 - Status none has no icon
+- Custom icon replaces the status icon
 - Detail paragraph is shown
 - Without detail there is a single paragraph
 - Set model none removes the header
@@ -49,7 +54,6 @@ Form
 
 import pytest
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QApplication, QWidget
 
@@ -64,7 +68,7 @@ from mc_designsystem.components import (
 )
 from mc_designsystem.components.icons._icon_label import DSIconLabel
 from mc_designsystem.helpers import DSInputMask
-from mc_designsystem.tokens import COLORS, DSIcon, DSPalette, DSStatusType
+from mc_designsystem.tokens import DSIcon, DSPalette, DSStatusType, qss_color
 from tests.mocks import ValidatorMock
 from tests.support.dialogs import on_modal
 
@@ -192,16 +196,70 @@ class TestConfirm:
         # Then
         assert dialog.buttons[0].palette == DSPalette()
 
-    def test_destructive_button_uses_the_error_fill_and_white_text(self, make_dialog):
+    def test_destructive_button_is_an_outline_in_the_error_color(self, make_dialog):
         # Given
         dialog = make_dialog()
+        error = DSStatusType.ERROR
         # When
         dialog.set_actions([DSDialogAction("Remover", DESTRUCTIVE)])
         # Then
-        palette = dialog.buttons[0].palette
-        assert palette.fill == DSStatusType.ERROR.color
-        assert palette.fill_hover == DSStatusType.ERROR.color
-        assert palette.on_fill == QColor(COLORS.fg_inverse)
+        button = dialog.buttons[0]
+        palette = button.palette
+        assert palette.surface_subtle == dialog.palette.surface
+        assert palette.surface_hover == error.palette.tint
+        assert palette.text == error.color
+        assert palette.border == error.color
+        sheet = button.styleSheet()
+        assert f"color: {qss_color(error.color)}" in sheet
+        assert f"border: 1px solid {qss_color(error.color)}" in sheet
+
+    def test_default_secondary_button_has_a_brand_border(self, make_dialog):
+        # Given
+        dialog = make_dialog()
+        # When
+        dialog.set_actions([DSDialogAction("Cancelar", CANCEL, default=True)])
+        # Then
+        button = dialog.buttons[0]
+        assert button.palette.border == dialog.palette.fill
+        assert (
+            f"border: 1px solid {qss_color(dialog.palette.fill)}" in button.styleSheet()
+        )
+
+    def test_non_default_secondary_button_keeps_the_light_border(self, make_dialog):
+        # Given
+        dialog = make_dialog()
+        # When
+        dialog.set_actions([DSDialogAction("Cancelar", CANCEL)])
+        # Then
+        assert dialog.buttons[0].palette.border == dialog.palette.border
+
+    def test_disabled_primary_uses_the_subtle_surface_and_text(self, make_dialog):
+        # Given
+        dialog = make_dialog()
+        dialog.set_fields([DSDialogField("a", "A")])
+        # When
+        dialog.set_actions([DSDialogAction("Conectar", PRIMARY, default=True)])
+        # Then
+        button = dialog.buttons[0]
+        palette = dialog.palette
+        disabled = button.styleSheet().split("QPushButton:disabled")[1]
+        assert not button.isEnabled()
+        assert button.graphicsEffect() is None
+        assert f"background-color: {qss_color(palette.surface_subtle)}" in disabled
+        assert f"color: {qss_color(palette.text_subtle)}" in disabled
+        assert f"border: 1px solid {qss_color(palette.border)}" in disabled
+
+    def test_enabled_primary_stays_filled(self, make_dialog):
+        # Given
+        dialog = make_dialog()
+        # When
+        dialog.set_actions([DSDialogAction("OK", PRIMARY, default=True)])
+        # Then
+        button = dialog.buttons[0]
+        assert button.isEnabled()
+        assert (
+            f"background-color: {qss_color(dialog.palette.fill)}" in button.styleSheet()
+        )
 
 
 class TestHeader:
@@ -230,6 +288,15 @@ class TestHeader:
         dialog.set_model(DSDialogModel("t", "m", None))
         # Then
         assert dialog.findChildren(DSIconLabel) == []
+
+    def test_custom_icon_replaces_the_status_icon(self, make_dialog):
+        # Given
+        dialog = make_dialog()
+        # When
+        dialog.set_model(DSDialogModel("t", "m", icon=DSIcon.ALERT_CIRCLE))
+        # Then
+        glyphs = [label.text() for label in dialog.findChildren(DSIconLabel)]
+        assert glyphs == [DSIcon.ALERT_CIRCLE.value]
 
     def test_detail_paragraph_is_shown(self, make_dialog, labels):
         # Given

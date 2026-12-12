@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from enum import Enum
 
 from mc_designsystem.helpers import DSInputMask
-from mc_designsystem.tokens import DSStatusType
+from mc_designsystem.tokens import DSIcon, DSStatusType
 
 
 class DSDialogActionRole(Enum):
@@ -35,12 +35,13 @@ class DSDialogAction:
 
 @dataclass(frozen=True)
 class DSDialogModel:
-    """Conteúdo textual de um aviso ou confirmação. `status=None` omite o ícone; `detail` é um segundo parágrafo opcional."""
+    """Conteúdo textual de um aviso ou confirmação. `status=None` omite o ícone; `icon` troca o glifo padrão do status (a cor segue o status); `detail` é um segundo parágrafo opcional."""
 
     title: str
     message: str
     status: DSStatusType | None = DSStatusType.ERROR
     detail: str | None = None
+    icon: DSIcon | None = None
 
 
 @dataclass(frozen=True)

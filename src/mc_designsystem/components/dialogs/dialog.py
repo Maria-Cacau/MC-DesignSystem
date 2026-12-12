@@ -2,7 +2,6 @@ from collections.abc import Callable
 from dataclasses import replace
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (
     QApplication,
     QDialog,
@@ -14,7 +13,6 @@ from PyQt6.QtWidgets import (
 )
 
 from mc_designsystem.tokens import (
-    COLORS,
     LAYOUT,
     DSIcon,
     DSIconSize,
@@ -329,6 +327,7 @@ class DSDialog(DSPaletteable, QDialog):
                 button.update_state(
                     DSButtonState.DEFAULT if enabled else DSButtonState.DISABLED
                 )
+                button.setGraphicsEffect(None)
 
     def _passes_validation(self) -> bool:
         if self._validate is None or not self._inputs:
@@ -363,7 +362,9 @@ class DSDialog(DSPaletteable, QDialog):
         row.setSpacing(_ICON_GAP)
         if model.status is not None:
             row.addWidget(
-                self._status_circle(model.status), 0, Qt.AlignmentFlag.AlignTop
+                self._status_circle(model.status, model.icon),
+                0,
+                Qt.AlignmentFlag.AlignTop,
             )
 
         texts = QVBoxLayout()
@@ -390,7 +391,7 @@ class DSDialog(DSPaletteable, QDialog):
         row.addLayout(texts, 1)
         return header
 
-    def _status_circle(self, status: DSStatusType) -> QFrame:
+    def _status_circle(self, status: DSStatusType, icon: DSIcon | None) -> QFrame:
         tint = status.palette
         circle = QFrame()
         circle.setObjectName(_CIRCLE_NAME)
@@ -400,7 +401,7 @@ class DSDialog(DSPaletteable, QDialog):
             f" border: none; border-radius: {_STATUS_CIRCLE // 2}px; }}"
         )
         glyph = DSImageLabel(
-            DSImage.from_icon(_status_icon(status), size=_STATUS_GLYPH),
+            DSImage.from_icon(icon or _status_icon(status), size=_STATUS_GLYPH),
             DSIconSize.MD,
             tint.on_tint,
             circle,
@@ -424,37 +425,52 @@ class DSDialog(DSPaletteable, QDialog):
         self._body_changed()
 
     def _build_button(self, action: DSDialogAction) -> DSButton:
-        secondary = action.role in (
-            DSDialogActionRole.SECONDARY,
-            DSDialogActionRole.CANCEL,
-        )
+        filled = action.role is DSDialogActionRole.PRIMARY
         button = DSButton(
             action.text,
-            DSButtonType.SECONDARY if secondary else DSButtonType.PRIMARY,
+            DSButtonType.PRIMARY if filled else DSButtonType.SECONDARY,
             DSButtonWidth.AUTO,
-            palette=self._button_palette(action.role),
+            palette=self._button_palette(action),
         )
         button.setMinimumWidth(_BUTTON_MIN_WIDTH)
         button.setFixedHeight(_BUTTON_HEIGHT)
         button.setAutoDefault(action.default)
         button.setDefault(action.default)
+        if action.role.submits:
+            button.setStyleSheet(button.styleSheet() + self._disabled_rule())
         button.clicked.connect(lambda _=False, a=action: self._choose(a))
         return button
 
-    def _button_palette(self, role: DSDialogActionRole) -> DSPalette:
-        match role:
+    def _button_palette(self, action: DSDialogAction) -> DSPalette:
+        base = self.palette
+        match action.role:
             case DSDialogActionRole.PRIMARY:
-                return self.palette
-            case DSDialogActionRole.SECONDARY | DSDialogActionRole.CANCEL:
-                return replace(self.palette, surface_subtle=self.palette.surface)
+                return base
             case DSDialogActionRole.DESTRUCTIVE:
-                error = DSStatusType.ERROR.color
+                error = DSStatusType.ERROR
                 return replace(
-                    self.palette,
-                    fill=QColor(error),
-                    fill_hover=QColor(error),
-                    on_fill=QColor(COLORS.fg_inverse),
+                    base,
+                    surface_subtle=base.surface,
+                    surface_hover=error.palette.tint,
+                    text=error.color,
+                    border=error.color,
                 )
+            case DSDialogActionRole.SECONDARY | DSDialogActionRole.CANCEL:
+                return replace(
+                    base,
+                    surface_subtle=base.surface,
+                    border=base.fill if action.default else base.border,
+                )
+
+    def _disabled_rule(self) -> str:
+        palette = self.palette
+        return (
+            " QPushButton:disabled {"
+            f"  background-color: {qss_color(palette.surface_subtle)};"
+            f"  color: {qss_color(palette.text_subtle)};"
+            f"  border: 1px solid {qss_color(palette.border)};"
+            "}"
+        )
 
     # ── Estilo ───────────────────────────────────────────────────────────────
 
