@@ -11,6 +11,8 @@ from mc_designsystem.components import (
     DSAvatar,
     DSAvatarProfile,
     DSBadge,
+    DSBarChart,
+    DSBarChartItem,
     DSButton,
     DSCellKind,
     DSCheckbox,
@@ -88,6 +90,9 @@ FACTORIES: dict[type[QWidget], Callable[[str], QWidget]] = {
     DSAvatar: lambda i: DSAvatar(name="Maria Cacau", identifier=i),
     DSAvatarProfile: lambda i: DSAvatarProfile("Maria", "Admin", identifier=i),
     DSBadge: lambda i: DSBadge("New", identifier=i),
+    DSBarChart: lambda i: DSBarChart(
+        [DSBarChartItem("A", 2), DSBarChartItem("B", 1)], identifier=i
+    ),
     DSButton: lambda i: DSButton("Save", identifier=i),
     DSCheckbox: lambda i: DSCheckbox([A, B], identifier=i),
     DSCircle: lambda i: DSCircle(8, QColor("red"), identifier=i),
