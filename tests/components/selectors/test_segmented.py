@@ -656,6 +656,16 @@ class TestSegmentedIdentifier:
         assert anchor.testAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents)
         assert anchor.focusPolicy() == Qt.FocusPolicy.NoFocus
 
+    def test_hit_test_over_an_option_reaches_the_selector(self, add):
+        # Given
+        selector = add(DSSegmented([A, B, C], identifier="filters"))
+        selector.resize(360, selector.height())
+        selector.show()
+        # When
+        child = selector.childAt(selector.option_rect("b").center())
+        # Then
+        assert child is None
+
     def test_disabled_option_has_a_disabled_anchor(self, add):
         # Given
         selector = add(DSSegmented([A, B, C], identifier="filters"))
