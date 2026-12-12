@@ -1,6 +1,6 @@
-name: snapshot
+name: dev-release
 
-# Manual run on any branch: tag X.Y.Z-dev.N, GitHub pre-release with the wheel attached.
+# Dev release: manual run on any branch, tag X.Y.Z-dev.N, GitHub pre-release with the wheel attached.
 # Not published to PyPI; the app installs it from the pre-release.
 on:
   workflow_dispatch:
@@ -8,10 +8,10 @@ on:
 permissions: {}
 
 jobs:
-  snapshot:
+  dev-release:
     permissions:
       contents: write
-    uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/module-snapshot.yml@v2
+    uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/module-dev-release.yml@v2
     with:
       qt: true
     secrets:
