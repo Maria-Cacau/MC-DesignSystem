@@ -1,0 +1,20 @@
+name: code-standardize
+
+# Trunk-based: runs on the PR branches (main only takes squash merges through a PR), so the
+# isort fixes and the refreshed graphify-out land in the PR before review.
+on:
+  push:
+    branches-ignore: [main]
+    paths: ['src/**/*.py', 'tests/**/*.py']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  standardize:
+    uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/code-standardize.yml@v2
+    with:
+      path: '.'
+    secrets:
+      actions-bot-private-key: ${{ secrets.KINGS_ACTIONS_BOT_PRIVATE_KEY }}
