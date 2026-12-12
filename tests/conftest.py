@@ -45,13 +45,13 @@ def add(qtbot):
     return register
 
 
-@pytest.fixture(scope="session")
+@pytest.fixture(scope="session", autouse=True)
 def _icon_font_warmed(_fonts):
     warm_up_icon_font()
 
 
 @pytest.fixture
-def snapshot_host(qtbot, _icon_font_warmed):
+def snapshot_host(qtbot):
     host = SnapshotHost()
     qtbot.addWidget(host)
     return host
