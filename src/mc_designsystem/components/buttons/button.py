@@ -1,4 +1,7 @@
+"""Botão de comando do design system."""
+
 from collections.abc import Callable
+from typing import override
 
 from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPixmap
@@ -34,6 +37,21 @@ _BUTTON_FONT = DSTypographyToken(DSFontFamily.SANS, 13, QFont.Weight.Medium)
 
 
 class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
+    """Botão de comando com tipo visual, estado e ícone opcional.
+
+    O `type` define altura, cores e largura mínima; o `width_mode` decide se o botão respeita essa
+    largura mínima ou se ajusta ao texto. As cores vêm da `palette` — `color` e `text_color`
+    sobrescrevem fundo e texto, e exigem `refresh_style()` depois de alterados.
+
+    Em `LOADING`, o texto vira uma animação e cliques e teclas são ignorados.
+
+    ```python
+    save = DSButton("Salvar", image=DSImage.from_icon(DSIcon.CHECK))
+    save.set_action(on_save)
+    save.update_state(DSButtonState.LOADING)
+    ```
+    """
+
     def __init__(
         self,
         text: str,
@@ -66,6 +84,7 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
 
     @property
     def width_mode(self) -> DSButtonWidth:
+        """Regra de largura; alterar reaplica a largura na hora."""
         return self._width_mode
 
     @width_mode.setter
@@ -90,6 +109,7 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
             )
         self.setIconSize(QSize(width, DSIconSize.SM))
 
+    @override
     def paintEvent(self, event) -> None:
         super().paintEvent(event)
         image = self.image
@@ -120,6 +140,7 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
         painter.end()
 
     def update_state(self, state: DSButtonState) -> None:
+        """Aplica o estado; toda transição parte do estado padrão, sem herdar o anterior."""
         self._state = state
 
         # Todo estado parte da mesma base — sem isso, um DISABLED anterior
@@ -144,10 +165,11 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
                 self._start_loading()
 
     def set_action(self, callback: Callable[[], None]) -> None:
+        """Conecta `callback` ao clique."""
         self.clicked.connect(callback)
 
     def refresh_style(self) -> None:
-        """Reaplica o QSS — chamar após mudar `color`/`text_color` manualmente."""
+        """Reaplica as cores; necessário após alterar `color` ou `text_color`."""
         self._apply_image()
 
     def _apply_palette(self) -> None:
@@ -232,11 +254,13 @@ class DSButton(DSPaletteable, DSImageable, QPushButton, DSLoadingHandler):
 
     # ── QPushButton ──────────────────────────────────────────────────────────
 
+    @override
     def mousePressEvent(self, event) -> None:
         if self._state == DSButtonState.LOADING:
             return
         super().mousePressEvent(event)
 
+    @override
     def keyPressEvent(self, event) -> None:
         if self._state == DSButtonState.LOADING:
             return
