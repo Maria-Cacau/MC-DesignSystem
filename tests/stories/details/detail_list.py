@@ -16,7 +16,7 @@ _ORDER_ROWS = [
     DSDetailRow("1º pagamento", "10/09/26", value_style=DSLabelStyle.mono),
 ]
 _SENT_ROWS = [
-    DSDetailRow("Telefone", "11 98359-6878", DSStatusType.SUCCESS, DSLabelStyle.mono),
+    DSDetailRow("Telefone", "11 90000-0000", DSStatusType.SUCCESS, DSLabelStyle.mono),
     DSDetailRow("E-mail", "não informado", DSStatusType.ERROR, DSLabelStyle.body_muted),
     DSDetailRow("Nome e sobrenome", status=DSStatusType.SUCCESS),
     DSDetailRow("CEP", "não informado", DSStatusType.ERROR, DSLabelStyle.body_muted),
