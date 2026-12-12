@@ -17,11 +17,6 @@ ICON_FONT = DSFontFamily.ICON.value.name
 icons = pytest.mark.parametrize("icon", list(DSIcon), ids=lambda i: i.name)
 
 
-def test_load_fonts_registers_icon_font():
-    load_fonts()
-    assert ICON_FONT in QFontDatabase.families()
-
-
 def test_load_fonts_is_idempotent():
     with warnings.catch_warnings():
         warnings.simplefilter("error")

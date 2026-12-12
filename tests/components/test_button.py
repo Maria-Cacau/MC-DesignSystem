@@ -135,8 +135,7 @@ def test_disabled_state_blocks_clicks_and_dims(make, qtbot):
 def test_loading_state_animates_and_default_restores(make, qtbot):
     button = make("Salvar")
     button.update_state(DSButtonState.LOADING)
-    qtbot.wait(100)
-    assert button.text() in DSLoadingHandler._SPINNER_FRAMES
+    qtbot.waitUntil(lambda: button.text() in DSLoadingHandler._SPINNER_FRAMES)
     assert button._loading_timer.isActive()
     button.update_state(DSButtonState.DEFAULT)
     assert button.text() == "Salvar"
