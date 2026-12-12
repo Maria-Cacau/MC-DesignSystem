@@ -31,6 +31,10 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
     A paleta vem, nesta precedência, de `palette`, de `status.palette`, de `DSPalette.from_accent(accent)`
     ou da paleta padrão. Tudo pode ser alterado depois de criado.
 
+    O badge neutro (sem `status`, `accent` nem `palette`) é pintado com `surface` e contornado por
+    `border_subtle`, para se destacar sobre `surface_subtle`, como no cabeçalho de grupo de uma tabela.
+    Os demais usam `tint`, sem contorno.
+
     ```python
     badge = DSBadge("Entregue", status=DSStatusType.SUCCESS)
     badge.set_status(DSStatusType.WARNING)
@@ -158,10 +162,21 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
     # exige o raio exato (metade da altura) em vez de um valor "infinito".
     def _apply_container_style(self) -> None:
         self._radius = self._pill_radius()
+        if self._is_neutral():
+            background = self.palette.surface
+            border = f"1px solid {qss_color(self.palette.border_subtle)}"
+        else:
+            background = self.palette.tint
+            border = "none"
         self.setStyleSheet(
             "DSBadge {"
-            f"  background-color: {qss_color(self.palette.tint)};"
+            f"  background-color: {qss_color(background)};"
             f"  border-radius: {self._radius}px;"
-            "  border: none;"
+            f"  border: {border};"
             "}"
+        )
+
+    def _is_neutral(self) -> bool:
+        return (
+            self._status is None and self._accent is None and not self._custom_palette
         )
