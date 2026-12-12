@@ -11,3 +11,5 @@ build/
 htmlcov/
 .DS_Store
 docs/
+snapshot-report.json
+snapshot-tmp/

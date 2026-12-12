@@ -77,6 +77,15 @@ def missing_ids(story_ids: list[str]) -> list[str]:
     return [story_id for story_id in story_ids if not baseline_path(story_id).is_file()]
 
 
+def select_story_ids(known: list[str], option: str) -> set[str]:
+    """Ids listed in a comma-separated option; raises ValueError naming the unknown ones."""
+    wanted = {story_id.strip() for story_id in option.split(",") if story_id.strip()}
+    unknown = wanted - set(known)
+    if unknown:
+        raise ValueError(f"Unknown snapshot id(s): {sorted(unknown)}")
+    return wanted
+
+
 def font_report() -> tuple[list[str], bool]:
     """Report lines about the fonts the snapshots depend on, and whether all of them resolve."""
     load_fonts()

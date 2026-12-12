@@ -8,7 +8,8 @@ from PyQt6.QtGui import QColor, QPixmap
 
 from mc_designsystem.components import DSImage
 from mc_designsystem.tokens import load_fonts
-from tests.support.snapshot import SnapshotHost, baseline_path
+from tests.support.snapshot import SnapshotHost, baseline_path, select_story_ids
+from tests.support.snapshot_report import DEFAULT_REPORT, REPO_ROOT, SnapshotReport
 from tests.support.story import component_slug
 
 SNAPSHOT_ANY_OS_ENV = "MC_SNAPSHOT_ANY_OS"
@@ -42,6 +43,11 @@ def snapshot_host(qtbot):
     return host
 
 
+@pytest.fixture
+def snapshot_report(request):
+    return request.config.snapshot_report
+
+
 def pytest_addoption(parser):
     group = parser.getgroup("snapshots")
     group.addoption(
@@ -55,9 +61,20 @@ def pytest_addoption(parser):
         default=False,
         help="Run only the stories that have no baseline yet.",
     )
+    group.addoption(
+        "--snapshot-ids",
+        default=None,
+        help="Comma-separated story ids (ds_button/primary-hover): run exactly those stories.",
+    )
+    group.addoption(
+        "--snapshot-report",
+        default=DEFAULT_REPORT,
+        help="JSON file (relative to the repo root) with the result of each snapshot story.",
+    )
 
 
 def pytest_configure(config):
+    config.snapshot_report = SnapshotReport()
     config.addinivalue_line(
         "markers", "snapshot: visual snapshot of a story (Windows only)"
     )
@@ -67,6 +84,22 @@ def pytest_collection_modifyitems(config, items):
     components = config.getoption("--snapshot-component")
     only_missing = config.getoption("--snapshot-missing")
     wanted = {slug.strip() for slug in components.split(",")} if components else None
+    ids_option = config.getoption("--snapshot-ids")
+    wanted_ids = None
+    if ids_option:
+        known_ids = [
+            story.id
+            for item in items
+            if (
+                story := getattr(getattr(item, "callspec", None), "params", {}).get(
+                    "story"
+                )
+            )
+        ]
+        try:
+            wanted_ids = select_story_ids(known_ids, ids_option)
+        except ValueError as error:
+            raise pytest.UsageError(str(error)) from error
     if wanted is not None:
         known = {
             component_slug(story.component)
@@ -94,6 +127,8 @@ def pytest_collection_modifyitems(config, items):
         if (
             wanted is not None
             and slug not in wanted
+            or wanted_ids is not None
+            and story.id not in wanted_ids
             or only_missing
             and baseline_path(story.id).is_file()
         ):
@@ -105,3 +140,20 @@ def pytest_collection_modifyitems(config, items):
     if deselected:
         config.hook.pytest_deselected(items=deselected)
         items[:] = kept
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    report = outcome.get_result()
+    story = getattr(getattr(item, "callspec", None), "params", {}).get("story")
+    if story is None or item.get_closest_marker("snapshot") is None:
+        return
+    if report.failed and story.id not in item.config.snapshot_report:
+        item.config.snapshot_report.error(story.id)
+
+
+def pytest_sessionfinish(session):
+    report = session.config.snapshot_report
+    if report:
+        report.write(REPO_ROOT / session.config.getoption("--snapshot-report"))
