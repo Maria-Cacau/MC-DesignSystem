@@ -37,7 +37,7 @@ def _segmented(options=_OPTIONS, **kwargs) -> DSSegmented:
 
 
 def _hover_month(widget: DSSegmented) -> None:
-    hover(widget, widget._option_rect(2).center().toPoint())
+    hover(widget, widget.option_rect("month").center())
 
 
 STORIES = [

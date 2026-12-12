@@ -30,10 +30,10 @@ PUBLIC = {
     and inspect.isclass(value)
     and issubclass(value, QWidget)
 }
-ABSTRACT = {"DSInputBase", "DSSelectorBase"}
+ABSTRACT = {"DSInputBase"}
 CONCRETE = {name: cls for name, cls in PUBLIC.items() if name not in ABSTRACT}
 SOURCE = Path(mc_designsystem.__file__).parent
-QT_OWNED = re.compile(r"qt_")
+QT_OWNED = re.compile(r"qt_|Scroll(Left|Right)Button")
 SELECTOR = re.compile(r"#[A-Za-z_{]")
 QT_CALENDAR_SELECTOR = "QWidget#qt_calendar_navigationbar"
 

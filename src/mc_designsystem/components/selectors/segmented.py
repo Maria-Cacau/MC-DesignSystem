@@ -3,15 +3,21 @@
 from collections.abc import Hashable, Iterable, Sequence
 from typing import override
 
-from PyQt6.QtCore import QRectF, Qt, pyqtSignal
-from PyQt6.QtGui import QFontMetricsF, QPainter, QPainterPath
+from PyQt6.QtCore import QRectF, QSize, Qt, pyqtSignal
+from PyQt6.QtGui import QFontMetricsF, QPainter, QPainterPath, QPaintEvent
+from PyQt6.QtWidgets import QHBoxLayout, QSizePolicy, QWidget
 
 from mc_designsystem.components.types import DSOption
-from mc_designsystem.helpers import ds_unique_segments
+from mc_designsystem.helpers import (
+    DSIdentifierPart,
+    ds_apply_part_name,
+    ds_unique_segments,
+)
 from mc_designsystem.helpers.selection import DSSelectable
 from mc_designsystem.tokens import LAYOUT, TYPOGRAPHY, DSPalette
 
 from ..palette import DSPaletteable
+from ._segment_button import _DSSegmentButton
 from .base import _DEFAULT_ANIMATION_MS, DSSelectorBase
 
 _HEIGHT = 30
@@ -20,12 +26,14 @@ _PADDING_H = 6
 _RADIUS = LAYOUT.radius4
 
 
-class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
+class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase, QWidget):
     """Controle segmentado: opções coladas numa faixa, com seleção única ou múltipla.
 
-    `selected` define a seleção inicial. Com `multiple` ligado, cada segmento marcado fica preenchido
-    e não há indicador deslizante; `allow_empty=False` garante ao menos uma opção marcada. A seleção
-    vem de `DSSelectable`, e `selection_changed` emite a tupla de opções marcadas.
+    Cada opção é um botão nativo do Qt: o clique, o foco e as setas vêm dele, e com `identifier`
+    ele leva o nome `<id>.option.<chave>`. `selected` define a seleção inicial. Com `multiple`
+    ligado, cada segmento marcado fica preenchido e não há indicador deslizante;
+    `allow_empty=False` garante ao menos uma opção marcada. A seleção vem de `DSSelectable`, e
+    `selection_changed` emite a tupla de opções marcadas.
 
     ```python
     period = DSSegmented(
@@ -54,21 +62,40 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
     ) -> None:
         self._setup_palette(palette)
         self._font = TYPOGRAPHY.label.to_qfont()
+        self._buttons: list[_DSSegmentButton] = []
+        self._button_keys: list[Hashable] = []
         self._init_selectable(options, multiple, allow_empty)
-        super().__init__(
-            options, None, animated, animation_ms, parent, identifier=identifier
-        )
+        super().__init__(parent)
+        self._init_selector(options, animated, animation_ms)
+        self._layout = QHBoxLayout(self)
+        self._layout.setContentsMargins(_BORDER, _BORDER, _BORDER, _BORDER)
+        self._layout.setSpacing(_BORDER)
+        self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        self.setFixedHeight(_HEIGHT)
+        self._rebuild_buttons()
+        self._indicator_rect = self._target_indicator_rect()
         initial = self._initial_selection(selected)
         if initial:
             self.set_selected(initial)
+        self._init_identifier(identifier)
 
     def _apply_palette(self) -> None:
+        for button in self._buttons:
+            button.set_palette(self.palette)
         self.update()
 
     @override
     def set_multiple(self, multiple: bool) -> None:
         super().set_multiple(multiple)
+        self._sync_buttons()
         self._sync_indicator()
+
+    def _apply_identifier(self, identifier: str | None) -> None:
+        super()._apply_identifier(identifier)
+        if identifier is not None:
+            ds_unique_segments([option.key for option in self._options])
+        for button, option in zip(self._buttons, self._options):
+            ds_apply_part_name(button, identifier, DSIdentifierPart.OPTION, option.key)
 
     # ── Hooks da seleção ─────────────────────────────────────────────────────
 
@@ -78,52 +105,50 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
             ds_unique_segments([option.key for option in options])
 
     def _on_options_changed(self) -> None:
-        if self._hover_index >= len(self._options) or (
-            self._hover_index != -1 and not self._options[self._hover_index].enabled
-        ):
-            self._hover_index = -1
+        if [option.key for option in self._options] != self._button_keys:
+            self._rebuild_buttons()
+        else:
+            self._sync_buttons()
         self._sync_indicator()
-        self._sync_anchors()
         self.updateGeometry()
 
     def _on_selection_changed(self) -> None:
+        self._sync_buttons()
         self._sync_indicator()
 
-    # ── Hooks ────────────────────────────────────────────────────────────────
+    # ── Geometria ────────────────────────────────────────────────────────────
 
-    def _control_height(self) -> int:
-        return _HEIGHT
-
-    def _minimum_width(self) -> int:
+    @override
+    def sizeHint(self) -> QSize:
         metrics = QFontMetricsF(self._font)
         widest = max(metrics.horizontalAdvance(option.text) for option in self._options)
         count = len(self._options)
-        return int(count * (widest + 2 * _PADDING_H) + (count + 1) * _BORDER + 0.999)
+        width = count * (widest + 2 * _PADDING_H) + (count + 1) * _BORDER
+        return QSize(int(width + 0.999), _HEIGHT)
 
-    def _content_rect(self) -> QRectF:
-        return QRectF(self.rect()).adjusted(_BORDER, _BORDER, -_BORDER, -_BORDER)
+    @override
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
 
-    def _gap(self) -> float:
-        return _BORDER
-
+    @override
     def _option_rect(self, index: int) -> QRectF:
-        content = self._content_rect()
-        count = len(self._options)
-        step = (content.width() - _BORDER * (count - 1)) / count + _BORDER
-        left = round(content.left() + index * step)
-        right = round(content.left() + (index + 1) * step - _BORDER)
-        return QRectF(left, content.top(), right - left, content.height())
+        self._layout.setGeometry(self.rect())
+        return QRectF(self._buttons[index].geometry())
 
-    def _is_selected(self, index: int) -> bool:
-        return self.is_selected(self._options[index])
+    @override
+    def resizeEvent(self, event) -> None:
+        super().resizeEvent(event)
+        self._animation.stop()
+        self._indicator_rect = self._target_indicator_rect()
+        self._on_indicator_changed()
 
-    def _arrows_select(self) -> bool:
-        return not self.multiple
+    # ── Desenho ──────────────────────────────────────────────────────────────
 
-    def _activate(self, index: int) -> None:
-        self.toggle(self._options[index])
-
-    def _paint_track(self, painter: QPainter, rect: QRectF) -> None:
+    @override
+    def paintEvent(self, event: QPaintEvent) -> None:
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+        rect = QRectF(self.rect())
         outer = QPainterPath()
         outer.addRoundedRect(rect, _RADIUS, _RADIUS)
         painter.setClipPath(outer)
@@ -145,45 +170,72 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase):
             _RADIUS - _BORDER,
         )
         painter.drawPath(inner)
-
-    def _paint_indicator(self, painter: QPainter, rect: QRectF) -> None:
-        painter.setPen(Qt.PenStyle.NoPen)
+        painter.setBrush(self.palette.surface_subtle)
+        for index, button in enumerate(self._buttons):
+            if button.shows_hover:
+                painter.drawRect(self._option_rect(index))
         painter.setBrush(self.palette.fill)
-        painter.drawRect(self._bled(rect))
-
-    def _paint_option(
-        self,
-        painter: QPainter,
-        rect: QRectF,
-        option: DSOption,
-        selected: bool,
-        hovered: bool,
-    ) -> None:
-        painter.setPen(Qt.PenStyle.NoPen)
         if self.multiple:
-            filled = selected
-            if filled:
-                painter.setBrush(self.palette.fill)
-                painter.drawRect(self._bled(rect))
-        else:
-            filled = self._indicator_rect.contains(rect.center())
-        if hovered and not filled:
-            painter.setBrush(self.palette.surface_subtle)
-            painter.drawRect(rect)
-        if not option.enabled:
-            color = self.palette.text_disabled
-        elif filled:
-            color = self.palette.on_fill
-        else:
-            color = self.palette.text_muted
-        painter.setFont(self._font)
-        painter.setPen(color)
-        painter.drawText(rect, Qt.AlignmentFlag.AlignCenter, option.text)
+            for index, option in enumerate(self._options):
+                if self.is_selected(option):
+                    painter.drawRect(self._bled(self._option_rect(index)))
+        elif self._current_index != -1:
+            painter.drawRect(self._bled(self._indicator_rect))
+
+    @override
+    def _on_indicator_changed(self) -> None:
+        for index, button in enumerate(self._buttons):
+            button.set_filled(self._is_filled(index))
+        self.update()
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
-    def _initial_index(self, current: Hashable | None) -> int:
-        return -1
+    def _is_filled(self, index: int) -> bool:
+        if self.multiple:
+            return self.is_selected(self._options[index])
+        return self._indicator_rect.contains(self._option_rect(index).center())
+
+    def _rebuild_buttons(self) -> None:
+        for button in self._buttons:
+            self._layout.removeWidget(button)
+            ds_apply_part_name(button, None)
+            button.setParent(None)
+            button.deleteLater()
+        self._buttons = []
+        self._button_keys = [option.key for option in self._options]
+        for option in self._options:
+            button = _DSSegmentButton(option.text, self.palette, self)
+            button.hover_changed.connect(self.update)
+            button.clicked.connect(
+                lambda _checked=False, key=option.key: self._on_clicked(key)
+            )
+            self._layout.addWidget(button)
+            self._buttons.append(button)
+        self._apply_identifier(self._identifier)
+        self._sync_buttons()
+
+    def _on_clicked(self, key: Hashable) -> None:
+        self.toggle(key)
+        self._sync_buttons()
+
+    def _sync_buttons(self) -> None:
+        chosen = {option.key for option in self.selected_options}
+        exclusive = not self.multiple
+        for button in self._buttons:
+            button.setAutoExclusive(False)
+        for button, option in zip(self._buttons, self._options):
+            button.setChecked(option.key in chosen)
+            button.setEnabled(option.enabled)
+            button.setText(option.text)
+            button.set_focus_hover(self.multiple)
+            if option.enabled:
+                button.setCursor(Qt.CursorShape.PointingHandCursor)
+            else:
+                button.unsetCursor()
+        for button in self._buttons:
+            button.setAutoExclusive(exclusive)
+        for index, button in enumerate(self._buttons):
+            button.set_filled(self._is_filled(index))
 
     def _initial_selection(self, selected) -> list:
         if selected is None:
