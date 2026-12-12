@@ -80,7 +80,7 @@ def test_icon_without_size_or_color_is_pending():
 
 def test_icon_without_size_or_color_cannot_build_pixmap():
     with pytest.raises(ValueError):
-        DSImage.from_icon(DSIcon.SEARCH).pixmap
+        _ = DSImage.from_icon(DSIcon.SEARCH).pixmap
 
 
 def test_resolved_fills_missing_size_and_color():
