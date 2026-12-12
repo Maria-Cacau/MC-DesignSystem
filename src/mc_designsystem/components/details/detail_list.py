@@ -23,7 +23,7 @@ from ..palette import DSPaletteable
 from .types import DSDetailRow
 
 _ROW_HEIGHT = 20
-_ROW_GAP = LAYOUT.space4
+_DEFAULT_ROW_SPACING = LAYOUT.space8
 _TITLE_GAP = LAYOUT.space8
 _ICON_GAP = LAYOUT.space8
 _ICON_SIZE = DSIconSize.SM
@@ -38,8 +38,9 @@ _ALIGN_LEFT = int(Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter)
 class DSDetailList(DSPaletteable, DSIdentifiable, QWidget):
     """Lista de pares rótulo/valor sem borda, com título opcional em caixa alta acima das linhas.
 
-    Cada `DSDetailRow` ocupa uma linha de 20 px; o rótulo fica numa coluna de `label_width` px e o
-    valor começa depois dela. Se alguma linha tem `status`, todas reservam o espaço do ícone, para
+    Cada `DSDetailRow` ocupa uma linha de pelo menos 20 px (cresce com a fonte), separada da
+    próxima por `row_spacing` px; o rótulo fica numa coluna de `label_width` px e o valor começa
+    depois dela. Se alguma linha tem `status`, todas reservam o espaço do ícone, para
     que os rótulos fiquem alinhados; nas linhas com status o rótulo usa a cor do texto, nas demais
     a cor atenuada. A altura cresce com as linhas e o título; uma lista vazia e sem título não
     ocupa espaço. `row_rect` devolve o retângulo de cada linha, para localizá-la em testes.
@@ -61,6 +62,7 @@ class DSDetailList(DSPaletteable, DSIdentifiable, QWidget):
         *,
         title: str | None = None,
         label_width: int = _DEFAULT_LABEL_WIDTH,
+        row_spacing: int = _DEFAULT_ROW_SPACING,
         palette: DSPalette | None = None,
         parent=None,
         identifier: str | None = None,
@@ -70,6 +72,7 @@ class DSDetailList(DSPaletteable, DSIdentifiable, QWidget):
         self._rows = tuple(rows)
         self._title = title
         self._label_width = label_width
+        self._row_spacing = row_spacing
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._init_identifier(identifier)
 
@@ -105,6 +108,16 @@ class DSDetailList(DSPaletteable, DSIdentifiable, QWidget):
         self._label_width = width
         self._refresh_geometry()
 
+    @property
+    def row_spacing(self) -> int:
+        """Espaço, em pixels, entre uma linha e a próxima."""
+        return self._row_spacing
+
+    @row_spacing.setter
+    def row_spacing(self, spacing: int) -> None:
+        self._row_spacing = spacing
+        self._refresh_geometry()
+
     def row_rect(self, index: int) -> QRect:
         """Retângulo da linha `index` (posição, a partir de 0), nas coordenadas do widget.
 
@@ -112,8 +125,8 @@ class DSDetailList(DSPaletteable, DSIdentifiable, QWidget):
         """
         if not 0 <= index < len(self._rows):
             raise ValueError(f"Unknown row: {index!r}")
-        top = self._rows_top() + index * (_ROW_HEIGHT + _ROW_GAP)
-        return QRect(0, top, self.width(), _ROW_HEIGHT)
+        top = self._rows_top() + index * (self._row_height() + self._row_spacing)
+        return QRect(0, top, self.width(), self._row_height())
 
     @override
     def sizeHint(self) -> QSize:
@@ -153,12 +166,19 @@ class DSDetailList(DSPaletteable, DSIdentifiable, QWidget):
             return 0
         return QFontMetrics(self._title_font()).height() + _TITLE_GAP
 
+    def _row_height(self) -> int:
+        fonts = (
+            DSLabelStyle.body.text_style.to_qfont(),
+            DSLabelStyle.mono.text_style.to_qfont(),
+        )
+        return max(_ROW_HEIGHT, *(QFontMetrics(font).height() for font in fonts))
+
     def _rows_top(self) -> int:
         return self._title_height()
 
     def _total_height(self) -> int:
         count = len(self._rows)
-        rows_height = count * _ROW_HEIGHT + max(count - 1, 0) * _ROW_GAP
+        rows_height = count * self._row_height() + max(count - 1, 0) * self._row_spacing
         return self._title_height() + rows_height
 
     def _value_hint_width(self) -> int:
