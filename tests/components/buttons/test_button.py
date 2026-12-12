@@ -18,6 +18,10 @@
 - Loading state ignores clicks
 - Loading state ignores keyboard activation
 - Disabled then loading is not stuck
+- Loading keeps the size of the button
+- Loading shows only the spinner without icon
+- Leaving loading restores text, icon and size rules
+- Changing width mode during loading keeps the size
 - Palette recolors fill and hover
 - Palette none returns to brand fill
 - Refresh style applies manual color
@@ -216,6 +220,76 @@ class TestButton:
         # Then
         assert button.isEnabled()
         assert button.graphicsEffect() is None
+
+    @pytest.mark.parametrize("width_mode", [DSButtonWidth.DEFAULT, DSButtonWidth.AUTO])
+    @pytest.mark.parametrize("with_icon", [False, True])
+    def test_loading_keeps_the_size_of_the_button(
+        self, make, qtbot, width_mode, with_icon
+    ):
+        """Loading freezes width and height while the spinner frames replace the text."""
+        # Given
+        image = DSImage.from_icon(DSIcon.SEARCH) if with_icon else None
+        button = make("Consultar", width_mode=width_mode, image=image)
+        button.show()
+        before = button.size()
+        # When
+        button.update_state(DSButtonState.LOADING)
+        for frame in DSLoadingHandler._SPINNER_FRAMES:
+            button._on_loading_tick(frame)
+            # Then
+            assert button.size() == before
+
+    def test_loading_shows_only_the_spinner_without_icon(self, make):
+        """Loading clears the icon and leaves just the spinner frame as text."""
+        # Given
+        button = make("Consultar", image=DSImage.from_icon(DSIcon.SEARCH))
+        button.show()
+        # When
+        button.update_state(DSButtonState.LOADING)
+        button._on_loading_tick(DSLoadingHandler._SPINNER_FRAMES[0])
+        # Then
+        assert button.icon().isNull()
+        assert button.text() == DSLoadingHandler._SPINNER_FRAMES[0]
+
+    @pytest.mark.parametrize("width_mode", [DSButtonWidth.DEFAULT, DSButtonWidth.AUTO])
+    def test_leaving_loading_restores_text_icon_and_size_rules(self, make, width_mode):
+        """Leaving loading brings back text, icon and the width rule of the mode."""
+        # Given
+        button = make(
+            "Consultar", width_mode=width_mode, image=DSImage.from_icon(DSIcon.SEARCH)
+        )
+        button.show()
+        minimum, maximum = button.minimumWidth(), button.maximumWidth()
+        policy = button.sizePolicy().horizontalPolicy()
+        icon_size = button.iconSize()
+        button.update_state(DSButtonState.LOADING)
+        # When
+        button.update_state(DSButtonState.DEFAULT)
+        # Then
+        assert button.text() == "Consultar"
+        assert not button.icon().isNull()
+        assert button.iconSize() == icon_size
+        assert button.minimumWidth() == minimum
+        assert button.maximumWidth() == maximum
+        assert button.sizePolicy().horizontalPolicy() == policy
+
+    def test_changing_width_mode_during_loading_keeps_the_size(self, make):
+        """Width mode applied while loading takes effect only after loading ends."""
+        # Given
+        button = make("Consultar", width_mode=DSButtonWidth.DEFAULT)
+        button.show()
+        before = button.size()
+        button.update_state(DSButtonState.LOADING)
+        # When
+        button.width_mode = DSButtonWidth.AUTO
+        # Then
+        assert button.size() == before
+        assert button.minimumWidth() == before.width()
+        # When
+        button.update_state(DSButtonState.DEFAULT)
+        # Then
+        assert button.minimumWidth() == DSButtonWidth.AUTO.min_width
+        assert button.sizePolicy().horizontalPolicy() == QSizePolicy.Policy.Fixed
 
     def test_palette_recolors_fill_and_hover(self, make):
         # Given
