@@ -17,6 +17,10 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from mc_designsystem.components.scroll.scroll_bar import (
+    ds_scrollbar_setup,
+    ds_scrollbar_style,
+)
 from mc_designsystem.helpers import (
     DSIdentifierPart,
     DSStyleRole,
@@ -26,7 +30,6 @@ from mc_designsystem.helpers import (
     ds_style_selector,
     ds_unique_segments,
 )
-from mc_designsystem.helpers.scrollbar import ds_scrollbar_setup, ds_scrollbar_style
 from mc_designsystem.tokens import (
     LAYOUT,
     DSLabelStyle,

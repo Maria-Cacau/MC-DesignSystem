@@ -20,6 +20,7 @@ from tests.stories.inputs import (
 )
 from tests.stories.label import label
 from tests.stories.navigation import sidebar
+from tests.stories.scroll import scroll_area
 from tests.stories.selectors import segmented, tabs
 from tests.stories.status_bar import status_bar
 from tests.stories.tables import table
@@ -44,6 +45,7 @@ MODULES = (
     checkbox,
     input_group,
     label,
+    scroll_area,
     sidebar,
     segmented,
     tabs,

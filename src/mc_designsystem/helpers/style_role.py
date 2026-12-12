@@ -34,6 +34,8 @@ class DSStyleRole(Enum):
     TABLE_HEADER = "table-header"
     TABLE_HEADER_SLOT = "table-header-slot"
     TABLE_FOOTER_SLOT = "table-footer-slot"
+    SCROLL_AREA = "scroll-area"
+    SCROLL_CONTENT = "scroll-content"
 
 
 def ds_set_style_role(widget: QWidget, role: DSStyleRole) -> None:

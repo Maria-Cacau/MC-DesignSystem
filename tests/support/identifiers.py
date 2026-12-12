@@ -2,6 +2,7 @@
 
 from collections.abc import Callable
 
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QLabel, QWidget
 
@@ -29,6 +30,8 @@ from mc_designsystem.components import (
     DSNavItem,
     DSNotice,
     DSOption,
+    DSScrollArea,
+    DSScrollBar,
     DSSectionHeader,
     DSSegmented,
     DSSelectInput,
@@ -89,6 +92,8 @@ FACTORIES: dict[type[QWidget], Callable[[str], QWidget]] = {
     DSCheckbox: lambda i: DSCheckbox([A, B], identifier=i),
     DSCircle: lambda i: DSCircle(8, QColor("red"), identifier=i),
     DSContainer: lambda i: DSContainer(identifier=i),
+    DSScrollArea: lambda i: DSScrollArea(QWidget(), identifier=i),
+    DSScrollBar: lambda i: DSScrollBar(Qt.Orientation.Vertical, identifier=i),
     DSDateInput: lambda i: DSDateInput("Date", identifier=i),
     DSDialog: identified_dialog,
     DSEmptyState: lambda i: DSEmptyState("Empty", "Nothing here", identifier=i),

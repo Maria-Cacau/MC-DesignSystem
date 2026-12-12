@@ -5,6 +5,7 @@ from typing import override
 from PyQt6.QtCore import QEvent, Qt
 from PyQt6.QtWidgets import QAbstractScrollArea, QScrollBar
 
+from mc_designsystem.helpers import DSIdentifiable
 from mc_designsystem.tokens import DSPalette, qss_color
 
 _BAR_THICKNESS = 10
@@ -15,15 +16,21 @@ _RADIUS = 4
 _HOVER_PROPERTY = "dsHover"
 
 
-class DSScrollBar(QScrollBar):
+class DSScrollBar(DSIdentifiable, QScrollBar):
     """Barra de rolagem do DS: expõe o hover da trilha como propriedade `dsHover` para o QSS.
 
     O estilo vem de `ds_scrollbar_style`, aplicado no widget que contém a barra.
     """
 
-    def __init__(self, orientation: Qt.Orientation, parent=None) -> None:
+    def __init__(
+        self,
+        orientation: Qt.Orientation,
+        identifier: str | None = None,
+        parent=None,
+    ) -> None:
         super().__init__(orientation, parent)
         self.setProperty(_HOVER_PROPERTY, False)
+        self._init_identifier(identifier)
 
     @override
     def enterEvent(self, event) -> None:
