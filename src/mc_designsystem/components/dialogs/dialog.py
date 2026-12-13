@@ -92,6 +92,10 @@ class DSDialog(DSPaletteable, DSIdentifiable, QDialog):
         - Esc e o fechar da janela acionam a ação `CANCEL`.
         - Quando a ação apaga algo, deixe `Cancelar` como padrão do Enter, como faz `confirm`.
 
+    Args:
+        window_title: Título da janela; sem ele, vale `title`.
+        width: Largura fixa da janela, em pixels.
+
     ```python
     link = DSTextInput(label="Link da planilha", placeholder="https://docs.google.com/spreadsheets/...")
     name = DSTextInput(label="Nome", placeholder="Ex.: Maria Cacau")

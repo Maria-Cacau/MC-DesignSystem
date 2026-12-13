@@ -51,6 +51,10 @@ class DSSidebar(DSPaletteable, DSIdentifiable, QFrame):
         - As setas trocam o item, e Espaço abre o que está com foco.
         - O leitor de tela fala o texto de cada item.
 
+    Args:
+        header: Widget no topo da barra, como um `DSAvatarProfile`.
+        groups: Grupos de itens, de cima para baixo.
+
     ```python
     sidebar = DSSidebar(
         header=logo,

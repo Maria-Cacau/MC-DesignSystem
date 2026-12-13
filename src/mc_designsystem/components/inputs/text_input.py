@@ -31,6 +31,7 @@ class DSTextInput(DSMaskable, DSInputBase):
         - Informe `label`: o `placeholder` some quando a pessoa digita.
 
     Args:
+        alignment: Alinhamento do texto dentro do campo.
         input_type: Restringe o que pode ser digitado, como `INTEGER` ou `DECIMAL`.
         mono: Troca a fonte por uma monoespaçada.
 

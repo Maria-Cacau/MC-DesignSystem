@@ -47,6 +47,9 @@ class DSProgressBar(DSPaletteable, DSIdentifiable, QWidget):
     Acessibilidade:
         - A barra não tem texto: mostre ao lado o que está acontecendo e quanto falta.
 
+    Args:
+        height: Altura da barra, em pixels.
+
     ```python
     bar = DSProgressBar(35, shimmer=True)
     bar.set_value(60)

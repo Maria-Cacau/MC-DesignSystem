@@ -53,6 +53,9 @@ class DSStatusBar(DSPaletteable, DSIdentifiable, QFrame):
         - O texto precisa dizer o estado sozinho: o dot só reforça com a cor.
         - Um botão em `accessory` entra na ordem do Tab.
 
+    Args:
+        dot: Mostra o dot de status.
+
     ```python
     bar = DSStatusBar("Conectado", DSStatusType.SUCCESS, trailing="v6.0")
     bar.set_status(DSStatusType.ERROR)

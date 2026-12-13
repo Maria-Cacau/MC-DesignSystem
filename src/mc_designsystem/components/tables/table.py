@@ -516,6 +516,9 @@ class DSTable(DSContainer):
         - A tabela não recebe foco; só os widgets das células entram na ordem do Tab.
         - Dê `accessibleName` ao widget de uma célula: é o texto que `to_text` usa.
 
+    Args:
+        columns: Colunas, da esquerda para a direita.
+
     ```python
     table = DSTable([
         DSTableColumn("Pedido", DSCellKind.MONO),
