@@ -72,8 +72,8 @@ QT_QPA_PLATFORM=offscreen pytest
 
 1. O job `Snapshot` roda no runner Windows e compara cada story com sua imagem.
 2. **Imagem nova** (story sem baseline): gerada e commitada pelo bot na branch do PR.
-3. **Imagem alterada**: aparece no comentário fixo do bot; o dono marca "Aceitar" no comentário ou aplica a label `snapshots:accept`.
-4. A label `snapshots:all` regera todas as imagens.
+3. **Imagem alterada**: aparece no comentário fixo do bot; o dono marca "Aceitar" no comentário.
+4. Para regerar uma imagem, apague o arquivo dela na branch do PR: o bot cria de novo.
 
 ## Site de documentação
 

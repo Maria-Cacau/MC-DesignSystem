@@ -18,6 +18,7 @@ jobs:
       pr-title: true
       dev-dependency-check: true
       qt: true
+      site: true
     secrets:
       notion-token: ${{ secrets.NOTION_EVIDENCE_TOKEN }}
       notion-sync-token: ${{ secrets.NOTION_EVIDENCE_SYNC_TOKEN }}
