@@ -1,14 +1,18 @@
 """Stories of DSTable (components/tables/table.py)."""
 
 from PyQt6.QtCore import QPoint, QSize, Qt
+from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
 from mc_designsystem.components import (
+    DSButton,
+    DSButtonType,
+    DSButtonWidth,
     DSCellKind,
     DSTable,
     DSTableBadge,
     DSTableColumn,
 )
-from mc_designsystem.tokens import DSStatusType
+from mc_designsystem.tokens import DSLabelStyle, DSStatusType
 from tests.support.interactions import hover
 from tests.support.story import DSPendingStory, DSStory, DSStoryState
 
@@ -40,6 +44,52 @@ def _columns() -> list[DSTableColumn]:
         ),
         DSTableColumn("Status", DSCellKind.BADGE, width=130),
     ]
+
+
+def _actions_cell() -> QWidget:
+    cell = QWidget()
+    layout = QHBoxLayout(cell)
+    layout.setContentsMargins(0, 0, 0, 0)
+    layout.setSpacing(8)
+    for text, button_type, enabled in (
+        ("Usar", DSButtonType.SECONDARY, False),
+        ("Renomear", DSButtonType.SECONDARY, True),
+        ("Remover", DSButtonType.DESTRUCTIVE, True),
+    ):
+        button = DSButton(text, button_type, DSButtonWidth.AUTO, height=26)
+        button.setEnabled(enabled)
+        layout.addWidget(button)
+    return cell
+
+
+def _widget_cells() -> DSTable:
+    table = DSTable(
+        [
+            DSTableColumn("Cliente", DSCellKind.TEXT, width=130),
+            DSTableColumn("Pedido", DSCellKind.MONO, width=120),
+            DSTableColumn("Ações", DSCellKind.WIDGET),
+        ]
+    )
+    table.set_rows([[*row[:2], _actions_cell()] for row in _ROWS])
+    table.setFixedWidth(580)
+    return table
+
+
+def _column_style() -> DSTable:
+    table = DSTable(
+        [
+            DSTableColumn(
+                "Cliente",
+                DSCellKind.TEXT,
+                width=150,
+                style=DSLabelStyle.body_strong,
+            ),
+            *_columns()[1:],
+        ]
+    )
+    table.set_rows(_ROWS)
+    table.setFixedWidth(520)
+    return table
 
 
 def _table(rows=_ROWS) -> DSTable:
@@ -74,6 +124,10 @@ STORIES = [
     DSStory(
         DSTable, "column-highlight", DSStoryState.DEFAULT, _column_highlight, _SIZE
     ),
+    DSStory(
+        DSTable, "widget-cells", DSStoryState.FILLED, _widget_cells, QSize(600, 230)
+    ),
+    DSStory(DSTable, "column-style", DSStoryState.FILLED, _column_style, _SIZE),
     DSStory(
         DSTable, "kinds", DSStoryState.HOVER, _table, _SIZE, interact=_hover_second_row
     ),

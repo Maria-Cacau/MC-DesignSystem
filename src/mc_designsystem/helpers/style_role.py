@@ -31,6 +31,7 @@ class DSStyleRole(Enum):
     STATUS_BAR_TRAILING = "status-bar-trailing"
     EMPTY_STATE_TITLE = "empty-state-title"
     EMPTY_STATE_MESSAGE = "empty-state-message"
+    EMPTY_STATE_ACTIONS = "empty-state-actions"
     TABLE_VIEW = "table-view"
     TABLE_HEADER = "table-header"
     TABLE_HEADER_SLOT = "table-header-slot"

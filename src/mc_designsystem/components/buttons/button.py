@@ -42,6 +42,9 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
     largura mínima ou se ajusta ao texto. As cores vêm da `palette` — `color` e `text_color`
     sobrescrevem fundo e texto, e exigem `refresh_style()` depois de alterados.
 
+    `height` troca a altura do `type` (30) por outra, para botões em contextos densos como a célula de uma
+    tabela; o botão de ícone, quadrado, acompanha a largura. `set_height(None)` volta à altura do `type`.
+
     Em `LOADING`, o botão mantém exatamente o tamanho que tinha, ícone e texto somem e só o
     indicador de carregamento aparece centralizado; cliques e teclas são ignorados. Ao sair de
     `LOADING`, texto, ícone e regra de largura voltam.
@@ -62,6 +65,7 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
         palette: DSPalette | None = None,
         parent=None,
         *,
+        height: int | None = None,
         identifier: str | None = None,
     ) -> None:
         super().__init__(text, parent)
@@ -74,11 +78,12 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
         self._type = type
         self._state = DSButtonState.DEFAULT
         self._width_mode = width_mode
+        self._height = height
 
         self.color: QColor | None = None
         self.text_color: QColor | None = None
 
-        self.setFixedHeight(type.height)
+        self.setFixedHeight(self.button_height)
         self._apply_width()
 
         self._apply_image()
@@ -95,6 +100,18 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
     def width_mode(self, width_mode: DSButtonWidth) -> None:
         self._width_mode = width_mode
         self._apply_width()
+
+    @property
+    def button_height(self) -> int:
+        """Altura efetiva, em pixels: a definida em `set_height` ou, sem ela, a do `type`."""
+        return self._type.height if self._height is None else self._height
+
+    def set_height(self, height: int | None) -> None:
+        """Define a altura do botão; `None` volta à altura do `type`."""
+        self._height = height
+        self.setFixedHeight(self.button_height)
+        self._apply_width()
+        self.updateGeometry()
 
     def _apply_image(self) -> None:
         self.updateGeometry()
@@ -113,19 +130,17 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
         image = None if self.is_loading else self.image
         text = self.text()
         if text:
-            width, height = metrics.horizontalAdvance(text), metrics.height()
+            width = metrics.horizontalAdvance(text)
         elif image is None:
-            size = metrics.size(Qt.TextFlag.TextShowMnemonic, "XXXX")
-            width, height = size.width(), metrics.height()
+            width = metrics.size(Qt.TextFlag.TextShowMnemonic, "XXXX").width()
         else:
-            width, height = 0, 0
+            width = 0
         if image is not None:
             width += DSIconSize.SM + (
                 _ICON_SPACING_WITH_TEXT if text else _ICON_SPACING
             )
-            height = max(height, DSIconSize.SM)
         border = 2 if self._resolve_colors()[3] is not None else 0
-        return QSize(width + 2 * LAYOUT.space14 + border, height + border)
+        return QSize(width + 2 * LAYOUT.space14 + border, self.button_height)
 
     @override
     def minimumSizeHint(self) -> QSize:
@@ -210,7 +225,7 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
         self.setSizePolicy(QSizePolicy.Policy.Minimum, QSizePolicy.Policy.Fixed)
 
         if self._type.is_square:
-            self.setFixedWidth(self._type.height)
+            self.setFixedWidth(self.button_height)
             return
 
         if self._width_mode.fits_text:

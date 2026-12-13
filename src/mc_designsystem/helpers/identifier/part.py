@@ -25,6 +25,7 @@ class DSIdentifierPart(Enum):
     ITEM = "item"
     OPTION = "option"
     ACTION = "action"
+    ACTIONS = "actions"
     POPUP = "popup"
     WINDOW = "window"
     CALENDAR = "calendar"
