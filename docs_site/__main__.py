@@ -10,7 +10,6 @@ from pathlib import Path
 
 from PyQt6.QtWidgets import QApplication
 
-from .catalog import WIKI
 from .component_pages import without_images, write_components
 from .foundation_pages import write_foundations
 from .wiki import clone, write_wiki
@@ -92,7 +91,7 @@ def main() -> int:
         {"Início": "index.md"},
         {"Fundamentos": write_foundations(root)},
         {"Componentes": write_components(root)},
-        *write_wiki(_wiki(), root, WIKI),
+        *write_wiki(_wiki(), root),
     ]
     app.processEvents()
     config = _BUILD / "mkdocs.yml"
