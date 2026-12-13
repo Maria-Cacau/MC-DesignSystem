@@ -21,14 +21,7 @@ from tests.support.snapshot import SnapshotHost
 from tests.support.story import DSStoryState, component_slug
 
 _FROM_INPUT = (DSStoryState.HOVER, DSStoryState.FOCUS, DSStoryState.PRESSED)
-# The host puts the dialog inside another window, and Qt then drops the colour of a message set
-# before the dialog is shown. On its own window the colour stays.
-_NOT_COMPARED = "ds_dialog/formulario-error"
-_COMPARED = [
-    story
-    for story in REGISTRY
-    if story.state not in _FROM_INPUT and story.id != _NOT_COMPARED
-]
+_WITH_CODE = [story for story in REGISTRY if story.state not in _FROM_INPUT]
 
 
 def _story(story_id):
@@ -51,7 +44,7 @@ def _run(code, component):
 
 
 class TestStoryCode:
-    @pytest.mark.parametrize("story", _COMPARED, ids=lambda story: story.id)
+    @pytest.mark.parametrize("story", _WITH_CODE, ids=lambda story: story.id)
     def test_the_code_draws_the_same_image_as_the_story(
         self, qtbot, story, tmp_path, monkeypatch
     ):
@@ -66,14 +59,18 @@ class TestStoryCode:
             widget.setFixedSize(*size)
             return widget
 
+        # The submit of the form only sets the error, which the code already sets.
+        interact = None if story.state is DSStoryState.ERROR else story.interact
         # When
-        drawn, _ = _draw(qtbot, replace(story, build=build))
+        drawn, _ = _draw(qtbot, replace(story, build=build, interact=interact))
         # Then
         assert drawn == expected
 
     def test_what_the_interaction_changes_is_in_the_code(self, qapp):
         # When / Then
-        assert "text_input.set_status(" in story_code(_story(_NOT_COMPARED))
+        assert "text_input.set_status(" in story_code(
+            _story("ds_dialog/formulario-error")
+        )
 
     def test_a_state_from_the_mouse_has_no_code(self, qapp):
         # When / Then
