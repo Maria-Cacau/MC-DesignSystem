@@ -18,6 +18,29 @@ _BUILD = _REPO / "build" / "docs-site"
 _QUICK_USAGE = "<!-- README: quick usage -->"
 
 
+def _write_pages(root: Path) -> None:
+    """Copia as páginas escritas à mão; a inicial recebe o exemplo do README."""
+    shutil.copytree(_HERE / "pages", root)
+    (root / "index.md").write_text(_home(), encoding="utf-8")
+
+
+def _section(folder: str) -> list[dict[str, str]]:
+    """Menu de uma pasta de páginas escritas à mão, com o título de cada uma."""
+    return [
+        {_title(page): f"{folder}/{page.name}"}
+        for page in sorted((_HERE / "pages" / folder).glob("*.md"), key=_order)
+    ]
+
+
+def _order(page: Path) -> tuple[bool, str]:
+    return page.name != "index.md", page.name
+
+
+def _title(page: Path) -> str:
+    first = page.read_text(encoding="utf-8").partition("\n")[0]
+    return first.removeprefix("# ")
+
+
 def _home() -> str:
     readme = (_REPO / "README.md").read_text(encoding="utf-8")
     example = re.search(r"```python\n(.*?)\n```", readme, re.DOTALL)[1]
@@ -75,13 +98,15 @@ def main() -> int:
     app = QApplication.instance() or QApplication(sys.argv)
     shutil.rmtree(_BUILD, ignore_errors=True)
     root = _BUILD / "docs"
-    (root / "assets").mkdir(parents=True)
-    (root / "index.md").write_text(_home(), encoding="utf-8")
+    _write_pages(root)
+    (root / "assets").mkdir()
     shutil.copy(_HERE / "theme" / "mc.css", root / "assets")
     navigation = [
         {"Início": "index.md"},
         {"Fundamentos": write_foundations(root)},
         {"Componentes": write_components(root)},
+        {"Regras": _section("regras")},
+        {"Decisões": _section("decisoes")},
     ]
     app.processEvents()
     config = _BUILD / "mkdocs.yml"

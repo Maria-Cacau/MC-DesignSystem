@@ -1,14 +1,14 @@
 # Como contribuir
 
-Guia de contribuição do `mc-designsystem`. As regras de código ficam no [style guide](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Home); o porquê de cada decisão, nas [decisões](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Decisões).
+Guia de contribuição do `mc-designsystem`. As regras de código ficam no [style guide](docs_site/pages/regras/); o porquê de cada decisão, nas [decisões](docs_site/pages/decisoes/index.md).
 
 ## O que é obrigatório em todo PR
 
 Todo PR que muda código precisa ter, sem exceção:
 
-- **Testes unitários** do que foi criado ou alterado, no [padrão de testes](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Testes)
+- **Testes unitários** do que foi criado ou alterado, no [padrão de testes](docs_site/pages/regras/testes.md)
 - **Testes de UI (snapshot)**: componente novo ou com visual alterado ganha ou atualiza as stories, e o job de snapshot fica verde
-- **As regras do [style guide](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Home)**: arquitetura, componentes, docstrings e testes
+- **As regras do [style guide](docs_site/pages/regras/)**: arquitetura, componentes, docstrings e testes
 - **Todos os checks verdes**: nenhum PR entra com check vermelho ou pendente
 
 PRs só de documentação ou de CI ficam isentos dos testes, mas não das regras do style guide. O resto deste guia detalha cada etapa.
@@ -24,7 +24,7 @@ PRs só de documentação ou de CI ficam isentos dos testes, mas não das regras
 - PR para uma **épica** entra com **merge commit** (o histórico da épica fica preservado).
 - PR para a **`main`** entra só com **squash**: um commit por PR, com o título do PR.
 
-Detalhes em [ADR 0010](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/ADR-0010-Fluxo-de-branches).
+Detalhes em [ADR 0010](docs_site/pages/decisoes/0010-fluxo-de-branches.md).
 
 Quando os testes novos tomam boa parte do diff, a entrega vira dois PRs em pilha (demanda e testes), no [padrão da organização](https://github.com/Maria-Cacau/.github/blob/main/.github/CONTRIBUTING.md#pull-requests-em-pilha).
 
@@ -54,7 +54,7 @@ Quando os testes novos tomam boa parte do diff, a entrega vira dois PRs em pilha
 
 **Nunca mergear com check vermelho ou pendente.**
 
-**Wiki junto com o PR:** mudança na wiki vai na branch `pr-<número do PR>` da wiki (`MC-DesignSystem.wiki.git`), nunca direto na `master`; o `wiki-sync` publica e apaga a branch quando o PR é mergeado.
+**Regra ou decisão nova:** a página entra no mesmo PR, em `docs_site/pages/regras/` ou `docs_site/pages/decisoes/`. O site publica na próxima versão.
 
 ## Testes locais
 
@@ -64,7 +64,7 @@ QT_QPA_PLATFORM=offscreen pytest
 ```
 
 - Os testes de snapshot **pulam fora do Windows**. Para uma prévia local: `MC_SNAPSHOT_ANY_OS=1` (a imagem pode diferir da do runner — não serve de baseline).
-- Convenções de teste: [página de testes](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Testes).
+- Convenções de teste: [página de testes](docs_site/pages/regras/testes.md).
 
 ## Snapshots no PR
 
@@ -92,4 +92,4 @@ QT_QPA_PLATFORM=offscreen python -m docs_site   # gera em build/docs-site/site
 ## Estilo
 
 - `ruff format` e `ruff check`, na versão usada pela CI.
-- Docstring obrigatória em todo item público — padrão em [página de docstrings](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Docstrings).
+- Docstring obrigatória em todo item público — padrão em [página de docstrings](docs_site/pages/regras/docstrings.md).

@@ -6,6 +6,8 @@
 - A component without images still gets its pages
 - Every link and image of the pages exists
 - Every token shows up in the foundations
+- Every rule and decision is in the menu, by its title
+- The decisions index lists every decision
 - The whole site builds without warnings
 """
 
@@ -104,6 +106,30 @@ class TestFoundationPages:
         names += [role.value for role in DSPaletteRole] + [icon.name for icon in DSIcon]
         # When / Then
         assert [name for name in names if f"<code>{name}</code>" not in text] == []
+
+
+class TestWrittenPages:
+    def test_every_rule_and_decision_is_in_the_menu_by_its_title(self):
+        for folder in ("regras", "decisoes"):
+            # Given
+            files = {
+                path.name for path in (docs_site._HERE / "pages" / folder).iterdir()
+            }
+            # When
+            menu = docs_site._section(folder)
+            # Then
+            assert {next(iter(item.values())) for item in menu} == {
+                f"{folder}/{name}" for name in files
+            }
+            assert all(next(iter(item)) for item in menu)
+
+    def test_the_decisions_index_lists_every_decision(self):
+        # Given
+        folder = docs_site._HERE / "pages" / "decisoes"
+        index = (folder / "index.md").read_text(encoding="utf-8")
+        # When / Then
+        for page in folder.glob("0*.md"):
+            assert f"]({page.name})" in index
 
 
 class TestBuild:

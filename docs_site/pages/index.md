@@ -29,4 +29,12 @@ pip install mc-designsystem
 
     Cores, tipografia, ícones e espaçamento.
 
+-   **[Regras](regras/arquitetura.md)**
+
+    Como o pacote e os componentes são montados.
+
+-   **[Decisões](decisoes/index.md)**
+
+    O porquê de cada escolha.
+
 </div>

@@ -3,8 +3,8 @@
 Design system da Maria Cacau como pacote Python (`mc-designsystem` no PyPI, import `mc_designsystem`).
 
 - **Como contribuir** (branches, PR, CI, testes, release): [CONTRIBUTING.md](CONTRIBUTING.md)
-- **Regras de código:** [wiki — Style guide](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Home)
-- **Decisões:** [wiki — Decisões](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Decisões) — não reabrir decisão registrada sem motivo novo.
+- **Regras de código:** [`docs_site/pages/regras/`](docs_site/pages/regras/)
+- **Decisões:** [`docs_site/pages/decisoes/`](docs_site/pages/decisoes/index.md) — não reabrir decisão registrada sem motivo novo.
 
 ## Regras específicas da IA
 
