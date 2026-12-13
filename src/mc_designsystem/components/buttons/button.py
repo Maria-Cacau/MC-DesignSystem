@@ -38,16 +38,19 @@ _DISABLED_OPACITY = 0.35
 class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
     """Botão de comando com tipo visual, estado e ícone opcional.
 
-    O `type` define altura, cores e largura mínima (`DESTRUCTIVE` é contornado na cor de erro); o `width_mode` decide se o botão respeita essa
-    largura mínima ou se ajusta ao texto. As cores vêm da `palette` — `color` e `text_color`
-    sobrescrevem fundo e texto, e exigem `refresh_style()` depois de alterados.
-
-    `height` troca a altura do `type` (30) por outra, para botões em contextos densos como a célula de uma
-    tabela; o botão de ícone, quadrado, acompanha a largura. `set_height(None)` volta à altura do `type`.
+    O `width_mode` decide se o botão respeita a largura mínima do tipo ou se ajusta ao texto. As cores
+    vêm da `palette` — `color` e `text_color` sobrescrevem fundo e texto, e exigem `refresh_style()`
+    depois de alterados.
 
     Em `LOADING`, o botão mantém exatamente o tamanho que tinha, ícone e texto somem e só o
     indicador de carregamento aparece centralizado; cliques e teclas são ignorados. Ao sair de
     `LOADING`, texto, ícone e regra de largura voltam.
+
+    Args:
+        type: Tipo visual: define altura, cores e largura mínima. `DESTRUCTIVE` é contornado na cor de
+            erro.
+        height: Altura em pixels no lugar da do tipo (30), para contextos densos como a célula de uma
+            tabela; o botão de ícone continua quadrado. `None` usa a do tipo.
 
     ```python
     save = DSButton("Salvar", image=DSImage.from_icon(DSIcon.CHECK))

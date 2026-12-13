@@ -16,8 +16,11 @@ _MONO_SPACING = 0.5
 class DSTextInput(DSMaskable, DSInputBase):
     """Campo de texto de uma linha, com rótulo, estado de status e máscara opcional.
 
-    `input_type` restringe o que pode ser digitado (`INTEGER`, `DECIMAL`); `mono` troca a fonte por uma
-    monoespaçada. `text_changed` emite a cada alteração e `submitted`, com o texto, ao pressionar Enter.
+    `text_changed` emite a cada alteração e `submitted`, com o texto, ao pressionar Enter.
+
+    Args:
+        input_type: Restringe o que pode ser digitado, como `INTEGER` ou `DECIMAL`.
+        mono: Troca a fonte por uma monoespaçada.
 
     ```python
     name = DSTextInput("Nome", placeholder="Maria", required=True)

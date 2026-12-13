@@ -35,6 +35,9 @@ class DSInputGroup(DSContainer):
     Os `inputs` vêm primeiro, seguidos das `actions`; os `trailing` ficam no fim da linha, depois do
     espaço que sobra. Os botões se alinham à moldura dos campos. Enter num campo aciona o
     `submit_action`; a área de texto fica de fora, porque nela Enter quebra linha.
+
+    Args:
+        inputs: Campos, da esquerda para a direita.
     """
 
     def __init__(

@@ -36,9 +36,13 @@ class _DSAreaEdit(QPlainTextEdit):
 class DSAreaInput(DSInputBase):
     """Campo de texto de várias linhas, com rótulo e estado de status.
 
-    `height_mode` define a altura: `FIT` cresce com o conteúdo, entre `min_height` e `max_height`;
-    `FIXED` mantém `min_height`. `FILL` não é aceito e levanta `ValueError`. A barra de rolagem só
-    aparece quando o conteúdo passa da altura. `text_changed` emite a cada alteração.
+    `height_mode` define a altura: `FIT` cresce com o conteúdo, entre a mínima e a máxima; `FIXED`
+    mantém a mínima. `FILL` não é aceito e levanta `ValueError`. A barra de rolagem só aparece
+    quando o conteúdo passa da altura. `text_changed` emite a cada alteração.
+
+    Args:
+        min_height: Menor altura do campo, em pixels, e a altura exata em `FIXED`.
+        max_height: Altura, em pixels, em que o campo para de crescer em `FIT`; `None` não limita.
     """
 
     text_changed = pyqtSignal(str)

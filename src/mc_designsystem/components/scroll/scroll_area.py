@@ -22,7 +22,10 @@ class DSScrollArea(DSPaletteable, DSIdentifiable, QScrollArea):
     """Área de rolagem para telas inteiras: conteúdo redimensionável, sem moldura e com a barra do DS.
 
     A rolagem vertical aparece quando o conteúdo passa da altura e a horizontal fica desligada.
-    O fundo é o `canvas` da paleta, aplicado à área e ao `content` sem alcançar os filhos dele.
+    O fundo é o `canvas` da paleta, aplicado à área e ao conteúdo sem alcançar os filhos dele.
+
+    Args:
+        content: Widget que rola dentro da área.
 
     ```python
     area = DSScrollArea(products_screen)

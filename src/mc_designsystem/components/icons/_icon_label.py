@@ -18,8 +18,11 @@ from ._icon_paint import glyph, icon_font
 class DSIconLabel(DSIdentifiable, QLabel):
     """Rótulo quadrado que mostra um `DSIcon` como glifo da fonte mc-icons.
 
-    Se a fonte não estiver carregada, mostra um glifo provisório no lugar. O tamanho do `DSIconSize`
-    é o lado do rótulo e o tamanho da fonte; `color` é a cor do glifo.
+    Se a fonte não estiver carregada, mostra um glifo provisório no lugar.
+
+    Args:
+        size: Lado do rótulo e tamanho da fonte.
+        color: Cor do glifo.
 
     ```python
     label = DSIconLabel(DSIcon.CHECK, DSIconSize.MD, QColor("#2F7D4F"))
