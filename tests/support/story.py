@@ -51,7 +51,7 @@ class DSStory:
 
 @dataclass(frozen=True)
 class DSMotionStory(DSStory):
-    """A story that moves: recorded for the docs site, with no baseline.
+    """A story that moves: recorded for the docs site, where it takes the place of its still.
 
     It lasts `duration_ms` and repeats, so it has to end as it began. `actions` run at their time.
     """

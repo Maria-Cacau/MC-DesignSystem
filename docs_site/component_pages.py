@@ -54,15 +54,13 @@ class ComponentPages:
         self._root = root
         self._slug = slug(component)
         self._doc: ComponentDoc = parse(component.__doc__)
-        moving = [story for story in MOTION if story.component is component]
-        moving_ids = {story.id for story in moving}
-        self._stories: list[DSStory] = [
-            story
+        moving = {story.id: story for story in MOTION if story.component is component}
+        still = [
+            moving.pop(story.id, story)
             for story in REGISTRY
-            if story.component is component
-            and story.id not in moving_ids
-            and baseline_path(story.id).exists()
-        ] + moving
+            if story.component is component and baseline_path(story.id).exists()
+        ]
+        self._stories: list[DSStory] = [*still, *moving.values()]
 
     def write(self) -> None:
         """Copia as imagens e escreve as três abas."""
