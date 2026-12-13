@@ -48,15 +48,6 @@ def foreground(label):
     return label.palette().color(QPalette.ColorRole.WindowText)
 
 
-def drawn_colors(widget):
-    image = widget.grab().toImage()
-    return {
-        image.pixelColor(x, y).name()
-        for x in range(image.width())
-        for y in range(image.height())
-    }
-
-
 class TestInputBase:
     def test_label_row_is_hidden_without_label(self, make):
         # When / Then
@@ -114,9 +105,10 @@ class TestInputBase:
         # When
         window.show()
         # Then
-        assert DSStatusType.ERROR.color.name() in drawn_colors(field._message)
-        assert field.palette.text_muted.name() in drawn_colors(field._label)
-        assert field.palette.text_subtle.name() in drawn_colors(field._edit)
+        placeholder = field._edit.palette().color(QPalette.ColorRole.PlaceholderText)
+        assert foreground(field._message) == DSStatusType.ERROR.color
+        assert foreground(field._label) == field.palette.text_muted
+        assert placeholder == field.palette.text_subtle
 
     def test_clearing_status_hides_message(self, make):
         # Given
