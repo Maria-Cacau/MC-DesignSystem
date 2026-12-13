@@ -13,8 +13,12 @@ _SIZE = QSize(380, 64)
 _DEFAULT = DSStoryState.DEFAULT
 
 
-def _bar(status: DSStatusType = DSStatusType.SUCCESS, **kwargs) -> DSStatusBar:
-    bar = DSStatusBar("Sincronizado com a loja", status, **kwargs)
+def _bar(
+    status: DSStatusType = DSStatusType.SUCCESS,
+    text: str = "Sincronizado com a loja",
+    **kwargs,
+) -> DSStatusBar:
+    bar = DSStatusBar(text, status, **kwargs)
     bar.setFixedWidth(340)
     return bar
 
@@ -44,7 +48,7 @@ STORIES = [
         DSStatusBar,
         "accessory",
         _DEFAULT,
-        lambda: _bar(trailing="v6.0", accessory=_progress()),
+        lambda: _bar(text="Pronto", trailing="v6.0", accessory=_progress()),
         _SIZE,
     ),
     DSStory(
@@ -52,6 +56,7 @@ STORIES = [
         "accessory-button",
         _DEFAULT,
         lambda: _bar(
+            text="Pronto",
             trailing="v6.0",
             accessory=DSButton("Abrir", width_mode=DSButtonWidth.AUTO, height=24),
         ),
