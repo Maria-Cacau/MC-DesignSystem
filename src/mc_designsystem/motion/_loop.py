@@ -6,33 +6,30 @@ from typing import override
 from PyQt6.QtCore import QEasingCurve, QEvent, QObject, QVariantAnimation
 from PyQt6.QtWidgets import QWidget
 
-_MID_KEY = 0.5
-
 
 class _DSLoopAnimation(QVariantAnimation):
     """Animação em loop que chama `callback` a cada passo e só roda com o `target` visível e habilitada.
 
-    O ciclo vai de `resting` até `peak` e volta; ao parar, `callback` recebe `resting`.
+    `keyframes` dá o valor em cada ponto do ciclo, de 0.0 a 1.0; ao parar, `callback` recebe o do
+    ponto 0.0.
     """
 
     def __init__(
         self,
         target: QWidget,
         callback: Callable[[float], None],
-        resting: float,
-        peak: float,
+        keyframes: dict[float, float],
         cycle_ms: int,
         easing: QEasingCurve.Type = QEasingCurve.Type.InOutSine,
     ) -> None:
         super().__init__(target)
         self._target = target
         self._callback = callback
-        self._resting = resting
+        self._resting = keyframes[0.0]
         self._enabled = False
 
-        self.setStartValue(resting)
-        self._set_peak(peak)
-        self.setEndValue(resting)
+        for step, value in keyframes.items():
+            self.setKeyValueAt(step, value)
         self.setDuration(cycle_ms)
         self.setEasingCurve(easing)
         self.setLoopCount(-1)
@@ -74,9 +71,6 @@ class _DSLoopAnimation(QVariantAnimation):
             elif event.type() == QEvent.Type.Hide:
                 self._reset()
         return False
-
-    def _set_peak(self, peak: float) -> None:
-        self.setKeyValueAt(_MID_KEY, peak)
 
     def _start(self) -> None:
         if self.state() != QVariantAnimation.State.Running:
