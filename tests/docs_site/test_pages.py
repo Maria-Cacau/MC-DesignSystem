@@ -107,8 +107,11 @@ class TestFoundationPages:
 
 
 class TestBuild:
-    def test_the_whole_site_builds_without_warnings(self):
+    def test_the_whole_site_builds_without_warnings(self, tmp_path, monkeypatch):
         # Given
         pytest.importorskip("zensical")
+        (tmp_path / "_Sidebar.md").write_text("**Regras**\n- [[Testes]]\n")
+        (tmp_path / "Testes.md").write_text("# Testes\n")
+        monkeypatch.setenv("DOCS_WIKI", str(tmp_path))
         # When / Then
         assert docs_site.main() == 0
