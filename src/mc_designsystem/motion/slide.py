@@ -32,7 +32,11 @@ class DSSlideAnimation(_DSLoopAnimation):
         cycle_ms: int = _DEFAULT_CYCLE_MS,
     ) -> None:
         super().__init__(
-            target, on_position, 0.0, 1.0, cycle_ms, QEasingCurve.Type.Linear
+            target,
+            on_position,
+            {0.0: 0.0, 0.5: 1.0, 1.0: 0.0},
+            cycle_ms,
+            QEasingCurve.Type.Linear,
         )
 
     # ── Interno ──────────────────────────────────────────────────────────────

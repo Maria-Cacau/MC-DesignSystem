@@ -9,6 +9,7 @@ from ._loop import _DSLoopAnimation
 _DEFAULT_CYCLE_MS = 1000
 _DEFAULT_MIN_ALPHA = 0.3
 _FULL_ALPHA = 1.0
+_MID_KEY = 0.5
 
 
 class DSBlinkAnimation(_DSLoopAnimation):
@@ -32,7 +33,12 @@ class DSBlinkAnimation(_DSLoopAnimation):
         min_alpha: float = _DEFAULT_MIN_ALPHA,
     ) -> None:
         self._min_alpha = self._validate_alpha(min_alpha)
-        super().__init__(target, on_alpha, _FULL_ALPHA, self._min_alpha, cycle_ms)
+        super().__init__(
+            target,
+            on_alpha,
+            {0.0: _FULL_ALPHA, _MID_KEY: self._min_alpha, 1.0: _FULL_ALPHA},
+            cycle_ms,
+        )
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -44,7 +50,7 @@ class DSBlinkAnimation(_DSLoopAnimation):
     def set_min_alpha(self, min_alpha: float) -> None:
         """Define a menor opacidade do ciclo; levanta `ValueError` fora de 0.0 a 1.0."""
         self._min_alpha = self._validate_alpha(min_alpha)
-        self._set_peak(self._min_alpha)
+        self.setKeyValueAt(_MID_KEY, self._min_alpha)
 
     # ── Interno ──────────────────────────────────────────────────────────────
 

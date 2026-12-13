@@ -28,6 +28,11 @@ def _freeze(widget: QWidget) -> None:
     widget.slide.setCurrentTime(_FROZEN_MS)
 
 
+def _freeze_shimmer(widget: QWidget) -> None:
+    widget.shimmer_animation.pause()
+    widget.shimmer_animation.setCurrentTime(widget.shimmer_animation.cycle_ms // 2)
+
+
 STORIES = [
     DSStory(DSProgressBar, "empty", _DEFAULT, lambda: _bar(0), _SIZE),
     DSStory(DSProgressBar, "value", _DEFAULT, _bar, _SIZE),
@@ -46,6 +51,14 @@ STORIES = [
         _DEFAULT,
         lambda: _bar(accent=QColor("#2F7D4F")),
         _SIZE,
+    ),
+    DSStory(
+        DSProgressBar,
+        "shimmer",
+        _DEFAULT,
+        lambda: _bar(70, shimmer=True, height=8),
+        _SIZE,
+        interact=_freeze_shimmer,
     ),
     DSStory(
         DSProgressBar,

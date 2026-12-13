@@ -3,18 +3,20 @@
 from typing import override
 
 from PyQt6.QtCore import QRectF, QSize
-from PyQt6.QtGui import QColor, QPainter, QPainterPath
+from PyQt6.QtGui import QBrush, QColor, QLinearGradient, QPainter, QPainterPath
 from PyQt6.QtWidgets import QSizePolicy, QWidget
 
 from mc_designsystem.helpers import DSIdentifiable
-from mc_designsystem.motion import DSSlideAnimation
-from mc_designsystem.tokens import DSPalette, DSPaletteRole
+from mc_designsystem.motion import DSShimmerAnimation, DSSlideAnimation
+from mc_designsystem.tokens import DSPalette, DSPaletteRole, with_alpha
 
 from ..palette import DSPaletteable
 from ._bar_paint import ds_paint_bar
 
 _MAX_VALUE = 100.0
 _SEGMENT_RATIO = 0.32
+_SHIMMER_RATIO = 0.6
+_SHIMMER_ALPHA = 0.45
 _DEFAULT_HEIGHT = 4
 _HINT_WIDTH = 120
 _MIN_WIDTH = 16
@@ -27,11 +29,13 @@ class DSProgressBar(DSPaletteable, DSIdentifiable, QWidget):
     de 32% da largura desliza de uma ponta à outra e volta, enquanto o widget estiver visível; ao
     desligar, o valor volta a aparecer. As cores vêm da paleta: `fill` no preenchimento e
     `border_subtle` no trilho; `accent` troca só a do preenchimento, sem precisar de outra paleta.
-    A altura é fixa (`bar_height`), o raio é metade dela e a largura é a que o layout der. O
-    atributo `slide` é a animação do estado `loading`.
+    Com `shimmer`, um brilho (`palette.on_fill`) atravessa o preenchimento enquanto o valor está
+    entre 0 e 100, para mostrar que a tarefa segue em andamento; em `loading` ele não aparece.
+    A altura é fixa (`bar_height`), o raio é metade dela e a largura é a que o layout der. Os
+    atributos `slide` e `shimmer_animation` são as animações do `loading` e do brilho.
 
     ```python
-    bar = DSProgressBar(35, height=8)
+    bar = DSProgressBar(35, shimmer=True)
     bar.set_value(60)
     bar.set_loading(True)
     ```
@@ -42,6 +46,7 @@ class DSProgressBar(DSPaletteable, DSIdentifiable, QWidget):
         value: float = 0,
         *,
         loading: bool = False,
+        shimmer: bool = False,
         accent: QColor | None = None,
         height: int = _DEFAULT_HEIGHT,
         palette: DSPalette | None = None,
@@ -52,13 +57,16 @@ class DSProgressBar(DSPaletteable, DSIdentifiable, QWidget):
         self._setup_palette(palette)
         self._value = self._clamp(value)
         self._loading = loading
+        self._shimmer = shimmer
         self._accent = accent
         self._bar_height = height
         self._position = 0.0
+        self._shimmer_position = 0.0
         self.slide = DSSlideAnimation(self, self._set_position)
+        self.shimmer_animation = DSShimmerAnimation(self, self._set_shimmer_position)
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._apply_height()
-        self.slide.set_enabled(loading)
+        self._apply_animations()
         self._init_identifier(identifier)
 
     # ── API pública ──────────────────────────────────────────────────────────
@@ -74,6 +82,11 @@ class DSProgressBar(DSPaletteable, DSIdentifiable, QWidget):
         return self._loading
 
     @property
+    def shimmer(self) -> bool:
+        """Se o brilho sobre o preenchimento está ligado."""
+        return self._shimmer
+
+    @property
     def accent(self) -> QColor | None:
         """Cor própria do preenchimento, quando houver."""
         return self._accent
@@ -86,12 +99,19 @@ class DSProgressBar(DSPaletteable, DSIdentifiable, QWidget):
     def set_value(self, value: float) -> None:
         """Define o progresso, limitado a 0 e 100; em `loading` só guarda, sem sair do estado."""
         self._value = self._clamp(value)
+        self._apply_animations()
         self.update()
 
     def set_loading(self, loading: bool) -> None:
         """Liga ou desliga o trecho deslizante; desligado, o valor volta a aparecer."""
         self._loading = loading
-        self.slide.set_enabled(loading)
+        self._apply_animations()
+        self.update()
+
+    def set_shimmer(self, shimmer: bool) -> None:
+        """Liga ou desliga o brilho sobre o preenchimento."""
+        self._shimmer = shimmer
+        self._apply_animations()
         self.update()
 
     def set_accent(self, accent: QColor | None) -> None:
@@ -129,6 +149,8 @@ class DSProgressBar(DSPaletteable, DSIdentifiable, QWidget):
             clip.addRoundedRect(track, radius, radius)
             painter.setClipPath(clip)
         ds_paint_bar(painter, fill, self._accent or self.palette.fill, radius)
+        if self.shimmer_animation.enabled:
+            ds_paint_bar(painter, fill, self._shimmer_brush(fill), radius)
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
@@ -137,6 +159,22 @@ class DSProgressBar(DSPaletteable, DSIdentifiable, QWidget):
 
     def _apply_height(self) -> None:
         self.setFixedHeight(self._bar_height)
+
+    def _apply_animations(self) -> None:
+        in_progress = 0 < self._value < _MAX_VALUE
+        self.slide.set_enabled(self._loading)
+        self.shimmer_animation.set_enabled(
+            self._shimmer and not self._loading and in_progress
+        )
+
+    def _shimmer_brush(self, fill: QRectF) -> QBrush:
+        width = fill.width() * _SHIMMER_RATIO
+        left = fill.left() - width + (fill.width() + width) * self._shimmer_position
+        gradient = QLinearGradient(left, 0, left + width, 0)
+        gradient.setColorAt(0.0, with_alpha(self.palette.on_fill, 0.0))
+        gradient.setColorAt(0.5, with_alpha(self.palette.on_fill, _SHIMMER_ALPHA))
+        gradient.setColorAt(1.0, with_alpha(self.palette.on_fill, 0.0))
+        return QBrush(gradient)
 
     def _fill_rect(self, track: QRectF) -> QRectF:
         if not self._loading:
@@ -149,6 +187,10 @@ class DSProgressBar(DSPaletteable, DSIdentifiable, QWidget):
         width = track.width() * _SEGMENT_RATIO
         left = track.left() + (track.width() - width) * self._position
         return QRectF(left, track.top(), width, track.height())
+
+    def _set_shimmer_position(self, position: float) -> None:
+        self._shimmer_position = position
+        self.update()
 
     def _set_position(self, position: float) -> None:
         self._position = position
