@@ -1,27 +1,92 @@
 # MC-DesignSystem
 
-Design system of the Maria Cacau app: PyQt components published as the Python package
-[`mc-designsystem`](https://pypi.org/project/mc-designsystem/).
+[![Version](https://img.shields.io/pypi/v/mc-designsystem?label=version&color=orange)](https://pypi.org/project/mc-designsystem/)
+![Language](https://img.shields.io/badge/language-Python_3.13-blue?logo=python)
+![Framework](https://img.shields.io/badge/framework-PyQt6-red)
+[![License](https://img.shields.io/badge/license-CC--BY--NC--4.0-brightgreen)](https://github.com/Maria-Cacau/MC-DesignSystem/blob/main/LICENSE)
 
-> Being set up. The code moves here from `Maria-Cacau-App` (`maria_cacau/design_system`) in the
-> first release, `1.0.0`.
+Design system of the Maria Cacau desktop app: PyQt6 components and tokens, published as the Python
+package [`mc-designsystem`](https://pypi.org/project/mc-designsystem/).
+
+#### Index
+
+- [Install](#install)
+- [Quick usage](#quick-usage)
+- [Components available](#components-available)
+- [Colors](#colors)
+- [Coming from 1.x](#coming-from-1x)
+- [Development](#development)
 
 ## Install
 
 ```bash
-pip install mc-designsystem==1.0.0
+pip install mc-designsystem
 ```
+
+## Quick usage
 
 ```python
-from mc_designsystem.components import DSButton, DSLabel
+from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
+
+from mc_designsystem.components import DSButton, DSStatusBar, DSTextInput
+from mc_designsystem.tokens import DSStatusType, load_fonts
+
+app = QApplication([])
+load_fonts()  # once, after the QApplication: registers the icon font
+
+name = DSTextInput(label="Cliente", placeholder="Nome completo")
+save = DSButton("Salvar")
+save.set_action(lambda: status.set_text(f"{name.text} salvo"))
+status = DSStatusBar("Pronto", DSStatusType.SUCCESS, trailing="v2.0.0")
+
+window = QWidget()
+layout = QVBoxLayout(window)
+for widget in (name, save, status):
+    layout.addWidget(widget)
+window.show()
+app.exec()
 ```
 
-The app pins the exact version and updates it by hand.
+## Components available
+
+Everything comes from `mc_designsystem.components`.
+
+| Group | Components |
+|---|---|
+| Actions | `DSButton`, `DSSegmented`, `DSTabs` |
+| Inputs | `DSTextInput`, `DSAreaInput`, `DSDateInput`, `DSSelectInput`, `DSCheckbox`, `DSInputGroup` |
+| Feedback | `DSNotice`, `DSBadge`, `DSProgressBar`, `DSStatusBar`, `DSDialog`, `DSEmptyState` |
+| Data | `DSTable`, `DSDetailList`, `DSStatCard`, `DSBarChart` |
+| Navigation | `DSSidebar` |
+| Structure | `DSContainer`, `DSSectionHeader`, `DSScrollArea`, `DSLabel` |
+| Images | `DSImage`, `DSIconLabel`, `DSAvatar`, `DSAvatarProfile`, `DSCircle` |
+
+Every component takes `identifier=`, which names it and its parts for automated tests.
+
+## Colors
+
+Components read their colors from a `DSPalette` — to change them, pass another palette instead of
+styling the widget.
+
+```python
+from PyQt6.QtGui import QColor
+
+from mc_designsystem.components import DSButton
+from mc_designsystem.tokens import DSPalette
+
+green = DSPalette(fill=QColor("#2F7D4F"), fill_hover=QColor("#256340"))
+confirm = DSButton("Confirmar", palette=green)
+```
+
+## Coming from 1.x
+
+**The whole API changed in 2.0.0**: there is no compatibility layer, so an app on 1.x keeps its
+version pinned until its screens are migrated.
 
 ## Development
 
-Trunk-based: short branches from `main`, squash merge with the PR title. The title carries the release
-type and drives the version: `[KTK-1][MINOR] Feature - Design System: text`
-(`MAJOR | MINOR | PATCH | NONE`, or the `no-version` label). Every PR links its evidence.
-CI and release come from [Maria-Cacau-Actions](https://github.com/Maria-Cacau/Maria-Cacau-Actions)
-(section "Módulos Python").
+| Where | What it has |
+|---|---|
+| [`CONTRIBUTING.md`](https://github.com/Maria-Cacau/MC-DesignSystem/blob/main/CONTRIBUTING.md) | Branches, pull requests, tests, snapshots and release |
+| [Wiki](https://github.com/Maria-Cacau/MC-DesignSystem/wiki) | Style guide and decision records |
+| [`Maria-Cacau-Actions`](https://github.com/Maria-Cacau/Maria-Cacau-Actions) | CI and release workflows |
