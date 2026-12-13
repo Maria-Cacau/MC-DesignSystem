@@ -2,7 +2,8 @@
 
 from PyQt6.QtCore import QSize
 
-from mc_designsystem.components import DSStatusBar
+from mc_designsystem.components import DSButton, DSProgressBar, DSStatusBar
+from mc_designsystem.components.buttons.types import DSButtonWidth
 from mc_designsystem.tokens import DSStatusType
 from tests.support.story import DSPendingStory, DSStory, DSStoryState
 
@@ -16,6 +17,12 @@ def _bar(status: DSStatusType = DSStatusType.SUCCESS, **kwargs) -> DSStatusBar:
     bar = DSStatusBar("Sincronizado com a loja", status, **kwargs)
     bar.setFixedWidth(340)
     return bar
+
+
+def _progress() -> DSProgressBar:
+    progress = DSProgressBar(35)
+    progress.setFixedWidth(96)
+    return progress
 
 
 STORIES = [
@@ -32,6 +39,23 @@ STORIES = [
     DSStory(DSStatusBar, "no-dot", _DEFAULT, lambda: _bar(dot=False), _SIZE),
     DSStory(
         DSStatusBar, "trailing", _DEFAULT, lambda: _bar(trailing="12:40:07"), _SIZE
+    ),
+    DSStory(
+        DSStatusBar,
+        "accessory",
+        _DEFAULT,
+        lambda: _bar(trailing="v6.0", accessory=_progress()),
+        _SIZE,
+    ),
+    DSStory(
+        DSStatusBar,
+        "accessory-button",
+        _DEFAULT,
+        lambda: _bar(
+            trailing="v6.0",
+            accessory=DSButton("Abrir", width_mode=DSButtonWidth.AUTO, height=24),
+        ),
+        _SIZE,
     ),
 ]
 

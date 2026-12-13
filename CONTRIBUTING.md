@@ -30,7 +30,7 @@ Quando os testes novos tomam boa parte do diff, a entrega vira dois PRs em pilha
 
 ## Pull request
 
-**Título:** `[KTK-n][MAJOR|MINOR|PATCH|NONE] Tipo - Área: texto` — ou a label `no-version` quando o PR não gera versão. O check `pre-merge` valida o título.
+**Título:** `[KTK-n][MAJOR|MINOR|PATCH|NONE] Tipo: texto`, curto e sem a área (o repo já é o design system), como `[KTK-239] Feature: DSProgressBar` — ou a label `no-version` quando o PR não gera versão. O check `pre-merge` valida o título.
 
 **Corpo:** segue o [template](.github/pull_request_template.md) e cita o card do Notion (KTK) em **Infos**. Seções:
 

@@ -8,11 +8,19 @@
 - Setters reflect
 - Trailing none hides the label
 - Dot color follows status
+- Accessory is none by default
+- Accessory sits between the text and the trailing, centered
+- Accessory does not change the bar height
+- Accessory stays on the right without trailing
+- Set accessory replaces and deletes the previous one
+- Set accessory none removes it
+- Empty accessory takes no space
 - Identifier names text and trailing
+- Identifier names the accessory slot
 """
 
 import pytest
-from PyQt6.QtWidgets import QLabel
+from PyQt6.QtWidgets import QLabel, QPushButton, QWidget
 
 from mc_designsystem.components import DSStatusBar
 from mc_designsystem.motion import DSBlinkAnimation
@@ -113,6 +121,94 @@ class TestStatusBar:
         assert bar._dot.color == DSStatusType.ERROR.color
 
 
+def _rect(widget, bar):
+    return widget.rect().translated(widget.mapTo(bar, widget.rect().topLeft()))
+
+
+class TestStatusBarAccessory:
+    @staticmethod
+    def _show(bar):
+        bar.resize(400, bar.height())
+        bar.show()
+
+    def test_accessory_is_none_by_default(self, make):
+        # When / Then
+        assert make("x").accessory is None
+
+    def test_accessory_sits_between_the_text_and_the_trailing_centered(self, make):
+        # Given
+        button = QPushButton("Open")
+        button.setFixedHeight(20)
+        # When
+        bar = make("Online", trailing="v1", accessory=button)
+        self._show(bar)
+        # Then
+        assert bar.accessory is button
+        rect = _rect(button, bar)
+        assert rect.left() > _rect(bar._text_label, bar).right()
+        assert rect.right() < _rect(bar._trailing_label, bar).left()
+        assert rect.center().y() == pytest.approx(bar.height() / 2, abs=1)
+
+    def test_accessory_does_not_change_the_bar_height(self, make):
+        # Given
+        bar = make("Online")
+        height = bar.height()
+        button = QPushButton("Open")
+        button.setFixedHeight(24)
+        # When
+        bar.set_accessory(button)
+        self._show(bar)
+        # Then
+        assert bar.height() == height
+        assert bar.rect().contains(_rect(button, bar))
+
+    def test_accessory_stays_on_the_right_without_trailing(self, make):
+        # Given
+        button = QPushButton("Open")
+        # When
+        bar = make("Online", accessory=button)
+        self._show(bar)
+        # Then
+        right = bar.layout().contentsMargins().right()
+        assert _rect(button, bar).right() == pytest.approx(bar.width() - right, abs=1)
+
+    def test_set_accessory_replaces_and_deletes_the_previous_one(self, make, qtbot):
+        # Given
+        first, second = QPushButton("A"), QPushButton("B")
+        bar = make("Online", accessory=first)
+        destroyed = []
+        first.destroyed.connect(lambda: destroyed.append(True))
+        # When
+        bar.set_accessory(second)
+        # Then
+        assert bar.accessory is second
+        assert bar.isAncestorOf(second)
+        qtbot.waitUntil(lambda: bool(destroyed), timeout=1000)
+
+    def test_set_accessory_none_removes_it(self, make):
+        # Given
+        bar = make("Online", accessory=QPushButton("A"))
+        # When
+        bar.set_accessory(None)
+        # Then
+        assert bar.accessory is None
+        assert bar.findChildren(QPushButton) == []
+
+    def test_empty_accessory_takes_no_space(self, make):
+        # Given
+        bar = make("Online", trailing="v1", accessory=QPushButton("A"))
+        # When
+        bar.set_accessory(None)
+        self._show(bar)
+        # Then
+        gap = bar.layout().spacing()
+        never_used = make("Online", trailing="v1")
+        self._show(never_used)
+        for each in (bar, never_used):
+            text = _rect(each._text_label, each)
+            assert _rect(each._trailing_label, each).left() - text.right() - 1 == gap
+
+
 class TestStatusBarIdentifier:
     def test_identifier_names_text_and_trailing(self, add):
         # When
@@ -121,3 +217,13 @@ class TestStatusBarIdentifier:
         assert bar.objectName() == "status"
         assert bar.findChild(QLabel, "status.text").text() == "Online"
         assert bar.findChild(QLabel, "status.trailing").text() == "v1"
+
+    def test_identifier_names_the_accessory_slot(self, add):
+        # Given
+        button = QPushButton("Open")
+        # When
+        bar = add(DSStatusBar("Online", accessory=button, identifier="status"))
+        # Then
+        slot = bar.findChild(QWidget, "status.accessory")
+        assert slot is not None
+        assert slot.isAncestorOf(button)

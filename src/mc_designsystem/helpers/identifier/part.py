@@ -20,6 +20,7 @@ class DSIdentifierPart(Enum):
     DETAIL = "detail"
     VALUE = "value"
     TRAILING = "trailing"
+    ACCESSORY = "accessory"
     ICON = "icon"
     AVATAR = "avatar"
     ITEM = "item"
