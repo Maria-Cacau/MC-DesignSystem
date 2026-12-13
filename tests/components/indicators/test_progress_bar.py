@@ -33,6 +33,11 @@ TestDSProgressBarShimmer
 - Shimmer runs only with the value in progress
 - Loading hides the shimmer and turning it off brings it back
 
+TestDSProgressBarSpeed
+- Both cycles have a default and can be set in the constructor
+- Changing the cycle while running keeps it running
+- A shorter loading cycle gets further in the same time
+
 TestDSProgressBarRepaint
 - Every setter repaints the visible bar
 - Each animation step repaints the visible bar
@@ -321,6 +326,46 @@ class TestDSProgressBarShimmer:
         assert bar.shimmer_animation.state() != RUNNING
         bar.set_loading(False)
         assert bar.shimmer_animation.state() == RUNNING
+
+
+class TestDSProgressBarSpeed:
+    def test_both_cycles_have_a_default_and_can_be_set_in_the_constructor(self, add):
+        # When
+        default = add(DSProgressBar())
+        custom = add(DSProgressBar(loading_cycle_ms=800, shimmer_cycle_ms=600))
+        # Then
+        assert (default.loading_cycle_ms, default.shimmer_cycle_ms) == (2000, 1500)
+        assert (custom.loading_cycle_ms, custom.shimmer_cycle_ms) == (800, 600)
+
+    def test_changing_the_cycle_while_running_keeps_it_running(self, add):
+        # Given
+        loading = add(DSProgressBar(loading=True))
+        shimmering = add(DSProgressBar(50, shimmer=True))
+        loading.show()
+        shimmering.show()
+        # When
+        loading.set_loading_cycle_ms(800)
+        shimmering.set_shimmer_cycle_ms(600)
+        # Then
+        assert loading.loading_cycle_ms == 800
+        assert shimmering.shimmer_cycle_ms == 600
+        assert loading.slide.state() == RUNNING
+        assert shimmering.shimmer_animation.state() == RUNNING
+
+    def test_a_shorter_loading_cycle_gets_further_in_the_same_time(self, add):
+        # Given
+        bars = [
+            add(DSProgressBar(accent=RED, loading=True, loading_cycle_ms=cycle))
+            for cycle in (1000, 4000)
+        ]
+        # When
+        for bar in bars:
+            bar.slide.pause()
+            bar.slide.setCurrentTime(500)
+        # Then
+        fast, slow = (min(painted_columns(render(bar, 100), RED, 2)) for bar in bars)
+        assert fast == pytest.approx(68, abs=1)
+        assert slow < fast / 2
 
 
 class TestDSProgressBarRepaint:
