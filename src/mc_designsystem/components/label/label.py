@@ -33,6 +33,9 @@ class DSLabel(DSPaletteable, DSIdentifiable, QLabel):
         - Cortado com "…", o leitor de tela fala só o que aparece: dê `setAccessibleName` com o texto
           inteiro.
 
+    Args:
+        number_of_lines: `1` corta o texto com "…"; outro valor quebra a linha, sem limite.
+
     ```python
     title = DSLabel("Pedidos", DSLabelStyle.body_strong)
     ```

@@ -75,6 +75,7 @@ class DSTabs(DSPaletteable, DSSelectorBase, QTabBar):
         - O leitor de tela fala o texto da aba.
 
     Args:
+        options: Abas, da esquerda para a direita.
         current: Chave da aba escolhida no início; sem ela, vale a primeira habilitada.
 
     ```python

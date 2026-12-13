@@ -73,6 +73,16 @@ QT_QPA_PLATFORM=offscreen pytest
 3. **Imagem alterada**: aparece no comentário fixo do bot; o dono marca "Aceitar" no comentário ou aplica a label `snapshots:accept`.
 4. A label `snapshots:all` regera todas as imagens.
 
+## Site de documentação
+
+```bash
+pip install -e ".[docs]"
+QT_QPA_PLATFORM=offscreen python -m docs_site   # gera em build/docs-site/site
+```
+
+- As páginas saem do código: docstrings, stories, imagens aprovadas e tokens. Nada gerado entra no repositório.
+- Componente novo: as seções de uso na docstring, uma story e uma linha em `docs_site/catalog.py` (nome e grupo). A CI cobra as três.
+
 ## Versões e release
 
 - A versão vem da **tag git** (hatch-vcs) — nada de versão escrita em arquivo.
