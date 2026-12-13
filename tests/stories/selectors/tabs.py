@@ -4,7 +4,7 @@ from PyQt6.QtCore import QSize
 
 from mc_designsystem.components import DSOption, DSTabs
 from tests.support.interactions import focus, hover
-from tests.support.story import DSPendingStory, DSStory, DSStoryState
+from tests.support.story import DSMotionStory, DSPendingStory, DSStory, DSStoryState
 
 COMPONENT = DSTabs
 DECLARED_STATES = frozenset(
@@ -52,6 +52,29 @@ STORIES = [
         DSTabs, "tabs", DSStoryState.HOVER, lambda: _tabs(), _SIZE, interact=_hover_last
     ),
     DSStory(DSTabs, "tabs", DSStoryState.FOCUS, lambda: _tabs(), _SIZE, interact=focus),
+]
+
+
+def _sliding() -> DSTabs:
+    tabs = DSTabs(_OPTIONS, "open")
+    tabs.setFixedWidth(340)
+    return tabs
+
+
+MOTION = [
+    DSMotionStory(
+        DSTabs,
+        "sliding",
+        DSStoryState.SELECTED,
+        _sliding,
+        _SIZE,
+        duration_ms=3000,
+        actions=(
+            (600, lambda widget: widget.set_current("paid")),
+            (1400, lambda widget: widget.set_current("done")),
+            (2200, lambda widget: widget.set_current("open")),
+        ),
+    ),
 ]
 
 PENDING = [

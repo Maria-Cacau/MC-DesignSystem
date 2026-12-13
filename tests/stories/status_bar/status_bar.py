@@ -5,7 +5,7 @@ from PyQt6.QtCore import QSize
 from mc_designsystem.components import DSButton, DSProgressBar, DSStatusBar
 from mc_designsystem.components.buttons.types import DSButtonWidth
 from mc_designsystem.tokens import DSStatusType
-from tests.support.story import DSPendingStory, DSStory, DSStoryState
+from tests.support.story import DSMotionStory, DSStory, DSStoryState
 
 COMPONENT = DSStatusBar
 DECLARED_STATES = frozenset({DSStoryState.DEFAULT, DSStoryState.LOADING})
@@ -64,6 +64,14 @@ STORIES = [
     ),
 ]
 
-PENDING = [
-    DSPendingStory(DSStatusBar, "blinking", DSStoryState.LOADING, "animated"),
+MOTION = [
+    DSMotionStory(
+        DSStatusBar,
+        "blinking",
+        DSStoryState.LOADING,
+        lambda: _bar(DSStatusType.INFO, "Sincronizando", blinking=True),
+        _SIZE,
+    ),
 ]
+
+PENDING = []

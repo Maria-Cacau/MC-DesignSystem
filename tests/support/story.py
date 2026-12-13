@@ -50,6 +50,17 @@ class DSStory:
 
 
 @dataclass(frozen=True)
+class DSMotionStory(DSStory):
+    """A story that moves: recorded for the docs site, with no baseline.
+
+    It lasts `duration_ms` and repeats, so it has to end as it began. `actions` run at their time.
+    """
+
+    duration_ms: int = 1000
+    actions: tuple[tuple[int, Callable[[QWidget], None]], ...] = ()
+
+
+@dataclass(frozen=True)
 class DSPendingStory:
     """A story that is known to be missing, with the reason it is not rendered yet."""
 
