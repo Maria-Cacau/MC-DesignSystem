@@ -57,7 +57,8 @@ def _actions_cell() -> QWidget:
         ("Remover", DSButtonType.DESTRUCTIVE, True),
     ):
         button = DSButton(text, button_type, DSButtonWidth.AUTO, height=26)
-        button.setEnabled(enabled)
+        if not enabled:
+            button.setEnabled(False)
         layout.addWidget(button)
     return cell
 

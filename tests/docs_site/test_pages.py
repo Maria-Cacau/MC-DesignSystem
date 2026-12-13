@@ -3,6 +3,7 @@
 - The catalog has every component with stories, once
 - Every component gets its three tabs
 - The usage tab shows each text and every approved image
+- Each variation opens its code, except the ones that come from the mouse
 - A component without images still gets its pages
 - Every link and image of the pages exists
 - Every token shows up in the foundations
@@ -67,6 +68,23 @@ class TestComponentPages:
                 path = baseline_path(story.id)
                 if story.component is component and path.exists():
                     assert f"/{path.name})" in gallery
+
+    def test_each_variation_opens_its_code_except_the_ones_from_the_mouse(self, site):
+        # When
+        page = (site / "componentes" / "button" / "index.md").read_text(
+            encoding="utf-8"
+        )
+        figures = {
+            re.search(r"/([\w-]+)\.png", figure)[1]: figure
+            for figure in page.split("<figure markdown>")[1:]
+        }
+        # Then
+        assert (
+            "from mc_designsystem.components import DSButton, DSButtonType\n\n"
+            'button = DSButton("Salvar pedido", DSButtonType.SECONDARY)\n```'
+        ) in figures["secondary-default"]
+        assert "Código" not in figures["secondary-hover"]
+        assert "<figcaption>secondary</figcaption>" in figures["secondary-hover"]
 
     def test_a_component_without_images_still_gets_its_pages(
         self, tmp_path, monkeypatch
