@@ -27,6 +27,15 @@ class DSSectionHeader(DSPaletteable, DSIdentifiable, QWidget):
     em qualquer quantidade, da esquerda para a direita. A margem externa abaixo
     do cabeçalho é espaçamento do layout de quem consome.
 
+    Quando usar:
+        - Para nomear uma parte da tela e juntar as ações dela.
+
+    Quando evitar:
+        - Para o título da tela: use `DSLabel` com o estilo `title`.
+
+    Acessibilidade:
+        - As ações entram na ordem do Tab, da esquerda para a direita.
+
     ```python
     header = DSSectionHeader("Pedidos")
     header.add_action(DSButton("Novo"))

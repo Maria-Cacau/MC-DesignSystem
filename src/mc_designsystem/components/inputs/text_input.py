@@ -18,6 +18,18 @@ class DSTextInput(DSMaskable, DSInputBase):
 
     `text_changed` emite a cada alteração e `submitted`, com o texto, ao pressionar Enter.
 
+    Quando usar:
+        - Para um texto curto, como nome, telefone ou valor.
+        - Com `set_status` de erro, dizendo como corrigir.
+
+    Quando evitar:
+        - Para texto de várias linhas: use `DSAreaInput`.
+        - Para um valor de uma lista conhecida: use `DSSelectInput`.
+
+    Acessibilidade:
+        - Enter emite `submitted`.
+        - Informe `label`: o `placeholder` some quando a pessoa digita.
+
     Args:
         input_type: Restringe o que pode ser digitado, como `INTEGER` ou `DECIMAL`.
         mono: Troca a fonte por uma monoespaçada.

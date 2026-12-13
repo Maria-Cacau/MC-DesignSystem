@@ -36,6 +36,15 @@ class DSAvatar(DSPaletteable, DSImageable, DSIdentifiable, QWidget):
     A imagem tem precedência. Sem imagem, `initials` explícitas vencem as derivadas de `name`
     ("Maria Cacau" → "MC"). Cores pelos papéis `accent` (fundo) e `on_accent` (iniciais e ícone) da paleta.
 
+    Quando usar:
+        - Para identificar uma pessoa ou loja em pouco espaço.
+
+    Quando evitar:
+        - Para mostrar também o nome: use `DSAvatarProfile`.
+
+    Acessibilidade:
+        - Não tem texto para o leitor de tela: deixe o nome ao lado ou use `setAccessibleName`.
+
     ```python
     avatar = DSAvatar(name="Maria Cacau")
     avatar.set_image(DSImage.from_file("maria.png"))

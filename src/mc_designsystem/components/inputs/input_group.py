@@ -36,8 +36,24 @@ class DSInputGroup(DSContainer):
     espaço que sobra. Os botões se alinham à moldura dos campos. Enter num campo aciona o
     `submit_action`; a área de texto fica de fora, porque nela Enter quebra linha.
 
+    Quando usar:
+        - Para um filtro ou formulário curto numa linha, com os campos e o botão que os usa.
+
+    Quando evitar:
+        - Para formulário longo: empilhe os campos.
+
+    Acessibilidade:
+        - Enter num campo aciona o `submit_action`, menos na área de texto.
+        - Tab segue a ordem da tela: campos, ações e `trailing`.
+
     Args:
         inputs: Campos, da esquerda para a direita.
+
+    ```python
+    search = DSButton("Consultar")
+    filters = DSInputGroup([DSDateInput("De"), DSDateInput("Até")], [search])
+    filters.set_submit_action(search)
+    ```
     """
 
     def __init__(
