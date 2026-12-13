@@ -1,17 +1,17 @@
 # Graph Report - MC-DesignSystem  (2026-12-13)
 
 ## Corpus Check
-- 255 files · ~84,546 words
+- 255 files · ~84,649 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 7 file(s) not represented in the graph (top: (none) 5, .ttf 1, .typed 1)
 
 ## Summary
-- 4000 nodes · 8754 edges · 221 communities (107 shown, 114 thin omitted)
+- 4000 nodes · 8754 edges · 216 communities (106 shown, 110 thin omitted)
 - Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 706 edges (avg confidence: 0.86)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `10093fb7`
+- Built from commit: `b8de3abb`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -39,7 +39,7 @@
 - wiki-sync
 - make
 - DSLoadingHandler
-- DSCheckbox
+- DSOption
 - DSSelectInput
 - dialogs/types.py
 - DSPalette
@@ -79,7 +79,6 @@
 - test_input_group.py
 - DSLabel
 - .from_pixmap
-- DSOption
 - make
 - TestInputMask
 - SnapshotReport
@@ -164,7 +163,7 @@
 - pyqt6_qtcore
 - DSIconLabel
 - test_widget_slot.py
-- .test_buttons_match_reference_option_rects_at_every_width
+- TestSelectableOnWidgets
 - TestSegmentedIndicator
 - charts/types.py
 - DSShadowConfig
@@ -194,7 +193,6 @@
 - ds_paint_bar
 - test_icon_size.py
 - _DSBand
-- TestSegmentedRequiredSelection
 - TestTextStyle
 - TestDSDetailListIdentifier
 - .test_typing_past_maximum_is_locked
@@ -231,7 +229,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (221 total, 114 thin omitted)
+## Communities (216 total, 110 thin omitted)
 
 ### Community 1 - "TestSnapshotCoverage"
 Cohesion: 0.14
@@ -258,8 +256,8 @@ Cohesion: 0.15
 Nodes (12): uses, with, jobs, ci, name, on, pull_request, push (+4 more)
 
 ### Community 7 - "make"
-Cohesion: 0.16
-Nodes (6): click(), keys(), make(), build(), TestSegmentedMultiple, TestSegmentedSelection
+Cohesion: 0.14
+Nodes (7): click(), keys(), make(), build(), TestSegmentedMultiple, TestSegmentedRequiredSelection, TestSegmentedSelection
 
 ### Community 8 - "DSDialog"
 Cohesion: 0.10
@@ -309,12 +307,12 @@ Nodes (4): make(), row_height(), TestDSDetailList, title_block()
 Cohesion: 0.06
 Nodes (4): DSLoadingHandler, TestLoadingHandler, LoadingHandlerMock, LoadingHandlerSpy
 
-### Community 23 - "DSCheckbox"
-Cohesion: 0.13
-Nodes (4): DSCheckbox, _checkbox(), _disabled(), _horizontal()
+### Community 23 - "DSOption"
+Cohesion: 0.08
+Nodes (7): DSCheckbox, DSOption, TestCheckboxIdentifier, TestOption, _checkbox(), _disabled(), _horizontal()
 
 ### Community 24 - "DSSelectInput"
-Cohesion: 0.08
+Cohesion: 0.06
 Nodes (5): DSSelectInput, TestSelectInputIdentifier, _disabled(), _error(), _select()
 
 ### Community 26 - "DSPalette"
@@ -354,7 +352,7 @@ Cohesion: 0.10
 Nodes (4): DSTabs, tab_names(), TestTabsIdentifier, _tabs()
 
 ### Community 37 - "TestSelectInputOptions"
-Cohesion: 0.12
+Cohesion: 0.11
 Nodes (3): make(), build(), TestSelectInputOptions
 
 ### Community 38 - "test_progress_bar.py"
@@ -429,10 +427,6 @@ Nodes (7): column(), TestDSDetailListPainting, distance(), ink_color(), nearest(
 Cohesion: 0.15
 Nodes (9): field_box_top(), group(), make_group(), build(), parts(), submit_group(), TestInputGroupAlignment, TestInputGroupButtonWidth (+1 more)
 
-### Community 63 - "DSOption"
-Cohesion: 0.14
-Nodes (3): DSOption, TestCheckboxIdentifier, TestOption
-
 ### Community 64 - "make"
 Cohesion: 0.21
 Nodes (4): make(), build(), TestTextInput, typed()
@@ -494,8 +488,8 @@ Cohesion: 0.12
 Nodes (5): ButtonBaseAbstractHost, ButtonBaseCheckedSpy, ButtonBaseHostMock, ButtonBaseHostSpy, FontDatabaseMock
 
 ### Community 84 - "test_selectable.py"
-Cohesion: 0.14
-Nodes (5): host(), loaded(), TestSelectableOnWidgets, widget(), SelectableHostMock
+Cohesion: 0.21
+Nodes (4): host(), loaded(), widget(), SelectableHostMock
 
 ### Community 86 - "DSContainer"
 Cohesion: 0.11
@@ -546,8 +540,8 @@ Cohesion: 0.16
 Nodes (3): TestComponentsRender, TestPackageImports, TestPublicApi
 
 ### Community 112 - "test_segmented.py"
-Cohesion: 0.23
-Nodes (5): button_of(), buttons(), press(), focus(), TestSegmentedKeyboard
+Cohesion: 0.13
+Nodes (7): button_of(), buttons(), press(), focus(), TestSegmentedKeyboard, TestSegmentedLayout, reference_option_rects()
 
 ### Community 113 - "TestTabsNative"
 Cohesion: 0.20
@@ -664,12 +658,12 @@ Nodes (7): _cell_text(), DSCellKind, DSTableBadge, DSTableCell, DSTableRow, Test
 ## Knowledge Gaps
 - **1 isolated node(s):** `mc-designsystem`
   These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1297 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **114 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **110 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `DSPalette` connect `DSPalette` to `DSInputBase`, `DSButtonBase`, `helpers/__init__.py`, `DSDialog`, `Hashable`, `render`, `DSSizeMode`, `.__init__`, `tokens/__init__.py`, `DSStatCard`, `make_avatar`, `DSCheckbox`, `pyqt6_qtcore`, `dialogs/types.py`, `DSPaletteable`, `TestCheckbox`, `make`, `_DSNavItemButton`, `DSSegmented`, `DSInputType`, `DSDialogAction`, `._build_view`, `TestPaletteable`, `components/status_bar/status_bar.py`, `DSSectionHeader`, `DSIdentifiable`, `DSButton`, `make`, `DSBadgeSize`, `make`, `DSCircle`, `DSInputGroup`, `ds_set_style_role`, `_DSCheckboxItem`, `DSLabel`, `_DSBand`, `DSDetailList`, `DSEmptyState`, `._derived_palette`, `make`, `DSDateInput`, `DSSidebar`, `TestPaletteRole`, `_DSTableModel`, `DSContainer`, `_DSSegmentButton`, `make`, `_DSSearchDelegate`, `DSBarChart`, `ink_bounds`, `TestStatusType`, `with_alpha`, `components/tables/table.py`, `test_tabs.py`, `DSAvatar`, `DSTableColumn`?**
+- **Why does `DSPalette` connect `DSPalette` to `DSInputBase`, `DSButtonBase`, `helpers/__init__.py`, `DSDialog`, `Hashable`, `render`, `DSSizeMode`, `.__init__`, `tokens/__init__.py`, `DSStatCard`, `make_avatar`, `DSOption`, `pyqt6_qtcore`, `dialogs/types.py`, `DSPaletteable`, `TestCheckbox`, `make`, `_DSNavItemButton`, `DSSegmented`, `DSInputType`, `DSDialogAction`, `._build_view`, `TestPaletteable`, `components/status_bar/status_bar.py`, `DSSectionHeader`, `DSIdentifiable`, `DSButton`, `make`, `DSBadgeSize`, `make`, `DSCircle`, `DSInputGroup`, `ds_set_style_role`, `_DSCheckboxItem`, `DSLabel`, `_DSBand`, `DSDetailList`, `DSEmptyState`, `._derived_palette`, `make`, `DSDateInput`, `DSSidebar`, `TestPaletteRole`, `_DSTableModel`, `DSContainer`, `_DSSegmentButton`, `make`, `_DSSearchDelegate`, `DSBarChart`, `ink_bounds`, `TestStatusType`, `with_alpha`, `components/tables/table.py`, `test_tabs.py`, `DSAvatar`, `DSTableColumn`?**
   _High betweenness centrality (0.078) - this node is a cross-community bridge._
 - **Are the 61 inferred relationships involving `DSPalette` (e.g. with `DSStatusType` and `.test_palette_default_set_and_reset()`) actually correct?**
   _`DSPalette` has 61 INFERRED edges - model-reasoned connections that need verification._
