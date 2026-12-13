@@ -25,6 +25,7 @@ from mc_designsystem.tokens import (
     with_alpha,
 )
 
+from .._widget_slot import _DSWidgetSlot
 from ..images._image_label import DSImageLabel
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
@@ -95,13 +96,9 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
         self._layout.setSpacing(_GAP)
         self._layout.addWidget(self._text_label, 1)
 
-        self._trailing_slot = QWidget()
+        self._trailing_slot = _DSWidgetSlot()
         ds_set_style_role(self._trailing_slot, DSStyleRole.NOTICE_TRAILING)
-        self._trailing_layout = QHBoxLayout(self._trailing_slot)
-        self._trailing_layout.setContentsMargins(0, 0, 0, 0)
-        self._trailing_slot.setVisible(False)
         self._layout.addWidget(self._trailing_slot, 0, Qt.AlignmentFlag.AlignVCenter)
-        self._trailing: QWidget | None = None
         self.set_trailing(trailing)
 
         self._apply_image()
@@ -128,7 +125,7 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
     @property
     def trailing(self) -> QWidget | None:
         """Widget na ponta direita da linha, ou `None`."""
-        return self._trailing
+        return self._trailing_slot.widget
 
     def set_text(self, text: str) -> None:
         """Atualiza o texto."""
@@ -146,16 +143,7 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
 
     def set_trailing(self, widget: QWidget | None) -> None:
         """Troca o widget da ponta direita; `None` remove. O aviso assume a posse e destrói o anterior."""
-        if widget is self._trailing:
-            return
-        if self._trailing is not None:
-            self._trailing_layout.removeWidget(self._trailing)
-            self._trailing.setParent(None)
-            self._trailing.deleteLater()
-        self._trailing = widget
-        if widget is not None:
-            self._trailing_layout.addWidget(widget)
-        self._trailing_slot.setVisible(widget is not None)
+        self._trailing_slot.set_widget(widget)
 
     @override
     def set_palette(self, palette: DSPalette | None) -> None:
