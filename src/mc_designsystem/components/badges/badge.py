@@ -33,8 +33,11 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
 
     O badge neutro (sem `status`, `accent` nem `palette`) é pintado com `surface` e contornado por
     `border_subtle`, para se destacar sobre `surface_subtle`, como no cabeçalho de grupo de uma tabela.
-    `border` liga ou desliga a borda em qualquer variante; a cor vem do `border_subtle` da paleta.
     Os demais usam `tint`, sem contorno.
+
+    Args:
+        border: Liga ou desliga a borda em qualquer variante, na cor `border_subtle` da paleta; `None`
+            deixa só o badge neutro com borda.
 
     ```python
     badge = DSBadge("Entregue", status=DSStatusType.SUCCESS)

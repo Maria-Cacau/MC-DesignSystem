@@ -56,13 +56,15 @@ class DSTabs(DSPaletteable, DSSelectorBase, QTabBar):
     """Abas de seleção única, com um indicador que desliza até a aba escolhida.
 
     É um `QTabBar`: cada aba é nativa, com seleção por clique, setas, foco e acessibilidade do Qt,
-    e o design system só redesenha. `current` é a chave inicial; sem ela vale a primeira aba
-    habilitada. O anel de foco só aparece quando o foco veio do teclado. `current_changed` emite a
-    chave da aba escolhida.
+    e o design system só redesenha. O anel de foco só aparece quando o foco veio do teclado.
+    `current_changed` emite a chave da aba escolhida.
 
     As abas não são widgets, então com `identifier` o nome `<id>.option.<chave>` fica em
     `tabData(posição)`, e o texto da aba é o `accessibleTabName` que o leitor de tela fala.
     `option_index` e `option_rect` acham a posição e o retângulo da opção.
+
+    Args:
+        current: Chave da aba escolhida no início; sem ela, vale a primeira habilitada.
 
     ```python
     tabs = DSTabs([DSOption("orders", "Pedidos"), DSOption("clients", "Clientes")])

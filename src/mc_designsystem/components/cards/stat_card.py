@@ -25,11 +25,13 @@ _VALUE_GAP = LAYOUT.space4
 class DSStatCard(DSContainer):
     """Card de indicador: título, valor em destaque e subtítulo opcional, com barra de acento no topo.
 
-    Por padrão `width` é a largura mínima e o card cresce com a linha em que está.
-    Com `fixed=True` a largura trava em `width`. A barra usa `palette.accent`; `accent`,
+    O card cresce com a linha em que está; com `fixed=True` a largura trava. A barra usa `palette.accent`; `accent`,
     quando informado, aceita qualquer QColor e vale sobre a paleta.
     `accent`, `card_width` e `fixed` também podem ser alterados depois de criado.
     O valor é sempre `str` — a formatação numérica é responsabilidade de quem consome.
+
+    Args:
+        width: Largura mínima em pixels, ou a largura exata com `fixed=True`.
 
     ```python
     card = DSStatCard("Pedidos", "128", subtitle="nos últimos 7 dias")

@@ -73,12 +73,16 @@ class _DSCombo(QComboBox):
 
 
 class DSSelectInput(DSInputBase):
-    """Campo de seleção única entre `options`, com lista suspensa.
+    """Campo de seleção única, com lista suspensa.
 
-    `current` é a chave inicial; sem ela, o campo mostra `placeholder`. Com `set_searchable(True)` o
-    campo vira digitável: filtra as opções pelo texto e pelo `code`, e ao perder o foco só mantém
-    um texto que corresponda a uma opção habilitada. `current_changed` emite a chave escolhida, ou
-    `None` quando a seleção é limpa.
+    Com `set_searchable(True)` o campo vira digitável: filtra as opções pelo texto e pelo `code`, e ao
+    perder o foco só mantém um texto que corresponda a uma opção habilitada. `current_changed` emite a
+    chave escolhida, ou `None` quando a seleção é limpa.
+
+    Args:
+        options: Opções da lista, na ordem em que aparecem.
+        placeholder: Texto exibido enquanto nada está escolhido.
+        current: Chave da opção escolhida no início.
 
     ```python
     state = DSSelectInput(

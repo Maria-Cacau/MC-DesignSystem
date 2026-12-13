@@ -150,8 +150,11 @@ class _DSInputFrame(QWidget):
 class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
     """Base dos campos de entrada: monta rótulo, moldura com foco e status, e mensagem.
 
-    As subclasses fornecem o editor em `_create_editor`. `required` mostra o asterisco ao lado do
-    rótulo, que some quando `label` é `None`.
+    As subclasses fornecem o editor em `_create_editor`.
+
+    Args:
+        label: Texto acima do campo; `None` esconde o rótulo e o asterisco.
+        required: Mostra o asterisco de obrigatório ao lado do rótulo.
     """
 
     _IDENTIFIER_PARTS = (

@@ -23,9 +23,12 @@ _DEFAULT_PADDING = LAYOUT.space16
 class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
     """Quadro de cantos arredondados que serve de base a cards e painéis.
 
-    O fundo vem de `style` e a borda de `bordered`. Os filhos são recortados pelos cantos
-    arredondados. Com `shadow=True` aplica a sombra pequena dos tokens; `padding` fica em
-    `container.padding` para quem monta o layout interno usar.
+    A borda vem de `bordered`. Os filhos são recortados pelos cantos arredondados.
+
+    Args:
+        style: Fundo do quadro.
+        shadow: Aplica a sombra pequena dos tokens.
+        padding: Margem guardada em `container.padding`, para quem monta o layout interno usar.
 
     ```python
     panel = DSContainer(DSContainerStyle.SOFT, shadow=False)

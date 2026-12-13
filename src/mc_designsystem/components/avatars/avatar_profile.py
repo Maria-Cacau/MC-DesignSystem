@@ -21,8 +21,10 @@ _GAP = LAYOUT.space10
 class DSAvatarProfile(DSPaletteable, DSImageable, DSIdentifiable, QWidget):
     """Avatar com título e subtítulo ao lado, na horizontal.
 
-    Sem `image`, o avatar mostra `initials`; sem elas, as iniciais derivadas do título.
     O subtítulo é opcional. Sem margens próprias: quem hospeda define o espaçamento.
+
+    Args:
+        initials: Iniciais do avatar sem `image`; sem elas, valem as derivadas do título.
     """
 
     _IDENTIFIER_PARTS = (

@@ -54,8 +54,11 @@ class _DSDateEdit(QDateEdit):
 class DSDateInput(DSInputBase):
     """Campo de data no formato `dd/MM/yyyy`, com calendário em português ao clicar.
 
-    Sem `date`, começa no dia de hoje. `minimum` e `maximum` limitam o intervalo selecionável.
-    `date_changed` emite um `datetime.date`.
+    Sem `date`, começa no dia de hoje. `date_changed` emite um `datetime.date`.
+
+    Args:
+        minimum: Primeiro dia que pode ser escolhido; `None` não limita.
+        maximum: Último dia que pode ser escolhido; `None` não limita.
     """
 
     _IDENTIFIER_PARTS = (

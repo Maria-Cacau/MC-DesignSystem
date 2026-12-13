@@ -31,10 +31,12 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase, QWidget):
     """Controle segmentado: opções coladas numa faixa, com seleção única ou múltipla.
 
     Cada opção é um botão nativo do Qt: o clique, o foco e as setas vêm dele, e com `identifier`
-    ele leva o nome `<id>.option.<chave>`. `selected` define a seleção inicial. Com `multiple`
-    ligado, cada segmento marcado fica preenchido e não há indicador deslizante;
-    `allow_empty=False` garante ao menos uma opção marcada. A seleção vem de `DSSelectable`, e
-    `selection_changed` emite a tupla de opções marcadas.
+    ele leva o nome `<id>.option.<chave>`. Com `multiple` ligado, cada segmento marcado fica
+    preenchido e não há indicador deslizante; `allow_empty=False` garante ao menos uma opção
+    marcada. A seleção vem de `DSSelectable`, e `selection_changed` emite a tupla de opções marcadas.
+
+    Args:
+        selected: Opção marcada no início, ou várias com `multiple`; aceita a opção ou a chave dela.
 
     ```python
     period = DSSegmented(
