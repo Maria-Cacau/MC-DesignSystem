@@ -894,31 +894,31 @@ class DSTable(DSContainer):
 
     def _apply_row_heights(self) -> None:
         """Altura de cada linha: a base, ou a do maior texto quebrado entre as colunas `wrap`."""
-        wrapped = [i for i, c in enumerate(self._columns) if c.wrap]
+        widget_columns = [
+            i for i, c in enumerate(self._columns) if c.kind is DSCellKind.WIDGET
+        ]
+        wrapped = [
+            (i, _column_style(c).text_style.token.to_qfont())
+            for i, c in enumerate(self._columns)
+            if c.wrap
+        ]
         vertical = self._view.verticalHeader()
         widths = self.column_widths()
         base = _row_height()
+        extra = 2 * _CELL_PADDING_V + _ROW_BORDER
         for r, row in enumerate(self._model.rows):
             height = base
-            for c in range(len(self._columns)):
-                widget = self._widget_cells.get((r, c))
+            for i in widget_columns:
+                widget = self._widget_cells.get((r, i))
                 if widget is not None:
-                    height = max(
-                        height,
-                        widget.sizeHint().height() + 2 * _CELL_PADDING_V + _ROW_BORDER,
-                    )
-            for i in wrapped:
+                    height = max(height, widget.sizeHint().height() + extra)
+            for i, font in wrapped:
                 text = _cell_text(row[i]) if i < len(row) else ""
-                if not text:
-                    continue
-                font = _column_style(self._columns[i]).text_style.token.to_qfont()
-                text_width = widths[i] - _pad_left(i) - _CELL_PADDING_H
-                height = max(
-                    height,
-                    _wrapped_height(font, text, text_width)
-                    + 2 * _CELL_PADDING_V
-                    + _ROW_BORDER,
-                )
+                if text:
+                    text_width = widths[i] - _pad_left(i) - _CELL_PADDING_H
+                    height = max(
+                        height, _wrapped_height(font, text, text_width) + extra
+                    )
             if vertical.sectionSize(r) != height:
                 vertical.resizeSection(r, height)
 

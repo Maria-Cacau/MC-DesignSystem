@@ -5,7 +5,7 @@ from typing import override
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
-from PyQt6.QtWidgets import QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QBoxLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
 
 from mc_designsystem.helpers import (
     DSIdentifierPart,
@@ -49,8 +49,8 @@ class DSEmptyState(DSImageable, DSContainer):
     desenha a casca (fundo e borda) do container, sem sombra. Sem `image`, mostra o ícone padrão de
     monitor.
 
-    `actions` são os botões da linha centralizada abaixo da mensagem; o estado vazio assume a posse
-    deles e, sem nenhum, a linha fica oculta. `set_actions` troca todos e destrói os anteriores.
+    `actions` são os botões centralizados abaixo da mensagem, lado a lado ou empilhados conforme
+    `actions_orientation`; o estado vazio assume a posse deles e, sem nenhum, a área fica oculta. `set_actions` troca todos e destrói os anteriores.
 
     ```python
     empty = DSEmptyState("Nenhum pedido", "Os pedidos aparecem aqui.", actions=[DSButton("Novo pedido")])
@@ -74,6 +74,7 @@ class DSEmptyState(DSImageable, DSContainer):
         parent=None,
         *,
         actions: Sequence[DSButton] | None = None,
+        actions_orientation: Qt.Orientation = Qt.Orientation.Horizontal,
         identifier: str | None = None,
     ) -> None:
         super().__init__(
@@ -122,6 +123,7 @@ class DSEmptyState(DSImageable, DSContainer):
         layout.addWidget(self._actions_slot, 0, _CENTER)
         self._actions: tuple[DSButton, ...] = ()
         self.set_actions(actions)
+        self.set_actions_orientation(actions_orientation)
 
         self._apply_image()
         self._init_identifier(identifier)
@@ -155,6 +157,20 @@ class DSEmptyState(DSImageable, DSContainer):
             self._actions_layout.addWidget(button)
         self._actions = new
         self._actions_slot.setVisible(bool(new))
+
+    @property
+    def actions_orientation(self) -> Qt.Orientation:
+        """Direção dos botões de ação: lado a lado (`Horizontal`) ou empilhados (`Vertical`)."""
+        return self._actions_orientation
+
+    def set_actions_orientation(self, orientation: Qt.Orientation) -> None:
+        """Dispõe os botões de ação lado a lado ou empilhados, sempre centralizados."""
+        self._actions_orientation = orientation
+        self._actions_layout.setDirection(
+            QBoxLayout.Direction.LeftToRight
+            if orientation == Qt.Orientation.Horizontal
+            else QBoxLayout.Direction.TopToBottom
+        )
 
     @override
     def set_bordered(self, bordered: bool) -> None:

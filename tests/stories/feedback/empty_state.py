@@ -1,6 +1,6 @@
 """Stories of DSEmptyState (components/feedback/empty_state.py)."""
 
-from PyQt6.QtCore import QSize
+from PyQt6.QtCore import QSize, Qt
 
 from mc_designsystem.components import (
     DSButton,
@@ -63,6 +63,20 @@ STORIES = [
             ],
         ),
         QSize(320, 300),
+    ),
+    DSStory(
+        DSEmptyState,
+        "two-actions-vertical",
+        _DEFAULT,
+        lambda: _empty_state(
+            message="Os novos pedidos aparecem aqui.",
+            actions=[
+                _button("Novo pedido"),
+                _button("Importar", DSButtonType.SECONDARY),
+            ],
+            actions_orientation=Qt.Orientation.Vertical,
+        ),
+        QSize(320, 340),
     ),
     DSStory(
         DSEmptyState,
