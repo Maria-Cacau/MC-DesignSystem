@@ -6,16 +6,12 @@ name: ui-snapshot-accept
 on:
   issue_comment:  # zizmor: ignore[dangerous-triggers]
     types: [edited]
-  pull_request:
-    types: [labeled]
 
 permissions: {}
 
 jobs:
   accept:
-    if: >-
-      (github.event_name == 'issue_comment' && github.event.issue.pull_request) ||
-      (github.event_name == 'pull_request' && startsWith(github.event.label.name, 'snapshots:'))
+    if: ${{ github.event.issue.pull_request }}
     permissions:
       contents: write
       pull-requests: write
