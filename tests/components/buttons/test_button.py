@@ -289,7 +289,7 @@ class TestButton:
         # When
         button.update_state(DSButtonState.LOADING)
         # Then
-        assert button.isEnabled()
+        assert button.visual_state() is DSButtonVisualState.NORMAL
         assert button.graphicsEffect() is None
 
     @pytest.mark.parametrize("width_mode", [DSButtonWidth.DEFAULT, DSButtonWidth.AUTO])
