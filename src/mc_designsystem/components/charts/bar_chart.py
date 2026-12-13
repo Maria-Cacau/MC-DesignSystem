@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
+from mc_designsystem.components.indicators._bar_paint import ds_paint_bar
 from mc_designsystem.components.scroll.scroll_bar import (
     ds_scrollbar_setup,
     ds_scrollbar_style,
@@ -185,20 +186,16 @@ class _DSBarChartCanvas(QWidget):
         item: DSBarChartItem,
     ) -> None:
         top = row.top() + (row.height() - layout.bar_height) / 2
-        painter.setPen(Qt.PenStyle.NoPen)
-        painter.setBrush(layout.track_color)
-        painter.drawRoundedRect(
+        ds_paint_bar(
+            painter,
             QRectF(layout.track_left, top, layout.track_width, layout.bar_height),
-            layout.radius,
+            layout.track_color,
             layout.radius,
         )
-        fill_width = layout.fill_width(item)
-        if fill_width <= 0:
-            return
-        painter.setBrush(layout.fill_color(item))
-        painter.drawRoundedRect(
-            QRectF(layout.track_left, top, fill_width, layout.bar_height),
-            layout.radius,
+        ds_paint_bar(
+            painter,
+            QRectF(layout.track_left, top, layout.fill_width(item), layout.bar_height),
+            layout.fill_color(item),
             layout.radius,
         )
 
