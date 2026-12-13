@@ -1,6 +1,7 @@
 """Gera o site em `build/docs-site/site`: `python -m docs_site`."""
 
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -9,13 +10,22 @@ from pathlib import Path
 
 from PyQt6.QtWidgets import QApplication
 
+from .catalog import WIKI
 from .component_pages import without_images, write_components
 from .foundation_pages import write_foundations
+from .wiki import clone, write_wiki
 
 _HERE = Path(__file__).parent
 _REPO = _HERE.parent
 _BUILD = _REPO / "build" / "docs-site"
 _QUICK_USAGE = "<!-- README: quick usage -->"
+_LOCAL_WIKI = "DOCS_WIKI"
+
+
+def _wiki() -> Path:
+    """Pasta da wiki: a de `DOCS_WIKI`, para ver uma mudança antes de publicar, ou um clone."""
+    local = os.environ.get(_LOCAL_WIKI)
+    return Path(local) if local else clone(_BUILD / "wiki")
 
 
 def _home() -> str:
@@ -82,6 +92,7 @@ def main() -> int:
         {"Início": "index.md"},
         {"Fundamentos": write_foundations(root)},
         {"Componentes": write_components(root)},
+        *write_wiki(_wiki(), root, WIKI),
     ]
     app.processEvents()
     config = _BUILD / "mkdocs.yml"

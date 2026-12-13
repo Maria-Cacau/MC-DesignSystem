@@ -16,7 +16,7 @@ import pytest
 
 import docs_site.__main__ as docs_site
 from docs_site import component_pages
-from docs_site.catalog import CATALOG
+from docs_site.catalog import CATALOG, WIKI
 from docs_site.component_pages import COMPONENTS, slug, write_components
 from docs_site.docstring import parse
 from docs_site.foundation_pages import write_foundations
@@ -107,8 +107,11 @@ class TestFoundationPages:
 
 
 class TestBuild:
-    def test_the_whole_site_builds_without_warnings(self):
+    def test_the_whole_site_builds_without_warnings(self, tmp_path, monkeypatch):
         # Given
         pytest.importorskip("zensical")
+        for name in WIKI["Regras"] | WIKI["Decisões"]:
+            (tmp_path / f"{name}.md").write_text(f"# {name}\n", encoding="utf-8")
+        monkeypatch.setenv("DOCS_WIKI", str(tmp_path))
         # When / Then
         assert docs_site.main() == 0
