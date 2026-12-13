@@ -83,7 +83,7 @@ QT_QPA_PLATFORM=offscreen python -m docs_site   # gera em build/docs-site/site
 ```
 
 - As páginas saem do código: docstrings, stories, imagens aprovadas e tokens. Nada gerado entra no repositório.
-- As regras e as decisões vêm da [wiki](https://github.com/Maria-Cacau/MC-DesignSystem/wiki), baixada na montagem. A wiki só guarda os textos: quais entram, em que aba e com que nome fica em `docs_site/catalog.py`. `DOCS_WIKI=<pasta>` usa uma cópia local.
+- As regras e as decisões vêm da [wiki](https://github.com/Maria-Cacau/MC-DesignSystem/wiki), baixada na montagem. O `_Sidebar.md` dela é o índice do site: define as abas, a ordem e os nomes. Página fora dele não vai para o site. `DOCS_WIKI=<pasta>` usa uma cópia local.
 - Componente novo: as seções de uso na docstring, uma story e uma linha em `docs_site/catalog.py` (nome e grupo). A CI cobra as três.
 
 ## Versões e release
