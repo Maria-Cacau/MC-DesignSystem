@@ -8,9 +8,22 @@
 
 <!-- O que muda e por quê, em 1–3 frases. -->
 
+<!-- Opcional — apague se não usar:
+## Como funciona
+
+Exemplo de uso da API nova ou alterada.
+-->
+
 ## Ajustes feitos
 
 -
+
+<!-- Opcional — apague se não usar:
+## Bugs found
+
+| Arquivo | O quê | Correção |
+|---|---|---|
+-->
 
 ## Evidências
 
