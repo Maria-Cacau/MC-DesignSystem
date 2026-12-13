@@ -18,6 +18,8 @@ _SEGMENT_RATIO = 0.32
 _SHIMMER_RATIO = 0.6
 _SHIMMER_ALPHA = 0.45
 _DEFAULT_HEIGHT = 4
+_DEFAULT_LOADING_CYCLE_MS = 2000
+_DEFAULT_SHIMMER_CYCLE_MS = 1500
 _HINT_WIDTH = 120
 _MIN_WIDTH = 16
 
@@ -31,7 +33,8 @@ class DSProgressBar(DSPaletteable, DSIdentifiable, QWidget):
     `border_subtle` no trilho; `accent` troca só a do preenchimento, sem precisar de outra paleta.
     Com `shimmer`, um brilho (`palette.on_fill`) atravessa o preenchimento enquanto o valor está
     entre 0 e 100, para mostrar que a tarefa segue em andamento; em `loading` ele não aparece.
-    A altura é fixa (`bar_height`), o raio é metade dela e a largura é a que o layout der. Os
+    `loading_cycle_ms` e `shimmer_cycle_ms` dão a duração de um ciclo de cada animação: menor é mais
+    rápido. A altura é fixa (`bar_height`), o raio é metade dela e a largura é a que o layout der. Os
     atributos `slide` e `shimmer_animation` são as animações do `loading` e do brilho.
 
     ```python
@@ -47,6 +50,8 @@ class DSProgressBar(DSPaletteable, DSIdentifiable, QWidget):
         *,
         loading: bool = False,
         shimmer: bool = False,
+        loading_cycle_ms: int = _DEFAULT_LOADING_CYCLE_MS,
+        shimmer_cycle_ms: int = _DEFAULT_SHIMMER_CYCLE_MS,
         accent: QColor | None = None,
         height: int = _DEFAULT_HEIGHT,
         palette: DSPalette | None = None,
@@ -62,8 +67,10 @@ class DSProgressBar(DSPaletteable, DSIdentifiable, QWidget):
         self._bar_height = height
         self._position = 0.0
         self._shimmer_position = 0.0
-        self.slide = DSSlideAnimation(self, self._set_position)
-        self.shimmer_animation = DSShimmerAnimation(self, self._set_shimmer_position)
+        self.slide = DSSlideAnimation(self, self._set_position, loading_cycle_ms)
+        self.shimmer_animation = DSShimmerAnimation(
+            self, self._set_shimmer_position, shimmer_cycle_ms
+        )
         self.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
         self._apply_height()
         self._apply_animations()
@@ -85,6 +92,16 @@ class DSProgressBar(DSPaletteable, DSIdentifiable, QWidget):
     def shimmer(self) -> bool:
         """Se o brilho sobre o preenchimento está ligado."""
         return self._shimmer
+
+    @property
+    def loading_cycle_ms(self) -> int:
+        """Duração de uma ida e volta do `loading`, em milissegundos."""
+        return self.slide.cycle_ms
+
+    @property
+    def shimmer_cycle_ms(self) -> int:
+        """Duração de uma passada do brilho, em milissegundos."""
+        return self.shimmer_animation.cycle_ms
 
     @property
     def accent(self) -> QColor | None:
@@ -113,6 +130,14 @@ class DSProgressBar(DSPaletteable, DSIdentifiable, QWidget):
         self._shimmer = shimmer
         self._apply_animations()
         self.update()
+
+    def set_loading_cycle_ms(self, cycle_ms: int) -> None:
+        """Altera a duração de uma ida e volta do `loading`, em milissegundos."""
+        self.slide.set_cycle_ms(cycle_ms)
+
+    def set_shimmer_cycle_ms(self, cycle_ms: int) -> None:
+        """Altera a duração de uma passada do brilho, em milissegundos."""
+        self.shimmer_animation.set_cycle_ms(cycle_ms)
 
     def set_accent(self, accent: QColor | None) -> None:
         """Define a cor do preenchimento; `None` volta a `palette.fill`."""
