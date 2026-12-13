@@ -27,6 +27,7 @@ TestInputGroupSubmit:
 - Enter clicks the submit action once
 - Other keys do not submit
 - Clearing submit action disables enter
+- Enter does not submit while the action is loading
 - Enter in area input is a newline
 
 TestInputGroupIdentifier:
@@ -40,6 +41,7 @@ from PyQt6.QtWidgets import QPushButton, QSizePolicy, QVBoxLayout, QWidget
 from mc_designsystem.components import (
     DSAreaInput,
     DSButton,
+    DSButtonState,
     DSButtonType,
     DSButtonWidth,
     DSContainer,
@@ -320,6 +322,19 @@ class TestInputGroupSubmit:
         # When
         for field in group._inputs:
             qtbot.keyClick(field.focusProxy(), Qt.Key.Key_Return)
+        # Then
+        assert clicks == []
+
+    @pytest.mark.parametrize("field_index", [0, 1], ids=["text", "date"])
+    def test_enter_does_not_submit_while_the_action_is_loading(
+        self, submit_group, qtbot, field_index
+    ):
+        # Given
+        group, button, clicks = submit_group
+        group.set_submit_action(button)
+        button.update_state(DSButtonState.LOADING)
+        # When
+        qtbot.keyClick(group._inputs[field_index].focusProxy(), Qt.Key.Key_Return)
         # Then
         assert clicks == []
 

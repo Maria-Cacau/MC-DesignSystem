@@ -23,6 +23,9 @@
 - Loading state ignores clicks
 - Loading state ignores keyboard activation
 - Disabled then loading is not stuck
+- Loading ignores click and animate click
+- Loading ignores the default button of a dialog
+- Click works again after loading
 - Loading keeps the size of the button
 - Loading shows only the spinner without icon
 - Leaving loading restores text, icon and size rules
@@ -40,6 +43,7 @@ TestButtonPainting
 - Down counts as pressed
 - Disabled wins over down
 - Disabled paints at reduced opacity
+- Loading paints without reduced opacity
 - Disabled keeps the colors of the type
 - Destructive is an outline in the error color
 - Destructive paints the error border and the transparent surface
@@ -56,8 +60,14 @@ from dataclasses import replace
 
 import pytest
 from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
-from PyQt6.QtGui import QColor, QEnterEvent, QFontMetrics, QImage, QRegion
-from PyQt6.QtWidgets import QWIDGETSIZE_MAX, QSizePolicy, QWidget
+from PyQt6.QtGui import (
+    QColor,
+    QEnterEvent,
+    QFontMetrics,
+    QImage,
+    QRegion,
+)
+from PyQt6.QtWidgets import QWIDGETSIZE_MAX, QDialog, QSizePolicy, QWidget
 
 from mc_designsystem.components import (
     DSButton,
@@ -289,8 +299,42 @@ class TestButton:
         # When
         button.update_state(DSButtonState.LOADING)
         # Then
-        assert button.isEnabled()
+        assert button.visual_state() is DSButtonVisualState.NORMAL
         assert button.graphicsEffect() is None
+
+    @pytest.mark.parametrize("method", ["click", "animateClick"])
+    def test_loading_ignores_click_and_animate_click(self, make, qtbot, method):
+        # Given
+        button = make("Salvar")
+        button.update_state(DSButtonState.LOADING)
+        # When / Then
+        with qtbot.assertNotEmitted(button.clicked):
+            getattr(button, method)()
+            qtbot.wait(200)
+
+    def test_loading_ignores_the_default_button_of_a_dialog(self, make, qtbot):
+        # Given
+        dialog = QDialog()
+        qtbot.addWidget(dialog)
+        button = DSButton("Salvar", parent=dialog)
+        button.setDefault(True)
+        button.update_state(DSButtonState.LOADING)
+        dialog.show()
+        qtbot.waitExposed(dialog)
+        # When / Then
+        with qtbot.assertNotEmitted(button.clicked):
+            qtbot.keyClick(dialog, Qt.Key.Key_Return)
+
+    def test_click_works_again_after_loading(self, make, qtbot):
+        # Given
+        button = make("Salvar")
+        button.update_state(DSButtonState.LOADING)
+        # When
+        button.update_state(DSButtonState.DEFAULT)
+        # Then
+        with qtbot.waitSignal(button.clicked, timeout=500) as blocker:
+            button.click()
+        assert blocker.signal_triggered
 
     @pytest.mark.parametrize("width_mode", [DSButtonWidth.DEFAULT, DSButtonWidth.AUTO])
     @pytest.mark.parametrize("with_icon", [False, True])
@@ -486,6 +530,18 @@ class TestButtonPainting:
         for channel in ("red", "green", "blue"):
             expected = 0.35 * getattr(enabled, channel)() + 0.65 * 255
             assert getattr(disabled, channel)() == pytest.approx(expected, abs=2)
+
+    def test_loading_paints_without_reduced_opacity(self, make):
+        # Given
+        button = make("x")
+        button.resize(120, 30)
+        white = QColor("white")
+        # When
+        button.update_state(DSButtonState.LOADING)
+        loading = render(button, white).pixelColor(6, 15)
+        # Then
+        assert not button.isEnabled()
+        assert loading == button.palette.fill
 
     @pytest.mark.parametrize("fill", [None, BLUE, RED], ids=["brand", "blue", "red"])
     def test_disabled_keeps_the_colors_of_the_type(self, make, fill):

@@ -119,6 +119,8 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
 
     @override
     def visual_state(self) -> DSButtonVisualState:
+        if self.is_loading:
+            return DSButtonVisualState.NORMAL
         state = super().visual_state()
         if state is not DSButtonVisualState.DISABLED and self.isDown():
             return DSButtonVisualState.PRESSED
@@ -148,7 +150,7 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
 
     @override
     def paintEvent(self, event) -> None:
-        if self.isEnabled():
+        if self.isEnabled() or self.is_loading:
             painter = QPainter(self)
             self._paint_button(painter)
             painter.end()
@@ -199,7 +201,7 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
         """Aplica o estado; toda transição parte do estado padrão, sem herdar o anterior."""
         self._state = state
         self.set_loading(state == DSButtonState.LOADING)
-        self.setEnabled(state != DSButtonState.DISABLED)
+        self.setEnabled(state == DSButtonState.DEFAULT)
         if state != DSButtonState.LOADING:
             self.setText(self._label)
 
@@ -287,17 +289,3 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
 
     def _on_loading_tick(self, frame: str) -> None:
         self.setText(frame)
-
-    # ── QPushButton ──────────────────────────────────────────────────────────
-
-    @override
-    def mousePressEvent(self, event) -> None:
-        if self._state == DSButtonState.LOADING:
-            return
-        super().mousePressEvent(event)
-
-    @override
-    def keyPressEvent(self, event) -> None:
-        if self._state == DSButtonState.LOADING:
-            return
-        super().keyPressEvent(event)
