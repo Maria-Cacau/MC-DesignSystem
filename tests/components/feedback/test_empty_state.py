@@ -20,6 +20,7 @@ TestEmptyStateActions:
 """
 
 import pytest
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QLabel, QWidget
 
 from mc_designsystem.components import DSButton, DSEmptyState, DSImage
@@ -168,6 +169,49 @@ class TestEmptyStateActions:
         assert first.x() < second.x()
         assert abs(row_center - state.width() / 2) <= 2
         assert abs(slot.mapTo(state, slot.rect().center()).x() - state.width() / 2) <= 2
+
+    def test_actions_orientation_defaults_to_horizontal(self, make_empty):
+        # When
+        state = make_empty("t")
+        # Then
+        assert state.actions_orientation == Qt.Orientation.Horizontal
+
+    def test_vertical_orientation_stacks_the_buttons_centred(self, make_empty):
+        # Given
+        state = make_empty(
+            "t",
+            actions=[DSButton("A"), DSButton("B")],
+            actions_orientation=Qt.Orientation.Vertical,
+        )
+        state.resize(500, 340)
+        state.show()
+        first, second = state.actions
+        slot = state._actions_slot
+        # When
+        slot_center = slot.mapTo(state, slot.rect().center()).x()
+        # Then
+        assert state.actions_orientation == Qt.Orientation.Vertical
+        assert first.y() < second.y()
+        assert first.x() == second.x()
+        assert abs(slot_center - state.width() / 2) <= 2
+
+    def test_set_actions_orientation_switches_the_direction(self, make_empty):
+        # Given
+        state = make_empty(
+            "t",
+            actions=[DSButton("A"), DSButton("B")],
+            actions_orientation=Qt.Orientation.Vertical,
+        )
+        state.resize(500, 340)
+        state.show()
+        # When
+        state.set_actions_orientation(Qt.Orientation.Horizontal)
+        state.layout().activate()
+        state._actions_slot.layout().activate()
+        first, second = state.actions
+        # Then
+        assert first.y() == second.y()
+        assert first.x() < second.x()
 
     def test_set_actions_replaces_and_discards_the_old_buttons(self, make_empty):
         # Given
