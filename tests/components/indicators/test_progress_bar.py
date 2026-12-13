@@ -25,6 +25,14 @@ TestDSProgressBarLoading
 - Turning loading off stops the animation
 - Turning loading on starts it when visible
 
+TestDSProgressBarShimmer
+- Shimmer is off by default and has a setter
+- Shimmer lightens only the filled part
+- Shimmer color comes from the palette
+- Without shimmer the fill has a single color
+- Shimmer runs only with the value in progress
+- Loading hides the shimmer and turning it off brings it back
+
 TestDSProgressBarRepaint
 - Every setter repaints the visible bar
 - Each animation step repaints the visible bar
@@ -252,6 +260,69 @@ class TestDSProgressBarLoading:
         assert bar.slide.state() == RUNNING
 
 
+class TestDSProgressBarShimmer:
+    @pytest.fixture
+    def shimmering(self, add):
+        bar = add(DSProgressBar(50, accent=RED, shimmer=True))
+        bar.shimmer_animation.pause()
+        bar.shimmer_animation.setCurrentTime(bar.shimmer_animation.cycle_ms // 2)
+        return bar
+
+    def test_shimmer_is_off_by_default_and_has_a_setter(self, add):
+        # Given
+        bar = add(DSProgressBar(50))
+        # When / Then
+        assert not bar.shimmer
+        assert not bar.shimmer_animation.enabled
+        bar.set_shimmer(True)
+        assert bar.shimmer
+        assert bar.shimmer_animation.enabled
+
+    def test_shimmer_lightens_only_the_filled_part(self, shimmering):
+        # When
+        image = render(shimmering, 100)
+        # Then
+        assert image.pixelColor(25, 2).green() > 80
+        assert close(image.pixelColor(4, 2), RED)
+        assert close(image.pixelColor(46, 2), RED)
+        assert close(image.pixelColor(75, 2), shimmering.palette.border_subtle)
+
+    def test_shimmer_color_comes_from_the_palette(self, shimmering):
+        # When
+        shimmering.set_palette(DSPalette(on_fill=BLUE))
+        # Then
+        middle = render(shimmering, 100).pixelColor(25, 2)
+        assert middle.blue() > 80
+        assert middle.green() == 0
+
+    def test_without_shimmer_the_fill_has_a_single_color(self, shimmering):
+        # When
+        shimmering.set_shimmer(False)
+        # Then
+        assert close(render(shimmering, 100).pixelColor(25, 2), RED)
+
+    @pytest.mark.parametrize(("value", "runs"), [(0, False), (50, True), (100, False)])
+    def test_shimmer_runs_only_with_the_value_in_progress(self, add, value, runs):
+        # Given
+        bar = add(DSProgressBar(10, shimmer=True))
+        bar.show()
+        # When
+        bar.set_value(value)
+        # Then
+        assert (bar.shimmer_animation.state() == RUNNING) is runs
+
+    def test_loading_hides_the_shimmer_and_turning_it_off_brings_it_back(self, add):
+        # Given
+        bar = add(DSProgressBar(50, shimmer=True))
+        bar.show()
+        # When / Then
+        bar.set_loading(True)
+        assert bar.shimmer
+        assert bar.shimmer_animation.state() != RUNNING
+        bar.set_loading(False)
+        assert bar.shimmer_animation.state() == RUNNING
+
+
 class TestDSProgressBarRepaint:
     @pytest.fixture
     def shown(self, add, qtbot):
@@ -267,8 +338,9 @@ class TestDSProgressBarRepaint:
             lambda bar: bar.set_accent(RED),
             lambda bar: bar.set_palette(RED_FILL),
             lambda bar: bar.set_bar_height(8),
+            lambda bar: bar.set_shimmer(True),
         ],
-        ids=["value", "accent", "palette", "bar-height"],
+        ids=["value", "accent", "palette", "bar-height", "shimmer"],
     )
     def test_every_setter_repaints_the_visible_bar(self, shown, qtbot, change):
         # Given
