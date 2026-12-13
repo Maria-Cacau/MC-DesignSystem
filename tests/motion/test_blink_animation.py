@@ -1,6 +1,7 @@
 """Scenarios of DSBlinkAnimation (motion/blink.py):
 
 - Defaults
+- Creating it does not call back
 - Enabling with hidden target does not run
 - Showing enabled target starts animation
 - Enabling with visible target starts immediately
@@ -44,6 +45,10 @@ class TestBlinkAnimation:
         assert not blink.enabled
         assert blink.cycle_ms == 1000
         assert blink.min_alpha == 0.3
+
+    def test_creating_it_does_not_call_back(self, blink, alphas):
+        # When / Then
+        assert len(alphas) == 0
 
     def test_enabling_with_hidden_target_does_not_run(self, blink):
         # When
