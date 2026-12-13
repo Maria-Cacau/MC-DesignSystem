@@ -4,7 +4,7 @@ from collections.abc import Hashable, Sequence
 from typing import override
 
 from PyQt6.QtCore import QEvent, QModelIndex, QPoint, QRect, Qt, pyqtSignal
-from PyQt6.QtGui import QFont, QPalette, QStandardItem, QStandardItemModel
+from PyQt6.QtGui import QFont, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 
 from mc_designsystem.components.scroll.scroll_bar import (
@@ -423,11 +423,9 @@ class DSSelectInput(DSInputBase):
 
     def _paint_placeholder(self) -> None:
         line = self._combo.lineEdit()
-        placeholder_palette = line.palette()
-        placeholder_palette.setColor(
-            QPalette.ColorRole.PlaceholderText, self.palette.text_subtle
+        line.setStyleSheet(
+            f"placeholder-text-color: {qss_color(self.palette.text_subtle)};"
         )
-        line.setPalette(placeholder_palette)
 
     def _fill_search(self) -> None:
         self._search_model.clear()
