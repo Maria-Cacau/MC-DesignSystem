@@ -217,6 +217,17 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
     `fixed_height` e as linhas rolam dentro do gráfico. `row_rect` devolve o retângulo de cada
     linha, para localizá-la em testes.
 
+    Quando usar:
+        - Para comparar quantidades entre itens.
+        - Com `maximum`, para mostrar a parte de um total.
+
+    Quando evitar:
+        - Para evolução no tempo, que pede um gráfico de linha.
+        - Para valores exatos com vários campos: use `DSTable`.
+
+    Acessibilidade:
+        - O leitor de tela não lê o desenho: ofereça os mesmos números em texto ou tabela.
+
     ```python
     chart = DSBarChart(
         [DSBarChartItem("Motoboy", 3), DSBarChartItem("SEDEX PLP", 1)],

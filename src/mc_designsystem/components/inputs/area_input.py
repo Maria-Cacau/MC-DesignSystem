@@ -40,9 +40,24 @@ class DSAreaInput(DSInputBase):
     mantém a mínima. `FILL` não é aceito e levanta `ValueError`. A barra de rolagem só aparece
     quando o conteúdo passa da altura. `text_changed` emite a cada alteração.
 
+    Quando usar:
+        - Para texto livre de várias linhas, como uma observação.
+
+    Quando evitar:
+        - Para texto de uma linha: use `DSTextInput`.
+
+    Acessibilidade:
+        - Enter quebra a linha; por isso, o envio precisa de um botão.
+        - Informe `label`: o `placeholder` some quando a pessoa digita.
+
     Args:
         min_height: Menor altura do campo, em pixels, e a altura exata em `FIXED`.
         max_height: Altura, em pixels, em que o campo para de crescer em `FIT`; `None` não limita.
+
+    ```python
+    notes = DSAreaInput("Observação", placeholder="Ex.: entregar na portaria", max_height=160)
+    notes.text_changed.connect(save_draft)
+    ```
     """
 
     text_changed = pyqtSignal(str)

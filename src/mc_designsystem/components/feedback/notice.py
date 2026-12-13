@@ -49,6 +49,17 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
     centralizado na vertical, depois do texto. O aviso assume a posse dele: ao trocar ou
     remover, o anterior é destruído, então não o reutilize.
 
+    Quando usar:
+        - Para uma mensagem que pertence à tela e pode ficar visível enquanto a pessoa trabalha.
+        - Com um botão em `trailing`, quando dá para resolver ali mesmo.
+
+    Quando evitar:
+        - Para algo que impede de continuar: use `DSDialog`.
+        - Para o erro de um campo: use `set_status` no próprio campo.
+
+    Acessibilidade:
+        - O texto precisa dizer o problema sozinho: a cor e o ícone só reforçam.
+
     ```python
     notice = DSNotice(
         "Não foi possível salvar.",

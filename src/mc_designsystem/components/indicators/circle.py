@@ -19,6 +19,16 @@ class DSCircle(DSPaletteable, DSIdentifiable, QWidget):
     Sem `content` ocupa só a largura do diâmetro e centraliza na vertical (ponto de status);
     com `content` vira um quadrado fixo do tamanho do diâmetro. O atributo `blink` pisca o círculo.
 
+    Quando usar:
+        - Para um ponto de status ao lado de um texto.
+        - Com `content`, para destacar um ícone.
+
+    Quando evitar:
+        - Para um estado com texto: use `DSBadge`.
+
+    Acessibilidade:
+        - Não diz nada sozinho: o texto ao lado precisa explicar o estado.
+
     ```python
     dot = DSCircle(6, QColor("#2F7D4F"))
     dot.blink.set_enabled(True)

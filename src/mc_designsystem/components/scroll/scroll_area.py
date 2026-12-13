@@ -24,6 +24,15 @@ class DSScrollArea(DSPaletteable, DSIdentifiable, QScrollArea):
     A rolagem vertical aparece quando o conteúdo passa da altura e a horizontal fica desligada.
     O fundo é o `canvas` da paleta, aplicado à área e ao conteúdo sem alcançar os filhos dele.
 
+    Quando usar:
+        - Para uma tela inteira que pode passar da altura da janela.
+
+    Quando evitar:
+        - Para rolar só as linhas: use `height_mode` em `DSTable` e `DSBarChart`.
+
+    Acessibilidade:
+        - Recebe foco, e as setas, Page Up e Page Down rolam o conteúdo.
+
     Args:
         content: Widget que rola dentro da área.
 

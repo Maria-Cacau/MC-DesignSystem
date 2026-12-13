@@ -46,6 +46,20 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
     indicador de carregamento aparece centralizado; cliques e teclas são ignorados. Ao sair de
     `LOADING`, texto, ícone e regra de largura voltam.
 
+    Quando usar:
+        - Para uma ação imediata, como salvar, consultar ou remover.
+        - `PRIMARY` na ação principal da tela, `SECONDARY` nas que apoiam e `DESTRUCTIVE` na que
+          apaga.
+
+    Quando evitar:
+        - Para trocar de tela: use `DSSidebar` ou `DSTabs`.
+        - Para escolher entre opções: use `DSSegmented` ou `DSSelectInput`.
+
+    Acessibilidade:
+        - Espaço aciona o botão com foco; Enter só aciona o botão padrão de um diálogo.
+        - Botão só com ícone precisa de `setAccessibleName`, porque não tem texto para o leitor de
+          tela.
+
     Args:
         type: Tipo visual: define altura, cores e largura mínima. `DESTRUCTIVE` é contornado na cor de
             erro.

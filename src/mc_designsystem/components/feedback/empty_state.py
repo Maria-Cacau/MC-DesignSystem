@@ -52,6 +52,17 @@ class DSEmptyState(DSImageable, DSContainer):
     `actions` são os botões centralizados abaixo da mensagem, lado a lado ou empilhados conforme
     `actions_orientation`; o estado vazio assume a posse deles e, sem nenhum, a área fica oculta. `set_actions` troca todos e destrói os anteriores.
 
+    Quando usar:
+        - Para uma lista ou tela sem conteúdo, dizendo o que falta e como começar.
+
+    Quando evitar:
+        - Para um erro: use `DSNotice`.
+        - Enquanto os dados carregam: use `DSProgressBar` ou o `LOADING` do botão.
+
+    Acessibilidade:
+        - O título precisa fazer sentido sem o ícone.
+        - Os botões de `actions` entram na ordem do Tab.
+
     ```python
     empty = DSEmptyState("Nenhum pedido", "Os pedidos aparecem aqui.", actions=[DSButton("Novo pedido")])
     ```

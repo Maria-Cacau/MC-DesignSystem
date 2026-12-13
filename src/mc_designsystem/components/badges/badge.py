@@ -35,6 +35,17 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
     `border_subtle`, para se destacar sobre `surface_subtle`, como no cabeçalho de grupo de uma tabela.
     Os demais usam `tint`, sem contorno.
 
+    Quando usar:
+        - Para o estado de um item, em uma ou duas palavras, como "Pago".
+        - O mesmo status sempre com o mesmo texto.
+
+    Quando evitar:
+        - Para uma mensagem: use `DSNotice`.
+        - Para algo clicável: use `DSButton`.
+
+    Acessibilidade:
+        - O texto precisa dizer o estado sozinho: a cor só reforça.
+
     Args:
         border: Liga ou desliga a borda em qualquer variante, na cor `border_subtle` da paleta; `None`
             deixa só o badge neutro com borda.

@@ -25,6 +25,15 @@ class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
 
     A borda vem de `bordered`. Os filhos são recortados pelos cantos arredondados.
 
+    Quando usar:
+        - Para juntar num quadro o que pertence ao mesmo assunto.
+
+    Quando evitar:
+        - Para separar seções só com título: use `DSSectionHeader`.
+
+    Acessibilidade:
+        - É só visual: o assunto do quadro precisa aparecer num título dentro dele.
+
     Args:
         style: Fundo do quadro.
         shadow: Aplica a sombra pequena dos tokens.

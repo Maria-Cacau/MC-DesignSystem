@@ -30,6 +30,15 @@ class DSStatCard(DSContainer):
     `accent`, `card_width` e `fixed` também podem ser alterados depois de criado.
     O valor é sempre `str` — a formatação numérica é responsabilidade de quem consome.
 
+    Quando usar:
+        - Para um número que a pessoa procura primeiro ao abrir a tela.
+
+    Quando evitar:
+        - Para muitos números juntos: use `DSTable`.
+
+    Acessibilidade:
+        - O título precisa dizer o que o número conta, sem depender da cor da barra.
+
     Args:
         width: Largura mínima em pixels, ou a largura exata com `fixed=True`.
 

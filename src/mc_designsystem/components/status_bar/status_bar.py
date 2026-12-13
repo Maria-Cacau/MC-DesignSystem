@@ -42,6 +42,17 @@ class DSStatusBar(DSPaletteable, DSIdentifiable, QFrame):
     A barra assume a posse dele: ao trocar ou remover (`None`), o anterior é destruído, então não o
     reutilize.
 
+    Quando usar:
+        - Para o estado geral do app, no rodapé da janela, visível em todas as telas.
+        - Com `accessory`, para uma tarefa em segundo plano.
+
+    Quando evitar:
+        - Para uma mensagem que pede ação na tela: use `DSNotice`.
+
+    Acessibilidade:
+        - O texto precisa dizer o estado sozinho: o dot só reforça com a cor.
+        - Um botão em `accessory` entra na ordem do Tab.
+
     ```python
     bar = DSStatusBar("Conectado", DSStatusType.SUCCESS, trailing="v6.0")
     bar.set_status(DSStatusType.ERROR)

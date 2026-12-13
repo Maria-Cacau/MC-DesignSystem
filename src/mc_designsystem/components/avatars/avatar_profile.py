@@ -23,8 +23,21 @@ class DSAvatarProfile(DSPaletteable, DSImageable, DSIdentifiable, QWidget):
 
     O subtítulo é opcional. Sem margens próprias: quem hospeda define o espaçamento.
 
+    Quando usar:
+        - Para identificar a pessoa ou loja com nome, como no topo da `DSSidebar`.
+
+    Quando evitar:
+        - Quando o nome já está ao lado: use `DSAvatar`.
+
+    Acessibilidade:
+        - O leitor de tela fala o título e o subtítulo; a imagem é só visual.
+
     Args:
         initials: Iniciais do avatar sem `image`; sem elas, valem as derivadas do título.
+
+    ```python
+    profile = DSAvatarProfile("Maria Cacau", subtitle="Consultas")
+    ```
     """
 
     _IDENTIFIER_PARTS = (
