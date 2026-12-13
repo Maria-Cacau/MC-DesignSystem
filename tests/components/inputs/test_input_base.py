@@ -4,6 +4,7 @@
 - Set label none hides row
 - Asterisk follows required flag
 - Status with message shows it in the status color
+- Colors set before the field moves to another window stay
 - Clearing status hides message
 - Status without message keeps it hidden
 - Set enabled reaches wrapper and editor
@@ -19,11 +20,13 @@ from dataclasses import FrozenInstanceError
 
 import pytest
 from PyQt6.QtGui import QColor, QPalette
+from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
 from mc_designsystem.components import (
     DSAreaInput,
     DSDateInput,
     DSPalette,
+    DSScrollArea,
     DSSelectInput,
     DSTextInput,
 )
@@ -41,6 +44,7 @@ def make(qtbot):
 
 
 def foreground(label):
+    label.ensurePolished()
     return label.palette().color(QPalette.ColorRole.WindowText)
 
 
@@ -85,6 +89,26 @@ class TestInputBase:
         assert not field._message.isHidden()
         assert field._message.text() == "bad"
         assert foreground(field._message) == DSStatusType.ERROR.color
+
+    @pytest.mark.parametrize("build", [DSTextInput, DSAreaInput])
+    def test_colors_set_before_the_field_moves_to_another_window_stay(
+        self, qtbot, build
+    ):
+        # Given
+        field = build("Name", placeholder="Placeholder")
+        area = DSScrollArea(field)
+        field.set_status(DSStatusType.ERROR, "bad")
+        field.set_palette(DSPalette())
+        window = QWidget()
+        qtbot.addWidget(window)
+        QVBoxLayout(window).addWidget(area)
+        # When
+        window.show()
+        # Then
+        placeholder = field._edit.palette().color(QPalette.ColorRole.PlaceholderText)
+        assert foreground(field._message) == DSStatusType.ERROR.color
+        assert foreground(field._label) == field.palette.text_muted
+        assert placeholder == field.palette.text_subtle
 
     def test_clearing_status_hides_message(self, make):
         # Given

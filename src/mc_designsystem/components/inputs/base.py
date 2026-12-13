@@ -1,7 +1,7 @@
 """Base dos campos de entrada: rótulo, moldura, estado de status e mensagem."""
 
 from PyQt6.QtCore import QEvent, QRectF, Qt
-from PyQt6.QtGui import QPainter, QPaintEvent, QPalette, QPen
+from PyQt6.QtGui import QPainter, QPaintEvent, QPen
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -76,18 +76,18 @@ class _DSInputFrame(QWidget):
     def apply_palette(self, palette: DSPalette, extra_qss: str = "") -> None:
         self._palette = palette
         editor = ds_style_selector(DSStyleRole.INPUT_EDITOR)
+        placeholder = (
+            f"{editor} {{ placeholder-text-color: {qss_color(palette.text_subtle)}; }}"
+            if self._placeholder
+            else ""
+        )
         self.edit.setStyleSheet(
             f"{editor} {{ background: transparent; border: none; padding: 0; "
             f"color: {qss_color(palette.text)}; }}"
+            f"{placeholder}"
             f"{editor}:disabled {{ color: {qss_color(palette.text_disabled)}; }}"
             f"{extra_qss}"
         )
-        if self._placeholder:
-            placeholder_palette = self.edit.palette()
-            placeholder_palette.setColor(
-                QPalette.ColorRole.PlaceholderText, palette.text_subtle
-            )
-            self.edit.setPalette(placeholder_palette)
         self.update()
 
     def set_status(self, status: DSStatusType | None) -> None:
@@ -282,13 +282,9 @@ class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
             (self._label, self.palette.text_muted),
             (self._mark, DSStatusType.ERROR.color),
         ):
-            label_palette = label.palette()
-            label_palette.setColor(QPalette.ColorRole.WindowText, color)
-            label.setPalette(label_palette)
+            label.setStyleSheet(f"color: {qss_color(color)};")
 
     def _apply_message_color(self) -> None:
         if self._status is None:
             return
-        message_palette = self._message.palette()
-        message_palette.setColor(QPalette.ColorRole.WindowText, self._status.color)
-        self._message.setPalette(message_palette)
+        self._message.setStyleSheet(f"color: {qss_color(self._status.color)};")
