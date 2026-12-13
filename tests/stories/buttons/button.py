@@ -78,6 +78,27 @@ STORIES = [
     *_stories_of("icon", DSButtonType.ICON),
     DSStory(
         DSButton,
+        "primary-height-26",
+        DSStoryState.DEFAULT,
+        _build(DSButtonType.PRIMARY, height=26),
+        _SIZE,
+    ),
+    DSStory(
+        DSButton,
+        "primary-height-36",
+        DSStoryState.DEFAULT,
+        _build(DSButtonType.PRIMARY, height=36),
+        _SIZE,
+    ),
+    DSStory(
+        DSButton,
+        "icon-height-36",
+        DSStoryState.DEFAULT,
+        _build(DSButtonType.ICON, height=36),
+        _ICON_SIZE,
+    ),
+    DSStory(
+        DSButton,
         "primary-auto-width",
         DSStoryState.DEFAULT,
         _build(DSButtonType.PRIMARY, text="OK", width_mode=DSButtonWidth.AUTO),

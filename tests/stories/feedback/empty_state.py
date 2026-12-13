@@ -1,8 +1,14 @@
 """Stories of DSEmptyState (components/feedback/empty_state.py)."""
 
-from PyQt6.QtCore import QSize
+from PyQt6.QtCore import QSize, Qt
 
-from mc_designsystem.components import DSEmptyState, DSImage
+from mc_designsystem.components import (
+    DSButton,
+    DSButtonType,
+    DSButtonWidth,
+    DSEmptyState,
+    DSImage,
+)
 from mc_designsystem.tokens import DSIcon, DSIconSize
 from tests.support.story import DSStory, DSStoryState
 
@@ -19,6 +25,10 @@ def _empty_state(**kwargs) -> DSEmptyState:
     return state
 
 
+def _button(text: str, button_type=DSButtonType.PRIMARY) -> DSButton:
+    return DSButton(text, button_type, DSButtonWidth.AUTO)
+
+
 STORIES = [
     DSStory(DSEmptyState, "title-only", _DEFAULT, lambda: _empty_state(), _SIZE),
     DSStory(
@@ -30,6 +40,43 @@ STORIES = [
             image=DSImage.from_icon(DSIcon.NEW_ORDER, DSIconSize.LG),
         ),
         QSize(320, 260),
+    ),
+    DSStory(
+        DSEmptyState,
+        "one-action",
+        _DEFAULT,
+        lambda: _empty_state(
+            message="Os novos pedidos aparecem aqui.",
+            actions=[_button("Novo pedido")],
+        ),
+        QSize(320, 300),
+    ),
+    DSStory(
+        DSEmptyState,
+        "two-actions",
+        _DEFAULT,
+        lambda: _empty_state(
+            message="Os novos pedidos aparecem aqui.",
+            actions=[
+                _button("Novo pedido"),
+                _button("Importar", DSButtonType.SECONDARY),
+            ],
+        ),
+        QSize(320, 300),
+    ),
+    DSStory(
+        DSEmptyState,
+        "two-actions-vertical",
+        _DEFAULT,
+        lambda: _empty_state(
+            message="Os novos pedidos aparecem aqui.",
+            actions=[
+                _button("Novo pedido"),
+                _button("Importar", DSButtonType.SECONDARY),
+            ],
+            actions_orientation=Qt.Orientation.Vertical,
+        ),
+        QSize(320, 340),
     ),
     DSStory(
         DSEmptyState,

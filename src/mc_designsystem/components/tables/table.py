@@ -96,6 +96,8 @@ def _header_height() -> int:
 
 
 def _cell_text(value) -> str:
+    if isinstance(value, QWidget):
+        return value.accessibleName()
     if isinstance(value, (DSTableBadge, DSTableCell)):
         return value.text or ""
     return "" if value is None else str(value)
@@ -105,6 +107,10 @@ def _as_badge(value) -> DSTableBadge | None:
     if isinstance(value, DSTableBadge):
         return value
     return None
+
+
+def _column_style(column: DSTableColumn) -> DSLabelStyle:
+    return column.style or column.kind.label_style
 
 
 def _view_qss(palette: DSPalette) -> str:
@@ -123,7 +129,7 @@ def _band_style(column: DSTableColumn, value):
     style = (
         value.style
         if isinstance(value, DSTableCell) and value.style
-        else column.kind.label_style
+        else _column_style(column)
     )
     return style.text_style
 
@@ -201,14 +207,18 @@ class _DSTableModel(QAbstractTableModel):
         )
         match role:
             case Qt.ItemDataRole.DisplayRole:
-                # Badge é um widget de célula: o texto não pode ser pintado também pelo delegate.
-                return "" if column.kind is DSCellKind.BADGE else _cell_text(value)
+                # Badge e widget são widgets de célula: o texto não pode ser pintado também pelo delegate.
+                return (
+                    ""
+                    if column.kind in (DSCellKind.BADGE, DSCellKind.WIDGET)
+                    else _cell_text(value)
+                )
             case Qt.ItemDataRole.TextAlignmentRole:
                 return int(column.align | _ALIGN_V)
             case Qt.ItemDataRole.FontRole:
-                return column.kind.label_style.text_style.token.to_qfont()
+                return _column_style(column).text_style.token.to_qfont()
             case Qt.ItemDataRole.ForegroundRole:
-                return _text_color(self.palette, column.kind.label_style.text_style)
+                return _text_color(self.palette, _column_style(column).text_style)
             case Qt.ItemDataRole.BackgroundRole:
                 status = self.highlight_at(index.row(), index.column())
                 return None if status is None else status.background
@@ -471,7 +481,8 @@ class _DSSlot(QFrame):
 class DSTable(DSContainer):
     """Tabela genérica: cabeçalho de colunas, linhas, rodapé opcional e faixas livres acima e abaixo.
 
-    `set_rows` recebe um valor por coluna (`str`, ou `DSTableBadge` em colunas BADGE);
+    `set_rows` recebe um valor por coluna (`str`, `DSTableBadge` em colunas BADGE, ou um `QWidget`
+    ou `None` em colunas WIDGET);
     cada linha é uma tupla ou um `DSTableRow` (com `highlight`), misturáveis.
     Destaque: `set_row_highlight`/`set_column_highlight` pintam o fundo com o status; na
     interseção a linha vence, e o hover só vale para linhas sem destaque.
@@ -489,6 +500,10 @@ class DSTable(DSContainer):
     altura trava em `fixed_height` e as linhas rolam dentro da tabela.
     Colunas BADGE usam um `DSBadge` real por célula: com milhares de linhas isso
     pesa, e a troca por pintura via delegate não muda a API.
+    Colunas WIDGET colocam o widget recebido em cada célula, alinhado por `align` e com o padding
+    da célula: a tabela assume a posse dele e o descarta quando `set_rows` roda de novo. A coluna
+    automática acompanha a largura do `sizeHint` do widget, e a linha cresce até o mais alto da
+    linha, sem ficar menor que a altura padrão. `to_text` usa o `accessibleName` do widget.
 
     ```python
     table = DSTable([
@@ -526,6 +541,7 @@ class DSTable(DSContainer):
             raise ValueError(f"Duplicate column keys: {explicit!r}")
         self._columns = [replace(column) for column in columns]
         self._badge_cells: dict[tuple[int, int], DSBadge] = {}
+        self._widget_cells: dict[tuple[int, int], QWidget] = {}
         self._show_header = True
         self._height_mode = DSSizeMode.FIT
         self._fixed_height = _DEFAULT_FIXED_HEIGHT
@@ -595,8 +611,16 @@ class DSTable(DSContainer):
         self._model.set_rows(rows)
         self._delegate.hover_row = -1
         self._badge_cells = {}
+        self._widget_cells = {}
         for r, row in enumerate(self._model.rows):
             for c, column in enumerate(self._columns):
+                if column.kind is DSCellKind.WIDGET:
+                    widget = row[c] if c < len(row) else None
+                    if widget is not None:
+                        cell = self._widget_cell(widget, c, column)
+                        self._widget_cells[(r, c)] = widget
+                        self._view.setIndexWidget(self._model.index(r, c), cell)
+                    continue
                 badge = (
                     _as_badge(row[c])
                     if column.kind is DSCellKind.BADGE and c < len(row)
@@ -607,6 +631,7 @@ class DSTable(DSContainer):
                     self._badge_cells[(r, c)] = cell.findChild(DSBadge)
                     self._view.setIndexWidget(self._model.index(r, c), cell)
         self._name_badge_cells(self._identifier)
+        self._name_widget_cells(self._identifier)
         self._refresh_content_widths()
         self._apply_height()
 
@@ -736,7 +761,7 @@ class DSTable(DSContainer):
         return [header.sectionSize(i) for i in range(len(self._columns))]
 
     def to_text(self) -> str:
-        """Exporta como TSV: títulos, linhas e rodapé. Células de badge viram o texto do badge."""
+        """Exporta como TSV: títulos, linhas e rodapé. Badge vira o texto do badge; widget, o `accessibleName`."""
         lines = ["\t".join(column.title for column in self._columns)]
         lines += [
             "\t".join(_cell_text(value) for value in row) for row in self._model.rows
@@ -771,6 +796,7 @@ class DSTable(DSContainer):
         ):
             ds_apply_part_name(widget, identifier, part)
         self._name_badge_cells(identifier)
+        self._name_widget_cells(identifier)
 
     def _name_badge_cells(self, identifier: str | None) -> None:
         for (row, position), badge in self._badge_cells.items():
@@ -781,6 +807,16 @@ class DSTable(DSContainer):
                     row,
                     self._column_key(position),
                 )
+            )
+
+    def _name_widget_cells(self, identifier: str | None) -> None:
+        for (row, position), widget in self._widget_cells.items():
+            ds_apply_part_name(
+                widget.parentWidget(),
+                identifier,
+                DSIdentifierPart.CELL,
+                row,
+                self._column_key(position),
             )
 
     # ── Interno ──────────────────────────────────────────────────────────────
@@ -816,6 +852,20 @@ class DSTable(DSContainer):
         cell.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
         return cell
 
+    def _widget_cell(
+        self, widget: QWidget, column_index: int, column: DSTableColumn
+    ) -> QWidget:
+        cell = QWidget()
+        layout = QHBoxLayout(cell)
+        layout.setContentsMargins(
+            _pad_left(column_index),
+            _CELL_PADDING_V,
+            _CELL_PADDING_H,
+            _CELL_PADDING_V + _ROW_BORDER,
+        )
+        layout.addWidget(widget, 0, column.align | _ALIGN_V)
+        return cell
+
     def _on_hover(self, index: QModelIndex) -> None:
         row = index.row() if index.isValid() else -1
         if row != self._delegate.hover_row:
@@ -844,24 +894,31 @@ class DSTable(DSContainer):
 
     def _apply_row_heights(self) -> None:
         """Altura de cada linha: a base, ou a do maior texto quebrado entre as colunas `wrap`."""
-        wrapped = [i for i, c in enumerate(self._columns) if c.wrap]
+        widget_columns = [
+            i for i, c in enumerate(self._columns) if c.kind is DSCellKind.WIDGET
+        ]
+        wrapped = [
+            (i, _column_style(c).text_style.token.to_qfont())
+            for i, c in enumerate(self._columns)
+            if c.wrap
+        ]
         vertical = self._view.verticalHeader()
         widths = self.column_widths()
         base = _row_height()
+        extra = 2 * _CELL_PADDING_V + _ROW_BORDER
         for r, row in enumerate(self._model.rows):
             height = base
-            for i in wrapped:
+            for i in widget_columns:
+                widget = self._widget_cells.get((r, i))
+                if widget is not None:
+                    height = max(height, widget.sizeHint().height() + extra)
+            for i, font in wrapped:
                 text = _cell_text(row[i]) if i < len(row) else ""
-                if not text:
-                    continue
-                font = self._columns[i].kind.label_style.text_style.token.to_qfont()
-                text_width = widths[i] - _pad_left(i) - _CELL_PADDING_H
-                height = max(
-                    height,
-                    _wrapped_height(font, text, text_width)
-                    + 2 * _CELL_PADDING_V
-                    + _ROW_BORDER,
-                )
+                if text:
+                    text_width = widths[i] - _pad_left(i) - _CELL_PADDING_H
+                    height = max(
+                        height, _wrapped_height(font, text, text_width) + extra
+                    )
             if vertical.sectionSize(r) != height:
                 vertical.resizeSection(r, height)
 
@@ -895,9 +952,14 @@ class DSTable(DSContainer):
             if column.wrap:
                 # Quebra de linha dispensa o piso do conteúdo: só o título limita o encolhimento.
                 continue
-            font = column.kind.label_style.text_style.token.to_qfont()
-            for row in self._model.rows:
+            font = _column_style(column).text_style.token.to_qfont()
+            for r, row in enumerate(self._model.rows):
                 value = row[i] if i < len(row) else None
+                if column.kind is DSCellKind.WIDGET:
+                    widget = self._widget_cells.get((r, i))
+                    if widget is not None:
+                        widths[i] = max(widths[i], widget.sizeHint().width())
+                    continue
                 badge = _as_badge(value) if column.kind is DSCellKind.BADGE else None
                 if badge is not None:
                     if (badge.text, badge.dot) not in badge_widths:
