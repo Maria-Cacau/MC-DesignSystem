@@ -1,7 +1,7 @@
 """Scenarios of the snapshot coverage (every OS, no rendering):
 
 - Every public widget has at least one story
-- Every declared state has a story or a pending entry
+- Every declared state has a story, a moving story or a pending entry
 - A pending entry never has a story
 - Story ids are unique
 - Every baseline belongs to a story, whatever the case of its extension
@@ -22,7 +22,7 @@ from mc_designsystem.components import (
     DSScrollBar,
     DSStatCard,
 )
-from tests.stories.registry import MODULES, PENDING, REGISTRY
+from tests.stories.registry import MODULES, MOTION, PENDING, REGISTRY
 from tests.support.snapshot import SNAPSHOTS, missing_ids
 from tests.support.story import DSStory, DSStoryState, component_slug
 
@@ -53,7 +53,8 @@ class TestSnapshotCoverage:
     @pytest.mark.parametrize("module", MODULES, ids=lambda m: m.COMPONENT.__name__)
     def test_every_declared_state_has_a_story_or_a_pending_entry(self, module):
         # Given
-        with_story = {s.state for s in module.STORIES}
+        moving = getattr(module, "MOTION", [])
+        with_story = {s.state for s in (*module.STORIES, *moving)}
         pending = {p.state for p in module.PENDING}
 
         # When
@@ -64,7 +65,7 @@ class TestSnapshotCoverage:
 
     def test_pending_entries_have_no_story(self):
         # Given
-        story_ids = {story.id for story in REGISTRY}
+        story_ids = {story.id for story in (*REGISTRY, *MOTION)}
 
         # When
         both = [item.id for item in PENDING if item.id in story_ids]

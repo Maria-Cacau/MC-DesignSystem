@@ -39,6 +39,7 @@ class _Recording:
     """Chamadas feitas pelo módulo da story, na ordem."""
 
     scope: dict[str, Any]
+    building: bool = True
     steps: list[_Step] = field(default_factory=list)
 
     def from_story(self) -> bool:
@@ -68,6 +69,35 @@ def _explicit(function: Callable, kwargs: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _recording_call(
+    target: object, path: str, function: Callable, recording: _Recording
+) -> Callable:
+    def call(*args, **kwargs):
+        recording.add(_Step(path, args, kwargs, target=target))
+        return function(*args, **kwargs)
+
+    return call
+
+
+class _RecordingPart:
+    """No lugar de uma parte pública do widget, como a animação: anota o que a story chama nela."""
+
+    def __init__(
+        self, owner: object, name: str, part: QObject, recording: _Recording
+    ) -> None:
+        self._owner = owner
+        self._name = name
+        self._part = part
+        self._recording = recording
+
+    def __getattr__(self, name: str):
+        value = getattr(self._part, name)
+        if not callable(value):
+            return value
+        path = f"{self._name}.{name}"
+        return _recording_call(self._owner, path, value, self._recording)
+
+
 def _recording_widget(cls: type, recording: _Recording) -> type:
     """Subclasse de `cls` que anota a criação e as chamadas vindas da story."""
 
@@ -79,14 +109,13 @@ def _recording_widget(cls: type, recording: _Recording) -> type:
 
     def __getattribute__(self, name: str):
         value = cls.__getattribute__(self, name)
-        if name.startswith("_") or not callable(value) or not recording.from_story():
+        if name.startswith("_") or not recording.from_story():
             return value
-
-        def call(*args, **kwargs):
-            recording.add(_Step(name, args, kwargs, target=self))
-            return value(*args, **kwargs)
-
-        return call
+        if callable(value):
+            return _recording_call(self, name, value, recording)
+        if isinstance(value, QObject) and recording.building:
+            return _RecordingPart(self, name, value, recording)
+        return value
 
     return type(
         cls.__name__,
@@ -271,6 +300,7 @@ def story_code(story: DSStory) -> str | None:
         return None
     with _recorded(story) as recording:
         widget = story.build()
+        recording.building = False
         if story.interact:
             widget.show()
             story.interact(widget)

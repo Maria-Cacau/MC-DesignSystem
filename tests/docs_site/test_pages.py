@@ -2,7 +2,7 @@
 
 - The catalog has every component with stories, once
 - Every component gets its three tabs
-- The usage tab shows each text and every approved image
+- The usage tab shows each text and every approved image, or its recording
 - Each variation opens its code, except the ones that come from the mouse
 - A component without images still gets its pages
 - Every link and image of the pages exists
@@ -22,7 +22,7 @@ from docs_site.component_pages import COMPONENTS, slug, write_components
 from docs_site.docstring import parse
 from docs_site.foundation_pages import write_foundations
 from mc_designsystem.tokens import COLORS, LAYOUT, DSIcon, DSPaletteRole
-from tests.stories.registry import REGISTRY
+from tests.stories.registry import MOTION, REGISTRY
 from tests.support.snapshot import baseline_path
 
 _LINK = re.compile(r"\]\(([^)#]+)\)")
@@ -52,7 +52,9 @@ class TestComponentPages:
             for tab in ("index.md", "api.md", "acessibilidade.md"):
                 assert (folder / tab).is_file(), f"{folder.name}/{tab}"
 
-    def test_the_usage_tab_shows_each_text_and_every_approved_image(self, site):
+    def test_the_usage_tab_shows_each_text_and_every_approved_image_or_its_recording(
+        self, site
+    ):
         # Given
         for component in COMPONENTS.values():
             doc = parse(component.__doc__)
@@ -64,10 +66,13 @@ class TestComponentPages:
             assert f"**Quando usar**\n\n{doc.use}" in page
             assert f"**Quando evitar**\n\n{doc.avoid}" in page
             gallery = page.partition("## Variações")[2]
-            for story in REGISTRY:
+            moving = {story.id for story in MOTION}
+            for story in (*REGISTRY, *MOTION):
                 path = baseline_path(story.id)
-                if story.component is component and path.exists():
-                    assert f"/{path.name})" in gallery
+                is_moving = story.id in moving
+                if story.component is component and (is_moving or path.exists()):
+                    extension = ".webp" if is_moving else ".png"
+                    assert f"/{path.with_suffix(extension).name})" in gallery
 
     def test_each_variation_opens_its_code_except_the_ones_from_the_mouse(self, site):
         # When
@@ -75,7 +80,7 @@ class TestComponentPages:
             encoding="utf-8"
         )
         figures = {
-            re.search(r"/([\w-]+)\.png", figure)[1]: figure
+            re.search(r"/([\w-]+)\.(?:png|webp)", figure)[1]: figure
             for figure in page.split("<figure markdown>")[1:]
         }
         # Then

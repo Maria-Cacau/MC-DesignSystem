@@ -4,13 +4,19 @@ import shutil
 from importlib.metadata import version
 from pathlib import Path
 
-from tests.stories.registry import MODULES, REGISTRY
+from tests.stories.registry import MODULES, MOTION, REGISTRY
 from tests.support.snapshot import baseline_path
-from tests.support.story import DSStory, DSStoryState, component_slug
+from tests.support.story import (
+    DSMotionStory,
+    DSStory,
+    DSStoryState,
+    component_slug,
+)
 
 from . import api, example
 from .catalog import CATALOG
 from .docstring import ComponentDoc, parse
+from .motion import record
 from .story_code import story_code
 
 COMPONENTS = {module.COMPONENT.__name__: module.COMPONENT for module in MODULES}
@@ -33,6 +39,12 @@ def slug(component: type) -> str:
     return component_slug(component).removeprefix("ds_").replace("_", "-")
 
 
+def _file(story: DSStory) -> str:
+    """Nome da imagem da story no site: a aprovada, ou a gravação quando ela se mexe."""
+    extension = "webp" if isinstance(story, DSMotionStory) else "png"
+    return f"{story.variant}-{story.state.value}.{extension}"
+
+
 class ComponentPages:
     """Escreve em `root` as páginas e as imagens de um componente."""
 
@@ -42,18 +54,23 @@ class ComponentPages:
         self._root = root
         self._slug = slug(component)
         self._doc: ComponentDoc = parse(component.__doc__)
-        self._stories = [
-            story
+        moving = {story.id: story for story in MOTION if story.component is component}
+        still = [
+            moving.pop(story.id, story)
             for story in REGISTRY
             if story.component is component and baseline_path(story.id).exists()
         ]
+        self._stories: list[DSStory] = [*still, *moving.values()]
 
     def write(self) -> None:
         """Copia as imagens e escreve as três abas."""
         images = self._root / "assets" / self._slug
         images.mkdir(parents=True, exist_ok=True)
         for story in self._stories:
-            shutil.copy(baseline_path(story.id), images)
+            if isinstance(story, DSMotionStory):
+                record(story, images / _file(story))
+            else:
+                shutil.copy(baseline_path(story.id), images)
         folder = self._root / "componentes" / self._slug
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "index.md").write_text(self._usage(), encoding="utf-8")
@@ -68,7 +85,7 @@ class ComponentPages:
         cover = self._cover()
         image = ""
         if cover:
-            path = f"../assets/{self._slug}/{baseline_path(cover.id).name}"
+            path = f"../assets/{self._slug}/{_file(cover)}"
             image = f"[![{self._name}]({path}){{ .mc-thumb }}]({link})"
         return (
             f"-   {image}\n\n"
@@ -140,11 +157,11 @@ class ComponentPages:
         return "\n".join(lines)
 
     def _hero(self, story: DSStory) -> str:
-        image = f"../../assets/{self._slug}/{baseline_path(story.id).name}"
+        image = f"../../assets/{self._slug}/{_file(story)}"
         return f"![{self._name}]({image}){{ .mc-hero }}\n"
 
     def _figure(self, story: DSStory, state: str) -> str:
-        image = f"../../assets/{self._slug}/{baseline_path(story.id).name}"
+        image = f"../../assets/{self._slug}/{_file(story)}"
         variant = story.variant.replace("-", " ")
         return (
             f"<figure markdown>\n![{variant}, {state}]({image})\n"

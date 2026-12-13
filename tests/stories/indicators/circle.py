@@ -5,7 +5,7 @@ from PyQt6.QtWidgets import QLabel
 
 from mc_designsystem.components import DSCircle
 from mc_designsystem.tokens import DSStatusType
-from tests.support.story import DSStory, DSStoryState
+from tests.support.story import DSMotionStory, DSStory, DSStoryState
 
 COMPONENT = DSCircle
 DECLARED_STATES = frozenset({DSStoryState.DEFAULT})
@@ -29,4 +29,15 @@ STORIES = [
     DSStory(
         DSCircle, "with-content", DSStoryState.DEFAULT, _with_content, QSize(80, 80)
     ),
+]
+
+
+def _blinking() -> DSCircle:
+    circle = _dot()
+    circle.blink.set_enabled(True)
+    return circle
+
+
+MOTION = [
+    DSMotionStory(DSCircle, "blinking", DSStoryState.DEFAULT, _blinking, QSize(64, 64))
 ]

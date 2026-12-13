@@ -59,4 +59,5 @@ MODULES = (
 )
 
 REGISTRY = tuple(story for module in MODULES for story in module.STORIES)
+MOTION = tuple(story for module in MODULES for story in getattr(module, "MOTION", ()))
 PENDING = tuple(item for module in MODULES for item in module.PENDING)

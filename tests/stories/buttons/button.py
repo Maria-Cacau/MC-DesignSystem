@@ -12,7 +12,7 @@ from mc_designsystem.components import (
 )
 from mc_designsystem.tokens import DSIcon, DSPalette
 from tests.support.interactions import hover
-from tests.support.story import DSPendingStory, DSStory, DSStoryState
+from tests.support.story import DSMotionStory, DSPendingStory, DSStory, DSStoryState
 
 COMPONENT = DSButton
 DECLARED_STATES = frozenset(
@@ -133,10 +133,19 @@ STORIES = [
     ),
 ]
 
+MOTION = [
+    DSMotionStory(
+        DSButton,
+        button_type.name.lower(),
+        DSStoryState.LOADING,
+        _build(button_type, DSButtonState.LOADING),
+        _ICON_SIZE if button_type is DSButtonType.ICON else _SIZE,
+        duration_ms=800,
+    )
+    for button_type in DSButtonType
+]
+
 PENDING = [
-    DSPendingStory(DSButton, variant, DSStoryState.LOADING, "animated")
-    for variant in ("primary", "secondary", "destructive", "icon")
-] + [
     DSPendingStory(DSButton, "all", DSStoryState.PRESSED, "no visual in the component"),
     DSPendingStory(DSButton, "all", DSStoryState.FOCUS, "no visual in the component"),
 ]
