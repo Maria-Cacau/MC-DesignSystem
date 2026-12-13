@@ -23,6 +23,7 @@ class DSScrollArea(DSPaletteable, DSIdentifiable, QScrollArea):
 
     A rolagem vertical aparece quando o conteúdo passa da altura e a horizontal fica desligada.
     O fundo é o `canvas` da paleta, aplicado à área e ao conteúdo sem alcançar os filhos dele.
+    A barra escurece quando o mouse entra nela, em cima da alça e ao arrastar.
 
     Quando usar:
         - Para uma tela inteira que pode passar da altura da janela.

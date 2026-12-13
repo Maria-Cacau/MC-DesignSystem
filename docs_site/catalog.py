@@ -26,8 +26,8 @@ CATALOG: dict[str, dict[str, str]] = {
         "DSTable": "Tabela",
         "DSDetailList": "Lista de detalhes",
         "DSStatCard": "Card de número",
-        "DSBarChart": "Gráfico de barras",
     },
+    "Gráficos": {"DSBarChart": "Gráfico de barras"},
     "Navegação": {"DSSidebar": "Barra lateral"},
     "Estrutura": {
         "DSContainer": "Container",

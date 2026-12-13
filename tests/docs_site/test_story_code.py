@@ -24,6 +24,7 @@ from tests.support.story import DSStoryState, component_slug
 
 _FROM_INPUT = (DSStoryState.HOVER, DSStoryState.FOCUS, DSStoryState.PRESSED)
 _WITH_CODE = [story for story in REGISTRY if story.state not in _FROM_INPUT]
+_MOVING_WITH_CODE = [story for story in MOTION if story.state not in _FROM_INPUT]
 
 
 def _story(story_id):
@@ -74,7 +75,7 @@ class TestStoryCode:
         # Then
         assert drawn == expected
 
-    @pytest.mark.parametrize("story", MOTION, ids=lambda story: story.id)
+    @pytest.mark.parametrize("story", _MOVING_WITH_CODE, ids=lambda story: story.id)
     def test_the_code_draws_the_same_recording_as_the_moving_story(self, qtbot, story):
         # Given
         _, size = _draw(qtbot, story)
