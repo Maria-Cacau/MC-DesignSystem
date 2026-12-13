@@ -34,7 +34,8 @@ def _build(button_type, state=DSButtonState.DEFAULT, text="Salvar pedido", **kwa
         is_icon = button_type is DSButtonType.ICON
         options = {"image": DSImage.from_icon(DSIcon.SEARCH)} if is_icon else {}
         button = DSButton("" if is_icon else text, button_type, **options, **kwargs)
-        button.update_state(state)
+        if state is not DSButtonState.DEFAULT:
+            button.update_state(state)
         return button
 
     return build
@@ -69,6 +70,11 @@ def _stories_of(variant: str, button_type: DSButtonType) -> list[DSStory]:
             size,
         ),
     ]
+
+
+def _accent_palette():
+    palette = DSPalette.from_accent(QColor("#7C3AED"), on_color=QColor("#FFFFFF"))
+    return _build(DSButtonType.PRIMARY, palette=palette)()
 
 
 STORIES = [
@@ -122,12 +128,7 @@ STORIES = [
         DSButton,
         "primary-accent-palette",
         DSStoryState.DEFAULT,
-        _build(
-            DSButtonType.PRIMARY,
-            palette=DSPalette.from_accent(
-                QColor("#7C3AED"), on_color=QColor("#FFFFFF")
-            ),
-        ),
+        _accent_palette,
         _SIZE,
     ),
 ]

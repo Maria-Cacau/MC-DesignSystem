@@ -11,6 +11,7 @@ from tests.support.story import DSStory, DSStoryState, component_slug
 from . import api, example
 from .catalog import CATALOG
 from .docstring import ComponentDoc, parse
+from .story_code import story_code
 
 COMPONENTS = {module.COMPONENT.__name__: module.COMPONENT for module in MODULES}
 _STATES = {
@@ -147,7 +148,19 @@ class ComponentPages:
         variant = story.variant.replace("-", " ")
         return (
             f"<figure markdown>\n![{variant}, {state}]({image})\n"
-            f"<figcaption>{variant}</figcaption>\n</figure>\n"
+            f"{self._caption(story, variant)}</figure>\n"
+        )
+
+    def _caption(self, story: DSStory, variant: str) -> str:
+        """Nome da variação, que abre o código dela quando há."""
+        code = story_code(story)
+        if code is None:
+            return f"<figcaption>{variant}</figcaption>\n"
+        return (
+            '\n<details class="mc-code" markdown>\n'
+            f"<summary><span>{variant}</span> Código</summary>\n\n"
+            f"```python\n{example.with_imports(code, self._component.__name__)}\n```\n\n"
+            "</details>\n"
         )
 
     def _api(self) -> str:

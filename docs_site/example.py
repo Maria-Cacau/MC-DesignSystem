@@ -2,11 +2,12 @@
 
 import ast
 
-from PyQt6 import QtGui, QtWidgets
+from PyQt6 import QtCore, QtGui, QtWidgets
 
 from mc_designsystem import components, tokens
 
 _MODULES = {
+    "PyQt6.QtCore": QtCore,
     "PyQt6.QtGui": QtGui,
     "PyQt6.QtWidgets": QtWidgets,
     "mc_designsystem.components": components,
