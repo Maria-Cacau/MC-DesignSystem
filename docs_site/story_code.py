@@ -4,7 +4,6 @@ import sys
 from collections.abc import Callable, Iterable, Iterator, ValuesView
 from contextlib import contextmanager
 from dataclasses import MISSING, dataclass, field, fields, is_dataclass
-from datetime import date
 from enum import Enum
 from inspect import Parameter, isclass, isfunction, signature
 from typing import Any
@@ -221,8 +220,6 @@ class _Writer:
             return Call("QColor", [(None, f'"{value.name().upper()}"')])
         if isinstance(value, DSImage):
             return self._image(value)
-        if isinstance(value, date):
-            return f"datetime.{value!r}".replace("datetime.datetime", "datetime")
         if isinstance(value, (list, tuple)):
             return Sequence([self._value(item) for item in value])
         if is_dataclass(value):
@@ -278,4 +275,6 @@ def story_code(story: DSStory) -> str | None:
             widget.show()
             story.interact(widget)
             widget.hide()
-    return _Writer(widget, recording.steps).write()
+    code = _Writer(widget, recording.steps).write()
+    widget.deleteLater()
+    return code
