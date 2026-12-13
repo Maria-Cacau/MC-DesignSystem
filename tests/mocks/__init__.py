@@ -13,6 +13,7 @@ from tests.mocks.loading_handler import LoadingHandlerMock, LoadingHandlerSpy
 from tests.mocks.method_spy import MethodSpy
 from tests.mocks.selectable_host import SelectableHostMock
 from tests.mocks.signal_recorder import SignalRecorderMock
+from tests.mocks.sized_widget import SizedWidgetStub
 from tests.mocks.trigger_recorder import TriggerRecorderMock
 
 __all__ = [
@@ -30,5 +31,6 @@ __all__ = [
     "ReadAssetSpy",
     "SelectableHostMock",
     "SignalRecorderMock",
+    "SizedWidgetStub",
     "TriggerRecorderMock",
 ]

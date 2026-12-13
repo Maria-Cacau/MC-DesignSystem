@@ -3,6 +3,11 @@
 - Button type properties
 - Button width modes
 - Height is fixed
+- Height defaults to the type height
+- Height argument overrides the type height
+- Set height changes and none restores
+- Icon type stays square with a custom height
+- Size hint height is the button height
 - Primary default width
 - Auto width
 - Icon button is square
@@ -109,6 +114,49 @@ class TestButton:
         # Then
         assert button.height() == 30
         assert button.minimumHeight() == button.maximumHeight() == 30
+
+    def test_height_defaults_to_the_type_height(self, make):
+        # When
+        button = make("x")
+        # Then
+        assert button.button_height == 30
+
+    def test_height_argument_overrides_the_type_height(self, make):
+        # When
+        button = make("x", height=40)
+        # Then
+        assert button.button_height == 40
+        assert button.minimumHeight() == button.maximumHeight() == 40
+
+    def test_set_height_changes_and_none_restores(self, make):
+        # Given
+        button = make("x")
+        # When
+        button.set_height(24)
+        # Then
+        assert button.button_height == 24
+        assert button.height() == 24
+        # When
+        button.set_height(None)
+        # Then
+        assert button.button_height == 30
+        assert button.height() == 30
+
+    def test_icon_type_stays_square_with_a_custom_height(self, make):
+        # When
+        button = make(
+            "", DSButtonType.ICON, image=DSImage.from_icon(DSIcon.TRASH), height=24
+        )
+        # Then
+        assert button.minimumWidth() == button.maximumWidth() == 24
+        assert button.height() == 24
+
+    @pytest.mark.parametrize("height", [None, 22, 44])
+    def test_size_hint_height_is_the_button_height(self, make, height):
+        # When
+        button = make("Salvar", height=height)
+        # Then
+        assert button.sizeHint().height() == button.button_height
 
     def test_primary_default_width(self, make):
         # When

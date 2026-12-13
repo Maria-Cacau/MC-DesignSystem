@@ -13,6 +13,22 @@ TestTableContent:
 - Badge cells are widgets with real badges
 - Header titles are uppercase in the model
 
+TestTableWidgetCells:
+- Widget cell holds the widget and keeps the model text empty
+- Widget cell none is empty
+- Widget cell is named like a badge cell
+- Widget cell set rows again discards the old containers
+- Widget cell to text uses accessible name or empty
+- Auto column is at least as wide as the widget
+- Row height follows the tallest widget
+- Row height keeps the normal minimum for a short widget
+- Button inside a widget cell receives the click
+
+TestTableColumnStyle:
+- Column style overrides the kind style in the font role
+- Column without style keeps the kind style
+- Bolder column style widens the auto column
+
 TestTableHighlight:
 - Row highlight reports status and background
 - Row highlight can be cleared
@@ -56,9 +72,17 @@ TestTableIdentifier:
 from dataclasses import replace
 
 import pytest
+from PyQt6 import sip
 from PyQt6.QtCore import QModelIndex, QRect, Qt
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import QHeaderView, QLabel, QTableView, QWidget
+from PyQt6.QtTest import QTest
+from PyQt6.QtWidgets import (
+    QHeaderView,
+    QLabel,
+    QPushButton,
+    QTableView,
+    QWidget,
+)
 
 from mc_designsystem.components import (
     DSBadge,
@@ -71,7 +95,9 @@ from mc_designsystem.components import (
     DSTableColumn,
     DSTableRow,
 )
+from mc_designsystem.components.tables import table as tables_module
 from mc_designsystem.tokens import DSLabelStyle, DSStatusType
+from tests.mocks import CallbackRecorderMock, SizedWidgetStub
 from tests.support.identifiers import TABLE_COLUMNS, TABLE_ROWS, identified_table
 
 
@@ -180,6 +206,143 @@ class TestTableContent:
     def test_header_titles_are_uppercase_in_the_model(self, table):
         # When / Then
         assert table._model.headerData(1, Qt.Orientation.Horizontal) == "NAME"
+
+
+class TestTableWidgetCells:
+    @pytest.fixture
+    def button(self):
+        widget = QPushButton("Edit")
+        widget.setAccessibleName("edit")
+        return widget
+
+    def test_widget_cell_holds_the_widget_and_keeps_the_model_text_empty(
+        self, make, button
+    ):
+        # Given
+        table = make([DSTableColumn("Actions", DSCellKind.WIDGET)], [(button,)])
+        index = table._model.index(0, 0)
+        # When
+        cell = table._view.indexWidget(index)
+        # Then
+        assert button.parentWidget() is cell
+        assert table._model.data(index, Qt.ItemDataRole.DisplayRole) == ""
+
+    def test_widget_cell_none_is_empty(self, make):
+        # When
+        table = make([DSTableColumn("Actions", DSCellKind.WIDGET)], [(None,)])
+        # Then
+        assert table._view.indexWidget(table._model.index(0, 0)) is None
+        assert table.to_text() == "Actions\n"
+
+    def test_widget_cell_is_named_like_a_badge_cell(self, add, button):
+        # When
+        table = add(
+            DSTable(
+                [DSTableColumn("Actions", DSCellKind.WIDGET, key="actions")],
+                identifier="orders",
+            )
+        )
+        table.set_rows([(button,)])
+        # Then
+        cell = table.findChild(QWidget, "orders.cell.0.actions")
+        assert cell is not None
+        assert button.parentWidget() is cell
+
+    def test_widget_cell_set_rows_again_discards_the_old_containers(
+        self, make, button, qtbot
+    ):
+        # Given
+        table = make([DSTableColumn("Actions", DSCellKind.WIDGET)], [(button,)])
+        old = table._view.indexWidget(table._model.index(0, 0))
+        # When
+        table.set_rows([(QPushButton("New"),)])
+        # Then
+        assert table._view.indexWidget(table._model.index(0, 0)) is not old
+        qtbot.waitUntil(lambda: sip.isdeleted(old))
+        assert sip.isdeleted(button)
+
+    def test_widget_cell_to_text_uses_accessible_name_or_empty(self, make, button):
+        # Given
+        table = make(
+            [DSTableColumn("Actions", DSCellKind.WIDGET)],
+            [(button,), (QWidget(),), (None,)],
+        )
+        # When / Then
+        assert table.to_text() == "Actions\nedit\n\n"
+
+    def test_auto_column_is_at_least_as_wide_as_the_widget(self, make):
+        # Given
+        wide = SizedWidgetStub(220, 20)
+        table = make(
+            [DSTableColumn("Actions", DSCellKind.WIDGET), DSTableColumn("Name")],
+            [(wide, "x")],
+            show=False,
+        )
+        table.resize(600, 300)
+        table.show()
+        # When / Then
+        assert table.column_widths()[0] >= wide.sizeHint().width()
+
+    def test_row_height_follows_the_tallest_widget(self, make):
+        # Given
+        tall = SizedWidgetStub(40, 80)
+        table = make([DSTableColumn("Actions", DSCellKind.WIDGET)], [(tall,)])
+        # When
+        height = table._view.verticalHeader().sectionSize(0)
+        # Then
+        assert (
+            height == 80 + 2 * tables_module._CELL_PADDING_V + tables_module._ROW_BORDER
+        )
+
+    def test_row_height_keeps_the_normal_minimum_for_a_short_widget(self, make):
+        # Given
+        short = SizedWidgetStub(40, 4)
+        table = make([DSTableColumn("Actions", DSCellKind.WIDGET)], [(short,)])
+        # When / Then
+        assert (
+            table._view.verticalHeader().sectionSize(0) == tables_module._row_height()
+        )
+
+    def test_button_inside_a_widget_cell_receives_the_click(self, make, button):
+        # Given
+        clicks = CallbackRecorderMock()
+        button.clicked.connect(clicks)
+        table = make([DSTableColumn("Actions", DSCellKind.WIDGET)], [(button,)])
+        center = button.mapTo(table, button.rect().center())
+        # When
+        hit = table.childAt(center)
+        QTest.mouseClick(button, Qt.MouseButton.LeftButton)
+        # Then
+        assert hit is button
+        assert len(clicks) == 1
+
+
+class TestTableColumnStyle:
+    def test_column_style_overrides_the_kind_style_in_the_font_role(self, make):
+        # Given
+        table = make([DSTableColumn("A", style=DSLabelStyle.body_strong)], [("x",)])
+        # When
+        font = table._model.data(table._model.index(0, 0), Qt.ItemDataRole.FontRole)
+        # Then
+        assert font == DSLabelStyle.body_strong.text_style.token.to_qfont()
+        assert font != DSLabelStyle.body.text_style.token.to_qfont()
+
+    def test_column_without_style_keeps_the_kind_style(self, make):
+        # Given
+        table = make([DSTableColumn("A", DSCellKind.MONO)], [("x",)])
+        # When
+        font = table._model.data(table._model.index(0, 0), Qt.ItemDataRole.FontRole)
+        # Then
+        assert font == DSLabelStyle.mono.text_style.token.to_qfont()
+
+    def test_bolder_column_style_widens_the_auto_column(self, make):
+        # Given
+        text = "Wide wide wide wide"
+        plain = make([DSTableColumn("A")], [(text,)])
+        # When
+        bold = make([DSTableColumn("A", style=DSLabelStyle.body_strong)], [(text,)])
+        # Then
+        assert bold._content_widths[0] > plain._content_widths[0]
 
 
 class TestTableHighlight:
