@@ -43,14 +43,16 @@ Quando os testes novos tomam boa parte do diff, a entrega vira dois PRs em pilha
 
 **Evidência:** uma página na base **[Kings] Evidências** (EVD) do Notion, ligada ao card e ao PR, aprovada pelo dono. PR de CI ou Docs usa a label `no-evidence` — e só eles.
 
-**Aprovação e merge:** o dono aprova ([CODEOWNERS](.github/CODEOWNERS)). Checks obrigatórios:
+**Aprovação e merge:** o dono aprova ([CODEOWNERS](.github/CODEOWNERS)). Um PR roda um workflow só, o `pr`,
+e o `Result` é o único check obrigatório:
 
-| Check | O que faz |
+| Job | O que faz |
 |---|---|
-| `ci` (module-ci) | `ruff` + `pytest` |
-| `ui-snapshot` | Compara os snapshots dos componentes |
-| `pre-merge` | Título e evidência |
-| `workflow-audit` | Auditoria dos workflows |
+| `Verify` | Título, `ruff`, dependência de pré-release e auditoria dos workflows |
+| `Tests` | `pytest` e build do pacote |
+| `Snapshot` | Compara os snapshots dos componentes |
+| `Evidence` | Evidência aprovada, ou a label `no-evidence` |
+| `Result` | Verde só se todos passaram |
 
 **Nunca mergear com check vermelho ou pendente.**
 
@@ -68,7 +70,7 @@ QT_QPA_PLATFORM=offscreen pytest
 
 ## Snapshots no PR
 
-1. O job `ui-snapshot` roda no runner Windows e compara cada story com sua imagem.
+1. O job `Snapshot` roda no runner Windows e compara cada story com sua imagem.
 2. **Imagem nova** (story sem baseline): gerada e commitada pelo bot na branch do PR.
 3. **Imagem alterada**: aparece no comentário fixo do bot; o dono marca "Aceitar" no comentário ou aplica a label `snapshots:accept`.
 4. A label `snapshots:all` regera todas as imagens.
