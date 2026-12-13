@@ -11,7 +11,7 @@ from tests.stories.dialogs import dialog
 from tests.stories.feedback import empty_state, notice
 from tests.stories.headers import section_header
 from tests.stories.icons import icon_label
-from tests.stories.indicators import circle
+from tests.stories.indicators import circle, progress_bar
 from tests.stories.inputs import (
     area_input,
     checkbox,
@@ -42,6 +42,7 @@ MODULES = (
     section_header,
     icon_label,
     circle,
+    progress_bar,
     text_input,
     area_input,
     date_input,

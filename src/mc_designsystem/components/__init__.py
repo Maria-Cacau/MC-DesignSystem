@@ -24,7 +24,7 @@ from .feedback import DSEmptyState, DSNotice
 from .headers import DSSectionHeader
 from .icons import DSIconLabel
 from .images import DSImage, DSImageable
-from .indicators import DSCircle
+from .indicators import DSCircle, DSProgressBar
 from .inputs import (
     DSAreaInput,
     DSCheckbox,
