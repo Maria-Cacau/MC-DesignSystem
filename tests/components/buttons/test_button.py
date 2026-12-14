@@ -50,6 +50,7 @@ TestButtonPainting
 - Destructive hover paints the error tint
 - Destructive disabled paints at reduced opacity
 - Icon is vertically centered by its ink
+- The spinner is drawn whole in the icon button
 - Text wider than the button is elided
 - Text that fits is not elided
 - Auto width grows with the text
@@ -624,6 +625,22 @@ class TestButtonPainting:
         )
         # Then
         assert (top + bottom + 1) / 2 == pytest.approx(button.height() / 2, abs=0.5)
+
+    @pytest.mark.parametrize("frame", DSLoadingHandler._SPINNER_FRAMES)
+    def test_the_spinner_is_drawn_whole_in_the_icon_button(self, make, frame):
+        # Given
+        bounds = []
+        for button in (make("", DSButtonType.ICON), make("")):
+            button.color = QColor("black")
+            button.text_color = QColor("white")
+            button.update_state(DSButtonState.LOADING)
+            # When
+            button._on_loading_tick(frame)
+            bounds.append(ink_bounds(render(button, QColor("black")), _is_light))
+        # Then
+        icon, wide = bounds
+        assert icon is not None
+        assert icon[2] - icon[0] == wide[2] - wide[0]
 
 
 LONG_LABEL = "Salvar pedido e enviar"
