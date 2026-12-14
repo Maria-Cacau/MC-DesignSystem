@@ -19,6 +19,7 @@ _REPO = _HERE.parent
 _BUILD = _REPO / "build" / "docs-site"
 _QUICK_USAGE = "<!-- README: quick usage -->"
 _LOCAL_WIKI = "DOCS_WIKI"
+_ATTEMPTS = 4
 
 
 def _wiki() -> Path:
@@ -77,6 +78,43 @@ def _config(navigation: list) -> dict:
     }
 
 
+def unfinished(root: Path, site: Path) -> list[str]:
+    """Arquivos de `root` que o site não tem, ou tem pela metade."""
+    missing = []
+    for source in sorted(path for path in root.rglob("*") if path.is_file()):
+        relative = source.relative_to(root)
+        if source.suffix != ".md":
+            built = site / relative
+            is_whole = built.is_file() and built.stat().st_size > 0
+        else:
+            folder = (
+                relative.parent if source.stem == "index" else relative.with_suffix("")
+            )
+            built = site / folder / "index.html"
+            is_whole = built.is_file() and built.read_text(
+                encoding="utf-8"
+            ).rstrip().endswith("</html>")
+        if not is_whole:
+            missing.append(relative.as_posix())
+    return missing
+
+
+def _build(config: Path, root: Path, site: Path) -> int:
+    """Roda o Zensical e confere o resultado: ele pode sair com sucesso deixando páginas vazias."""
+    for _ in range(_ATTEMPTS):
+        code = subprocess.run(
+            [sys.executable, "-m", "zensical", "build", "-f", str(config), "--strict"],
+            check=False,
+        ).returncode
+        if code:
+            return code
+        missing = unfinished(root, site)
+        if not missing:
+            return 0
+        print(f"Unfinished files, building again: {', '.join(missing)}", flush=True)
+    return 1
+
+
 def main() -> int:
     """Escreve as páginas e monta o site; devolve o código de saída do Zensical."""
     if missing := without_images():
@@ -98,10 +136,7 @@ def main() -> int:
     config.write_text(
         json.dumps(_config(navigation), ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    return subprocess.run(
-        [sys.executable, "-m", "zensical", "build", "-f", str(config), "--strict"],
-        check=False,
-    ).returncode
+    return _build(config, root, _BUILD / "site")
 
 
 if __name__ == "__main__":
