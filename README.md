@@ -92,5 +92,4 @@ version pinned until its screens are migrated.
 |---|---|
 | [`CONTRIBUTING.md`](https://github.com/Maria-Cacau/MC-DesignSystem/blob/main/CONTRIBUTING.md) | Branches, pull requests, tests, snapshots and release |
 | [Documentation site](https://maria-cacau.github.io/MC-DesignSystem/) | Components, API, foundations, rules and decisions |
-| [Wiki](https://github.com/Maria-Cacau/MC-DesignSystem/wiki) | Source of the rules and decisions shown on the site |
 | [`Maria-Cacau-Actions`](https://github.com/Maria-Cacau/Maria-Cacau-Actions) | CI and release workflows |
