@@ -20,6 +20,7 @@ dependencies = [
 ]
 
 [project.urls]
+Documentation = "https://maria-cacau.github.io/MC-DesignSystem/"
 Repository = "https://github.com/Maria-Cacau/MC-DesignSystem"
 
 [project.optional-dependencies]
