@@ -5,6 +5,7 @@
 - A build with unfinished files runs again until it is whole
 - A site that never gets whole fails the build
 - An error of the generator fails right away
+- A missing font fails the build on Windows, where the approved images are made, and only there
 """
 
 from types import SimpleNamespace
@@ -111,3 +112,22 @@ class TestBuild:
         # When / Then
         assert docs_site._build(tmp_path / "mkdocs.yml", root, site) == 2
         assert len(ran) == 1
+
+
+class TestFonts:
+    @pytest.mark.parametrize(
+        ("platform", "found", "fails"),
+        [("win32", False, True), ("win32", True, False), ("linux", False, False)],
+    )
+    def test_a_missing_font_fails_the_build_only_on_windows(
+        self, monkeypatch, platform, found, fails
+    ):
+        # Given
+        monkeypatch.setattr(docs_site.sys, "platform", platform)
+        monkeypatch.setattr(docs_site, "font_report", lambda: (["families"], found))
+        # When / Then
+        if fails:
+            with pytest.raises(SystemExit, match="Missing fonts"):
+                docs_site._check_fonts()
+        else:
+            docs_site._check_fonts()

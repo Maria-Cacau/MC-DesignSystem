@@ -67,8 +67,11 @@ def frames(story: DSMotionStory) -> list[bytes]:
 
 
 def record(story: DSMotionStory, path: Path) -> None:
-    """Grava a story em `path` como WebP animado, que repete sem parar."""
-    first, *others = [Image.open(io.BytesIO(frame)) for frame in frames(story)]
+    """Grava a story em `path` como WebP animado, que repete sem parar; sem movimento, é erro."""
+    recording = frames(story)
+    if len(set(recording)) == 1:
+        raise ValueError(f"{story.id} does not move: every frame is the same")
+    first, *others = [Image.open(io.BytesIO(frame)) for frame in recording]
     durations = [
         min(FRAME_MS, story.duration_ms - start)
         for start in range(0, story.duration_ms, FRAME_MS)
