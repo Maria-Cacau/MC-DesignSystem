@@ -124,8 +124,8 @@ def _recording_widget(cls: type, recording: _Recording) -> type:
     )
 
 
-class _RecordingClass:
-    """No lugar de uma classe que não é widget: anota a criação, inclusive por `from_*`."""
+class _RecordingCall:
+    """No lugar de uma função, ou de uma classe que não é widget: anota a chamada, inclusive de `from_*`."""
 
     def __init__(self, cls: type, recording: _Recording) -> None:
         self._cls = cls
@@ -148,25 +148,26 @@ class _RecordingClass:
         return result
 
 
+def _recording_name(value: Any, recording: _Recording) -> Any:
+    if isclass(value) and issubclass(value, QObject):
+        return _recording_widget(value, recording)
+    return _RecordingCall(value, recording)
+
+
 @contextmanager
 def _recorded(story: DSStory) -> Iterator[_Recording]:
-    """Troca, no módulo da story, as classes que ela usa pelas que anotam."""
+    """Troca, no módulo da story, as classes e funções que ela usa pelas que anotam."""
     scope = story.build.__globals__
     recording = _Recording(scope)
     original = {
         name: value
         for name, value in scope.items()
-        if isclass(value)
+        if (isfunction(value) or isclass(value))
         and value.__module__.startswith(_RECORDED)
-        and not issubclass(value, Enum)
+        and not (isclass(value) and issubclass(value, Enum))
     }
     scope.update(
-        {
-            name: _recording_widget(cls, recording)
-            if issubclass(cls, QObject) or hasattr(cls, "setContentsMargins")
-            else _RecordingClass(cls, recording)
-            for name, cls in original.items()
-        }
+        {name: _recording_name(value, recording) for name, value in original.items()}
     )
     try:
         yield recording
@@ -190,6 +191,8 @@ class _Writer:
             if step.target is not None:
                 call = self._call(step, f"{self._names[id(step.target)]}.")
                 lines.append(statement(call))
+            elif step.result is None:
+                lines.append(statement(self._call(step)))
             elif self._needs_name(step.result):
                 name = self._name(step)
                 lines.append(statement(self._call(step), f"{name} = "))
@@ -222,10 +225,10 @@ class _Writer:
 
     def _name(self, step: _Step) -> str:
         kind = type(step.result).__name__
-        if step.result is self._widget:
-            name = component_slug(type(self._widget)).removeprefix("ds_")
-        elif kind.startswith("DS"):
+        if kind.startswith("DS"):
             name = component_slug(type(step.result)).removeprefix("ds_")
+        elif step.result is self._widget:
+            name = "area"
         elif kind == "QWidget":
             name = "content"
         else:

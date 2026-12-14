@@ -26,13 +26,14 @@ CATALOG: dict[str, dict[str, str]] = {
         "DSTable": "Tabela",
         "DSDetailList": "Lista de detalhes",
         "DSStatCard": "Card de número",
-        "DSBarChart": "Gráfico de barras",
     },
+    "Gráficos": {"DSBarChart": "Gráfico de barras"},
     "Navegação": {"DSSidebar": "Barra lateral"},
     "Estrutura": {
         "DSContainer": "Container",
         "DSSectionHeader": "Cabeçalho de seção",
         "DSScrollArea": "Área de rolagem",
+        "DSScrollBar": "Barra de rolagem",
         "DSLabel": "Texto",
     },
     "Imagens": {
