@@ -162,7 +162,7 @@ class TestDSDetailList:
 
     def test_row_rect_stacks_the_rows_with_the_default_spacing(self, make):
         # Given
-        details = make(ROWS + [DSDetailRow("Nome", "Maria")])
+        details = make([*ROWS, DSDetailRow("Nome", "Maria")])
         details.resize(300, details.sizeHint().height())
         # When
         rects = [details.row_rect(i) for i in range(3)]

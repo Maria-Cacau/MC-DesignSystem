@@ -17,7 +17,7 @@ _GAP = LAYOUT.space4
 
 
 class _DSCapCenteredLabel(QLabel):
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event) -> None:  # noqa: ARG002  # assinatura do Qt
         painter = QPainter(self)
         painter.setFont(self.font())
         painter.setPen(self.palette().color(QPalette.ColorRole.WindowText))

@@ -365,7 +365,7 @@ class DSSelectInput(DSInputBase):
             font.setWeight(_BOLD if row == current else self._combo.font().weight())
             self._model.item(row).setFont(font)
 
-    def _on_index_changed(self, index: int) -> None:
+    def _on_index_changed(self, index: int) -> None:  # noqa: ARG002  # assinatura do Qt
         self._mark_current()
         self.current_changed.emit(self.current_key)
 

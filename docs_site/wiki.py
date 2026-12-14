@@ -40,8 +40,8 @@ def clone(target: Path) -> Path:
 def pages(wiki: Path) -> list[WikiPage]:
     """Páginas do `_Sidebar.md`, na ordem dele; as que vêm antes da primeira seção ficam de fora."""
     found, section = [], ""
-    for line in (wiki / "_Sidebar.md").read_text(encoding="utf-8").splitlines():
-        line = line.strip()
+    for raw in (wiki / "_Sidebar.md").read_text(encoding="utf-8").splitlines():
+        line = raw.strip()
         if title := _SECTION.match(line):
             section = title[1]
         elif section and (item := _ITEM.match(line)):

@@ -74,7 +74,7 @@ class _DSCheckboxItem(DSPaletteable, DSHoverable, QCheckBox):
 
     # ── Pintura ──────────────────────────────────────────────────────────────
 
-    def paintEvent(self, event: QPaintEvent) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:  # noqa: ARG002  # assinatura do Qt
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)

@@ -22,7 +22,7 @@ def _ink_center(icon: DSIcon, size: int) -> float:
 
 
 @cache
-def _measure_ink_center(icon: DSIcon, size: int, character: str) -> float:
+def _measure_ink_center(icon: DSIcon, size: int, character: str) -> float:  # noqa: ARG001  # o glifo faz parte da chave do cache
     image = QImage(size, size, QImage.Format.Format_Alpha8)
     image.fill(0)
     painter = QPainter(image)

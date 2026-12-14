@@ -1,0 +1,86 @@
+# Regras do ruff. Com este arquivo, o ruff ignora qualquer [tool.ruff] do pyproject.toml.
+
+target-version = "py313"
+extend-exclude = [".github"]
+force-exclude  = true  # a trava passa arquivo por arquivo; sem isto a exclusão não vale para ela
+
+[lint]
+select = [
+    # Erro de verdade
+    "F",       # import e variável sem uso, nome indefinido, redefinição
+    "E", "W",  # estilo básico e sintaxe
+    "B",       # armadilhas: argumento mutável, exceção que perde a causa
+    "PLE",     # erros do pylint
+    "PLW",     # avisos do pylint: variável de laço sobrescrita, `global`
+    "BLE",     # `except` que pega tudo
+    "S",       # segurança: senha no código, eval, comando inseguro
+    # Shadowing
+    "A",       # nome do Python reaproveitado (list, id, type)
+    "PLR1704", # parâmetro reaproveitado como variável
+    # Complexidade e tamanho
+    "C90",     # complexidade ciclomática
+    "PLR0911", # retornos demais
+    "PLR0912", # ramos demais
+    "PLR0913", # parâmetros demais
+    "PLR0915", # função longa demais
+    "PLR5501", # else com if dentro
+    # Code smell
+    "ARG",     # argumento sem uso
+    "SIM",     # condição ou bloco que dá para simplificar
+    "RET",     # retorno inconsistente
+    "PIE",     # código sem efeito
+    "C4",      # lista e dicionário montados do jeito difícil
+    "PERF",    # laço lento
+    "PLR0124", # valor comparado com ele mesmo
+    "T10", "T20",  # breakpoint e print esquecidos
+    # Padrão da linguagem
+    "N",       # nomes
+    "UP",      # sintaxe antiga
+    "RUF",     # regras do próprio ruff
+    # Documentação (já era regra do repositório)
+    "D",       # docstring no estilo google
+]
+ignore = [
+    "I",       # a ordem dos imports é do isort (rodado pelo CI); o formato dele difere do ruff
+    "E501",    # tamanho de linha
+    "RUF002",  # travessão e afins na docstring
+    "D105",    # método mágico sem docstring
+    "D107",    # __init__ sem docstring
+]
+
+# PLR2004 (número solto) fica fora: o ruff não tem lista de valores permitidos (só de tipos), e num
+# sistema de design quase todo número é medida de componente (largura, raio, espaçamento).
+
+[lint.pydocstyle]
+convention = "google"
+
+# Nomes que o Qt define: o método sobrescrito precisa ter o nome da classe base.
+[lint.pep8-naming]
+extend-ignore-names = [
+    "*Event",  # paintEvent, resizeEvent, changeEvent...
+    "sizeHint", "minimumSizeHint", "hitButton", "showPopup", "pathFromIndex", "paintSection",
+    "setWidget", "setText", "rowCount", "columnCount", "headerData", "eventFilter",
+]
+
+[lint.mccabe]
+max-complexity = 10
+
+[lint.pylint]
+max-args       = 12  # construtores de componente recebem um parâmetro por propriedade visual
+max-branches   = 12
+max-returns    = 6
+max-statements = 50
+
+[lint.per-file-ignores]
+"__init__.py" = ["F401"]
+"src/mc_designsystem/tokens/_palette.py" = ["RUF009"]  # cada token é uma chamada de _token() por campo, de propósito
+"tests/**" = [
+    "D",       # teste não leva docstring
+    "S",       # assert e pasta temporária
+    "ARG",     # dublê repete a assinatura do tipo real
+    "N802",    # dublê repete o nome de método do Qt
+]
+"tests/stories/**" = ["PLW0108"]  # o gerador de código lê o frame da story: o lambda precisa existir
+"tests/support/snapshot.py" = ["T201"]  # comando de terminal: o resultado vai para a saída
+"docs_site/__main__.py" = ["T201", "S603"]  # comando de terminal; chama o Zensical com o Python atual e argumentos fixos
+"docs_site/wiki.py" = ["S603", "S607"]  # clona a wiki do repositório (URL fixa) com o git do PATH

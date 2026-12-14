@@ -109,7 +109,7 @@ class _DSInputFrame(QWidget):
             self.update()
         super().changeEvent(event)
 
-    def paintEvent(self, event: QPaintEvent) -> None:
+    def paintEvent(self, event: QPaintEvent) -> None:  # noqa: ARG002  # assinatura do Qt
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         enabled = self.isEnabled()
@@ -226,7 +226,7 @@ class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
     def _supports_placeholder(self) -> bool:
         return False
 
-    def _editor_qss(self, palette: DSPalette) -> str:
+    def _editor_qss(self, palette: DSPalette) -> str:  # noqa: ARG002  # hook que as subclasses sobrescrevem
         return ""
 
     # ── API pública ──────────────────────────────────────────────────────────

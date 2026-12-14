@@ -99,7 +99,7 @@ class TestDSBarChart:
         chart = make([DSBarChartItem("A", 1)])
         before = chart.sizeHint().height()
         # When
-        chart.set_items(ITEMS + [DSBarChartItem("C", 1)])
+        chart.set_items([*ITEMS, DSBarChartItem("C", 1)])
         # Then
         assert [item.label for item in chart.items] == ["Motoboy", "SEDEX PLP", "C"]
         assert chart.sizeHint().height() > before
@@ -122,7 +122,7 @@ class TestDSBarChart:
         self, make, style, qtbot
     ):
         # Given
-        chart = make(ITEMS + [DSBarChartItem("C", 1)], style=style)
+        chart = make([*ITEMS, DSBarChartItem("C", 1)], style=style)
         chart.resize(400, chart.sizeHint().height())
         chart.show()
         qtbot.waitExposed(chart)

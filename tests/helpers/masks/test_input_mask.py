@@ -32,7 +32,7 @@ from mc_designsystem.helpers.masks.types import only_digits
 class TestOnlyDigits:
     def test_only_digits_ignores_non_ascii_digits(self):
         # When / Then
-        assert only_digits("١٢3a") == "3"
+        assert only_digits("١٢3a") == "3"  # noqa: RUF001  # dígitos árabes de propósito
 
 
 class TestInputMask:

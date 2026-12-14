@@ -380,7 +380,7 @@ class DSDialog(DSPaletteable, DSIdentifiable, QDialog):
         ]
         if identifier is not None:
             ds_unique_segments(keys)
-        for button, key in zip(self._buttons, keys):
+        for button, key in zip(self._buttons, keys, strict=False):
             button.set_identifier(
                 ds_part_name(identifier, DSIdentifierPart.ACTION, key)
             )

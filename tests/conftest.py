@@ -127,12 +127,9 @@ def pytest_collection_modifyitems(config, items):
             continue
         slug = component_slug(story.component)
         if (
-            wanted is not None
-            and slug not in wanted
-            or wanted_ids is not None
-            and story.id not in wanted_ids
-            or only_missing
-            and baseline_path(story.id).is_file()
+            (wanted is not None and slug not in wanted)
+            or (wanted_ids is not None and story.id not in wanted_ids)
+            or (only_missing and baseline_path(story.id).is_file())
         ):
             deselected.append(item)
         else:

@@ -76,7 +76,7 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
     def __init__(
         self,
         text: str,
-        type: DSButtonType = DSButtonType.PRIMARY,
+        type: DSButtonType = DSButtonType.PRIMARY,  # noqa: A002  # nome público do parâmetro
         width_mode: DSButtonWidth = DSButtonWidth.DEFAULT,
         image: DSImage | None = None,
         palette: DSPalette | None = None,
