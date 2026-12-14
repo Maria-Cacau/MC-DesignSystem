@@ -8,6 +8,9 @@
 Design system of the Maria Cacau desktop app: PyQt6 components and tokens, published as the Python
 package [`mc-designsystem`](https://pypi.org/project/mc-designsystem/).
 
+**[Documentation site](https://maria-cacau.github.io/MC-DesignSystem/)** — every component with images, animations, when to use it and the code of
+each variation, in Portuguese.
+
 #### Index
 
 - [Install](#install)
@@ -88,5 +91,6 @@ version pinned until its screens are migrated.
 | Where | What it has |
 |---|---|
 | [`CONTRIBUTING.md`](https://github.com/Maria-Cacau/MC-DesignSystem/blob/main/CONTRIBUTING.md) | Branches, pull requests, tests, snapshots and release |
-| [Wiki](https://github.com/Maria-Cacau/MC-DesignSystem/wiki) | Style guide and decision records |
+| [Documentation site](https://maria-cacau.github.io/MC-DesignSystem/) | Components, API, foundations, rules and decisions |
+| [Wiki](https://github.com/Maria-Cacau/MC-DesignSystem/wiki) | Source of the rules and decisions shown on the site |
 | [`Maria-Cacau-Actions`](https://github.com/Maria-Cacau/Maria-Cacau-Actions) | CI and release workflows |
