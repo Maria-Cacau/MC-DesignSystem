@@ -15,13 +15,15 @@ _MODULES = {
 }
 
 
-def with_imports(example: str, component: str) -> str:
-    """`example` com os imports do Qt e do pacote no topo; `component` entra sempre."""
+def with_imports(example: str, component: str | None = None) -> str:
+    """`example` com os imports do Qt e do pacote no topo; `component`, quando dado, entra sempre."""
     names = [
         node for node in ast.walk(ast.parse(example)) if isinstance(node, ast.Name)
     ]
     assigned = {node.id for node in names if isinstance(node.ctx, ast.Store)}
-    pending = {node.id for node in names} - assigned | {component}
+    pending = {node.id for node in names} - assigned | (
+        {component} if component else set()
+    )
     lines = ["import datetime\n"] if "datetime" in pending else []
     for path, module in _MODULES.items():
         found = sorted(name for name in pending if hasattr(module, name))

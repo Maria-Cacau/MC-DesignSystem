@@ -176,7 +176,7 @@ class ComponentPages:
         return (
             '\n<details class="mc-code" markdown>\n'
             f"<summary><span>{variant}</span> Código</summary>\n\n"
-            f"```python\n{example.with_imports(code, self._component.__name__)}\n```\n\n"
+            f"```python\n{example.with_imports(code)}\n```\n\n"
             "</details>\n"
         )
 

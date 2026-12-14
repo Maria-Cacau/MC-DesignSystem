@@ -42,8 +42,8 @@ def _draw(qtbot, story):
 
 def _run(code, component):
     scope = {}
-    exec(with_imports(code, component.__name__), scope)  # noqa: S102
-    return scope[component_slug(component).removeprefix("ds_")]
+    exec(with_imports(code), scope)  # noqa: S102
+    return scope.get(component_slug(component).removeprefix("ds_"), scope.get("area"))
 
 
 def _with_code(story, code, size, **changes):

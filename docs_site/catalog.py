@@ -33,6 +33,7 @@ CATALOG: dict[str, dict[str, str]] = {
         "DSContainer": "Container",
         "DSSectionHeader": "Cabeçalho de seção",
         "DSScrollArea": "Área de rolagem",
+        "DSScrollBar": "Barra de rolagem",
         "DSLabel": "Texto",
     },
     "Imagens": {

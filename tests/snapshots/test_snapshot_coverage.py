@@ -19,14 +19,13 @@ from mc_designsystem import components
 from mc_designsystem.components import (
     DSButton,
     DSInputBase,
-    DSScrollBar,
     DSStatCard,
 )
 from tests.stories.registry import MODULES, MOTION, PENDING, REGISTRY
 from tests.support.snapshot import SNAPSHOTS, missing_ids
 from tests.support.story import DSStory, DSStoryState, component_slug
 
-NON_VISUAL = {DSInputBase, DSScrollBar}
+NON_VISUAL = {DSInputBase}
 
 
 def _public_widgets() -> set[type]:
