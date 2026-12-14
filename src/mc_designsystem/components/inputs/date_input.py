@@ -1,6 +1,6 @@
 """Campo de data com calendário do design system."""
 
-from datetime import date as Date
+from datetime import date as Date  # noqa: N812  # `date` é o nome do parâmetro e da propriedade
 
 from PyQt6.QtCore import (
     QDate,
@@ -119,7 +119,7 @@ class DSDateInput(DSInputBase):
         editor.setFrame(False)
         return editor
 
-    def _editor_qss(self, palette: DSPalette) -> str:
+    def _editor_qss(self, palette: DSPalette) -> str:  # noqa: ARG002  # hook da base
         return (
             "QDateEdit::drop-down { subcontrol-origin: padding; subcontrol-position: center right; "
             f"width: {DROP_DOWN_W}px; border: none; background: transparent; }}"

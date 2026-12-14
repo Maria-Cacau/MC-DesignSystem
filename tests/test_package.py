@@ -67,8 +67,8 @@ class TestComponentsRender:
             lambda: DSButton("Ok"),
             lambda: DSBadge("New"),
             lambda: DSAvatar(name="Maria Cacau"),
-            lambda: DSContainer(),
-            lambda: DSStatusBar(),
+            lambda: DSContainer(),  # noqa: PLW0108  # o id do teste vem do lambda
+            lambda: DSStatusBar(),  # noqa: PLW0108  # o id do teste vem do lambda
         ],
     )
     def test_component_instantiates_and_paints(self, qapp, build):

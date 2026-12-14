@@ -112,5 +112,5 @@ class TestWriteWiki:
         # Given
         (wiki / "Arquitetura.md").write_text("[[Sumida]]", encoding="utf-8")
         # When / Then
-        with pytest.raises(ValueError, match="Arquitetura.md links to 'Sumida'"):
+        with pytest.raises(ValueError, match=r"Arquitetura\.md links to 'Sumida'"):
             write_wiki(wiki, root)

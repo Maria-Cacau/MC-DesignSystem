@@ -48,7 +48,8 @@ e o `Result` é o único check obrigatório:
 
 | Job | O que faz |
 |---|---|
-| `Verify` | Título, `ruff`, dependência de pré-release e auditoria dos workflows |
+| `Verify` | Título, dependência de pré-release e auditoria dos workflows |
+| `Lint` | `ruff check`, `ruff format --check` e `pylint` (código repetido, código inalcançável, nome que repete o de fora); bloqueia o `Tests` |
 | `Tests` | `pytest` e build do pacote |
 | `Snapshot` | Compara os snapshots dos componentes |
 | `Evidence` | Evidência aprovada, ou a label `no-evidence` |
@@ -97,5 +98,5 @@ QT_QPA_PLATFORM=offscreen python -m docs_site   # gera em build/docs-site/site
 
 ## Estilo
 
-- `ruff format` e `ruff check`, na versão usada pela CI.
+- `ruff format` e `ruff check`, na versão usada pela CI. As regras e as exceções, cada uma com o motivo, estão no `ruff.toml`; o `pylintrc.toml` tem as três regras do pylint. Exceção nova entra o mais estreita possível (`# noqa: REGRA  # motivo` na linha) e só com motivo.
 - Docstring obrigatória em todo item público — padrão em [página de docstrings](https://github.com/Maria-Cacau/MC-DesignSystem/wiki/Docstrings).

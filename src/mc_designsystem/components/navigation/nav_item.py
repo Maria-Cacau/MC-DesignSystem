@@ -149,7 +149,7 @@ class _DSNavItemButton(
         if event.type() == QEvent.Type.EnabledChange:
             self._apply_state()
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event) -> None:  # noqa: ARG002  # assinatura do Qt
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         rect = QRectF(self.rect())

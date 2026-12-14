@@ -189,7 +189,10 @@ class _DSTableModel(QAbstractTableModel):
         return 0 if parent.isValid() else len(self._columns)
 
     def headerData(
-        self, section: int, orientation, role: int = Qt.ItemDataRole.DisplayRole
+        self,
+        section: int,
+        orientation,  # noqa: ARG002  # assinatura do Qt
+        role: int = Qt.ItemDataRole.DisplayRole,
     ):
         column = self._columns[section]
         if role == Qt.ItemDataRole.DisplayRole:
@@ -236,7 +239,7 @@ class _DSRowDelegate(QStyledItemDelegate):
         self.palette = palette
         self._columns = columns
 
-    def sizeHint(self, option, index) -> QSize:
+    def sizeHint(self, option, index) -> QSize:  # noqa: ARG002  # assinatura do Qt
         return QSize(0, _row_height())
 
     def paint(self, painter: QPainter, option, index: QModelIndex) -> None:
@@ -383,7 +386,7 @@ class _DSBand(QWidget):
         self._widths = widths
         self.update()
 
-    def paintEvent(self, event) -> None:
+    def paintEvent(self, event) -> None:  # noqa: ARG002  # assinatura do Qt
         painter = QPainter(self)
         border = self.palette.color(self._border_role)
         painter.fillRect(self.rect(), self.palette.surface_subtle)
@@ -983,6 +986,11 @@ class DSTable(DSContainer):
                     widths[i] = max(widths[i], badge_widths[(badge.text, badge.dot)])
                 else:
                     widths[i] = max(widths[i], _text_width(font, _cell_text(value)))
+        self._widen_for_bands(widths)
+        self._content_widths = widths
+
+    def _widen_for_bands(self, widths: list[int]) -> None:
+        """Estende `widths` com o texto das faixas de cabeçalho e rodapé."""
         for band in (self._header_band, self._footer_band):
             for i, text in enumerate(_cell_text(v) for v in (band.cells or ())):
                 nxt = band.cells[i + 1] if i + 1 < len(band.cells) else "x"
@@ -996,7 +1004,6 @@ class DSTable(DSContainer):
                             text.upper() if style.uppercase else text,
                         ),
                     )
-        self._content_widths = widths
 
     def _share_auto(
         self, auto, floor, header_floor, text_widths, free, widths, spread: bool
@@ -1031,10 +1038,14 @@ class DSTable(DSContainer):
         ]
         padding = [_pad_left(i) + _CELL_PADDING_H for i in range(len(self._columns))]
         # Piso: título inteiro (e, nas automáticas, o maior conteúdo) mais o padding, para nada ser cortado à toa.
-        header_floor = [text + pad for text, pad in zip(text_widths, padding)]
+        header_floor = [
+            text + pad for text, pad in zip(text_widths, padding, strict=False)
+        ]
         floor = [
             max(h, content + pad)
-            for h, content, pad in zip(header_floor, self._content_widths, padding)
+            for h, content, pad in zip(
+                header_floor, self._content_widths, padding, strict=False
+            )
         ]
 
         widths: list[int | None] = [None] * len(self._columns)

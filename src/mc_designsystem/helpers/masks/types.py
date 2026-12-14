@@ -29,7 +29,7 @@ class DSDigitSpec:
 
     def pattern_for(self, digit_count: int) -> str:
         """Menor padrão que comporta `digit_count` dígitos; o último se nenhum comportar."""
-        for pattern, capacity in zip(self.patterns, self.capacities):
+        for pattern, capacity in zip(self.patterns, self.capacities, strict=False):
             if digit_count <= capacity:
                 return pattern
         return self.patterns[-1]

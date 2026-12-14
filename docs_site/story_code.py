@@ -101,13 +101,13 @@ class _RecordingPart:
 def _recording_widget(cls: type, recording: _Recording) -> type:
     """Subclasse de `cls` que anota a criação e as chamadas vindas da story."""
 
-    def __init__(self, *args, **kwargs) -> None:
+    def __init__(self, *args, **kwargs) -> None:  # noqa: N807  # subclasse montada em tempo de execução
         cls.__init__(self, *args, **kwargs)
         if recording.from_story():
             explicit = _explicit(cls, kwargs)
             recording.add(_Step(cls.__name__, args, explicit, result=self))
 
-    def __getattribute__(self, name: str):
+    def __getattribute__(self, name: str):  # noqa: N807  # subclasse montada em tempo de execução
         value = cls.__getattribute__(self, name)
         if name.startswith("_") or not recording.from_story():
             return value
@@ -241,7 +241,7 @@ class _Writer:
         args += [(name, self._value(value)) for name, value in step.kwargs.items()]
         return Call(prefix + step.function, args)
 
-    def _value(self, value: Any) -> Node:
+    def _value(self, value: Any) -> Node:  # noqa: PLR0911  # um retorno por tipo de valor
         if id(value) in self._names:
             return self._names[id(value)]
         if id(value) in self._created:

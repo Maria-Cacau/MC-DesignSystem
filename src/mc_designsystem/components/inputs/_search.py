@@ -36,7 +36,7 @@ class _DSSearchDelegate(QStyledItemDelegate):
     def set_palette(self, palette: DSPalette) -> None:
         self._palette = palette
 
-    def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex) -> QSize:
+    def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex) -> QSize:  # noqa: ARG002  # assinatura do Qt
         height = QFontMetrics(self._name_font).height() + 2 * _PADDING_V + 1
         return QSize(option.rect.width(), height)
 

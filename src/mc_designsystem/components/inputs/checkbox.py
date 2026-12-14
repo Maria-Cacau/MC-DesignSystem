@@ -108,7 +108,8 @@ class DSCheckbox(DSPaletteable, DSSelectable, DSIdentifiable, QWidget):
 
     def _on_options_changed(self) -> None:
         if len(self._boxes) != len(self.options) or any(
-            key != option.key for key, option in zip(self._boxes, self.options)
+            key != option.key
+            for key, option in zip(self._boxes, self.options, strict=False)
         ):
             self._rebuild()
         for option in self.options:

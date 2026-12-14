@@ -109,7 +109,7 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase, QWidget):
         super()._apply_identifier(identifier)
         if identifier is not None:
             ds_unique_segments([option.key for option in self._options])
-        for button, option in zip(self._buttons, self._options):
+        for button, option in zip(self._buttons, self._options, strict=False):
             ds_apply_part_name(button, identifier, DSIdentifierPart.OPTION, option.key)
 
     # ── Hooks da seleção ─────────────────────────────────────────────────────
@@ -238,7 +238,7 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase, QWidget):
         exclusive = not self.multiple
         for button in self._buttons:
             button.setAutoExclusive(False)
-        for button, option in zip(self._buttons, self._options):
+        for button, option in zip(self._buttons, self._options, strict=False):
             button.setChecked(option.key in chosen)
             button.setEnabled(option.enabled)
             button.setText(option.text)

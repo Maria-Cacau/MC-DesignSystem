@@ -27,7 +27,7 @@ class DSLayoutTokens:
     radius6: int = 6  # nav items
     radius8: int = 8  # cards, tables, filter bar, tabs, notice, empty state
     radius12: int = 12  # window chrome
-    radiusPill: int = 9999  # badges
+    radiusPill: int = 9999  # noqa: N815  # nome público do token; badges
 
 
 LAYOUT = DSLayoutTokens()
