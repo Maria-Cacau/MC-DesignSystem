@@ -92,6 +92,7 @@ QT_QPA_PLATFORM=offscreen python -m docs_site   # gera em build/docs-site/site
 
 - A versão vem da **tag git** (hatch-vcs) — nada de versão escrita em arquivo.
 - **Release** no push da `main`: tag, GitHub Release e publicação no PyPI.
+- O [site](https://maria-cacau.github.io/MC-DesignSystem/) é publicado depois da release, montado a partir da tag. Mudança só na wiki aparece na versão seguinte.
 - **Versões de desenvolvimento** (PEP 440, `X.Y.Z.devN`) saem pelo workflow `dev-release`.
 
 ## Estilo
