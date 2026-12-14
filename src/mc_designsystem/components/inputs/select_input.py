@@ -79,6 +79,18 @@ class DSSelectInput(DSInputBase):
     perder o foco só mantém um texto que corresponda a uma opção habilitada. `current_changed` emite a
     chave escolhida, ou `None` quando a seleção é limpa.
 
+    Quando usar:
+        - Para escolher uma opção de uma lista conhecida.
+        - Com `set_searchable(True)`, quando a lista é longa.
+
+    Quando evitar:
+        - Para até quatro opções curtas: use `DSSegmented`.
+        - Para marcar várias: use `DSCheckbox`.
+
+    Acessibilidade:
+        - As setas trocam a opção sem abrir a lista, e Espaço abre.
+        - Informe `label`: sem ele, o campo só mostra o valor.
+
     Args:
         options: Opções da lista, na ordem em que aparecem.
         placeholder: Texto exibido enquanto nada está escolhido.

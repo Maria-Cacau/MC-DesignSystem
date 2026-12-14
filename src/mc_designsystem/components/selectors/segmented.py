@@ -35,6 +35,18 @@ class DSSegmented(DSPaletteable, DSSelectable, DSSelectorBase, QWidget):
     preenchido e não há indicador deslizante; `allow_empty=False` garante ao menos uma opção
     marcada. A seleção vem de `DSSelectable`, e `selection_changed` emite a tupla de opções marcadas.
 
+    Quando usar:
+        - Para trocar um filtro ou modo entre poucas opções curtas, todas visíveis.
+        - Com `multiple`, para marcar mais de uma.
+
+    Quando evitar:
+        - Para trocar o conteúdo da tela: use `DSTabs`.
+        - Para muitas opções ou textos longos: use `DSSelectInput`.
+
+    Acessibilidade:
+        - As setas trocam a opção, e Espaço ou Enter marca ou desmarca a que está com foco.
+        - O leitor de tela fala o texto de cada opção.
+
     Args:
         selected: Opção marcada no início, ou várias com `multiple`; aceita a opção ou a chave dela.
 

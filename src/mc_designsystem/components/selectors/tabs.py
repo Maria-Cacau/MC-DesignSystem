@@ -63,7 +63,19 @@ class DSTabs(DSPaletteable, DSSelectorBase, QTabBar):
     `tabData(posição)`, e o texto da aba é o `accessibleTabName` que o leitor de tela fala.
     `option_index` e `option_rect` acham a posição e o retângulo da opção.
 
+    Quando usar:
+        - Para dividir uma tela em visões do mesmo assunto, uma por vez.
+
+    Quando evitar:
+        - Para ir a outra parte do app: use `DSSidebar`.
+        - Para filtrar a mesma lista: use `DSSegmented`.
+
+    Acessibilidade:
+        - As setas trocam a aba, e o anel de foco aparece só para quem usa o teclado.
+        - O leitor de tela fala o texto da aba.
+
     Args:
+        options: Abas, da esquerda para a direita.
         current: Chave da aba escolhida no início; sem ela, vale a primeira habilitada.
 
     ```python

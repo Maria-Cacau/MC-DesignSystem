@@ -45,6 +45,16 @@ class DSDetailList(DSPaletteable, DSIdentifiable, QWidget):
     a cor atenuada. A altura cresce com as linhas e o título; uma lista vazia e sem título não
     ocupa espaço. `row_rect` devolve o retângulo de cada linha, para localizá-la em testes.
 
+    Quando usar:
+        - Para os dados de um registro só, em pares de rótulo e valor.
+
+    Quando evitar:
+        - Para vários registros: use `DSTable`.
+
+    Acessibilidade:
+        - O ícone de status só reforça: diga no valor o que houve, como "não informado".
+        - As linhas são desenhadas, e o leitor de tela não as lê: dê `setAccessibleName` com o resumo.
+
     ```python
     details = DSDetailList(
         [

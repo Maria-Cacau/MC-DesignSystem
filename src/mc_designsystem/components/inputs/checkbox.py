@@ -28,6 +28,22 @@ class DSCheckbox(DSPaletteable, DSSelectable, DSIdentifiable, QWidget):
     A seleção vem de `DSSelectable`: única ou múltipla, com ou sem estado vazio, e `selection_changed`
     emite a tupla de opções marcadas. Clicar no texto marca a caixa, a menos que
     `set_label_clickable(False)`.
+
+    Quando usar:
+        - Para marcar nenhuma, uma ou várias opções que valem ao salvar.
+
+    Quando evitar:
+        - Para uma escolha única entre muitas: use `DSSelectInput`.
+        - Para um filtro que age na hora, com poucas opções: use `DSSegmented`.
+
+    Acessibilidade:
+        - Espaço marca a caixa com foco, e Tab vai para a próxima.
+        - O leitor de tela fala o texto da opção e se ela está marcada.
+
+    ```python
+    carriers = DSCheckbox([DSOption("courier", "Motoboy"), DSOption("mail", "SEDEX")])
+    carriers.selection_changed.connect(apply_filter)
+    ```
     """
 
     _IDENTIFIER_PARTS = (DSIdentifierPart.ITEM,)

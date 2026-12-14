@@ -22,7 +22,7 @@ from tests.stories.inputs import (
 )
 from tests.stories.label import label
 from tests.stories.navigation import sidebar
-from tests.stories.scroll import scroll_area
+from tests.stories.scroll import scroll_area, scroll_bar
 from tests.stories.selectors import segmented, tabs
 from tests.stories.status_bar import status_bar
 from tests.stories.tables import table
@@ -51,6 +51,7 @@ MODULES = (
     input_group,
     label,
     scroll_area,
+    scroll_bar,
     sidebar,
     segmented,
     tabs,
@@ -59,4 +60,5 @@ MODULES = (
 )
 
 REGISTRY = tuple(story for module in MODULES for story in module.STORIES)
+MOTION = tuple(story for module in MODULES for story in getattr(module, "MOTION", ()))
 PENDING = tuple(item for module in MODULES for item in module.PENDING)

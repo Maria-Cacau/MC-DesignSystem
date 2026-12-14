@@ -1,0 +1,22 @@
+@font-face{font-family:mc-icons;src:url(mc-icons.ttf)}
+:root{--md-primary-fg-color:#391B10;--md-primary-bg-color:#fff;--md-accent-fg-color:#A8542F;--md-accent-fg-color--transparent:#F6F1EC;--md-typeset-a-color:#8A4324;--md-text-font:"Segoe UI Variable","Segoe UI",-apple-system,system-ui,sans-serif}
+.md-nav__link--active,.md-nav[data-md-level="2"] .md-nav__item--active>.md-nav__container{background:#F3E6DC!important;color:#391B10!important;border-radius:6px}
+.md-nav[data-md-level="3"],.md-nav[data-md-level="2"] .md-nav__container>label{display:none!important}
+.md-nav__container .md-nav__link--active{background:none!important}
+.md-sidebar__scrollwrap{overscroll-behavior:contain;scrollbar-width:none}.md-sidebar__scrollwrap::-webkit-scrollbar{display:none}@media (min-width:76.25em){.md-sidebar__scrollwrap{max-height:calc(100vh - 3.6rem);overflow-y:auto}}
+.mc-meta{display:flex;gap:.6rem;align-items:center;font-size:.65rem;color:#61554E}
+.mc-tabs{border-bottom:1px solid #EAE7E4;margin:1rem 0 1.5rem}.mc-tabs p{margin:0;display:flex;gap:1.4rem}.mc-tabs a{padding:.5rem 0;color:#61554E;text-decoration:none!important;font-weight:500}.mc-tabs a.on{color:#391B10;border-bottom:2px solid #CF7347}
+.mc-use{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;margin-bottom:1.5rem}.mc-use>div{border:1px solid #EAE7E4;border-top:3px solid #2F7D4F;border-radius:8px;padding:.2rem 1rem}.mc-use>.dont{border-top-color:#C0392B}.mc-use ul{margin-top:0}
+.mc-hero{display:block}.mc-hero,.mc-gallery img{background:#FAF6F3;border:1px solid #EAE7E4;border-radius:8px}
+.mc-gallery{display:flex;flex-wrap:wrap;gap:1rem;align-items:flex-end}.md-typeset .mc-gallery figure{margin:0;width:auto}.md-typeset .mc-gallery figcaption{font-size:.65rem;color:#61554E;margin:.25rem 0 0;max-width:none;font-style:normal}
+.md-typeset .mc-thumb{height:7.5rem;width:100%;object-fit:scale-down;box-sizing:border-box;padding:.4rem;background:#FAF6F3;border-radius:6px}
+.md-typeset .grid.cards{grid-template-columns:repeat(auto-fill,minmax(min(100%,12.6rem),1fr))}@media (min-width:140em){.md-typeset .grid.cards{grid-template-columns:repeat(auto-fill,minmax(14.6rem,1fr))}}
+@media (min-width:90em){.md-grid{max-width:min(94vw,2400px)}.md-typeset>p,.md-typeset>ul,.md-typeset>ol{max-width:46rem}}
+.mc-sw,.mc-ic{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.8rem;margin:1rem 0}.mc-sw>div,.mc-ic>div{display:flex;flex-direction:column;gap:.25rem;font-size:.65rem;color:#61554E}.mc-sw i{height:56px;border-radius:8px;border:1px solid #EAE7E4}.mc-sw code,.mc-ic code{align-self:flex-start}
+.mc-ic>div{align-items:center;border:1px solid #EAE7E4;border-radius:8px;padding:.8rem .3rem}.mc-ic code{align-self:center}.mc-ic i{font:normal 28px mc-icons;color:#391B10}
+.mc-ty>div{display:grid;grid-template-columns:1fr 130px 130px;align-items:center;border-bottom:1px solid #EAE7E4;gap:.6rem;font-size:.65rem}.mc-ty p{margin:.5rem 0;color:#200B03;line-height:1.3}.mc-ty p.mono{font-family:"Cascadia Code",Menlo,monospace}.mc-ty code{justify-self:start}
+.mc-sp>div{display:flex;align-items:center;gap:.8rem;margin:.4rem 0;font-size:.65rem}.mc-sp code{width:80px}.mc-sp i{height:14px;background:#F9A879;border-radius:3px}
+.mc-ra{display:flex;flex-wrap:wrap;gap:1.2rem}.mc-ra>div{display:flex;flex-direction:column;gap:.4rem;align-items:center}.mc-ra i{width:96px;height:64px;background:#F6F1EC;border:1px solid #D8D3CE}
+.md-typeset .mc-gallery figure{text-align:left}.md-typeset .mc-gallery figure p{margin:0}.md-typeset .mc-gallery figure img{margin:0}
+.md-typeset .mc-gallery .mc-code{margin:.25rem 0 0;border:0;box-shadow:none;background:none;font-size:.65rem;padding:0}.md-typeset .mc-gallery .mc-code>summary{padding:0;margin:0;background:none;color:#8A4324;font-weight:500;list-style:none;min-height:0}.md-typeset .mc-gallery .mc-code>summary span{color:#61554E;font-weight:400;margin-right:.4rem}.md-typeset .mc-gallery .mc-code>summary::before,.md-typeset .mc-gallery .mc-code>summary::after{display:none}.md-typeset .mc-gallery .mc-code>summary:hover{color:#391B10}
+.md-typeset .mc-gallery figure:has(.mc-code[open]){flex:1 0 100%;min-width:0}.mc-code pre{max-height:24rem;overflow:auto}

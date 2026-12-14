@@ -75,10 +75,24 @@ QT_QPA_PLATFORM=offscreen pytest
 3. **Imagem alterada**: aparece no comentário fixo do bot; o dono marca "Aceitar" no comentário.
 4. Para regerar uma imagem, apague o arquivo dela na branch do PR: o bot cria de novo.
 
+## Site de documentação
+
+```bash
+pip install -e ".[docs]"
+QT_QPA_PLATFORM=offscreen python -m docs_site   # gera em build/docs-site/site
+```
+
+- As páginas saem do código: docstrings, stories, imagens aprovadas e tokens. Nada gerado entra no repositório.
+- As regras e as decisões vêm da [wiki](https://github.com/Maria-Cacau/MC-DesignSystem/wiki), baixada na montagem. O `_Sidebar.md` dela é o índice do site: define as abas, a ordem e os nomes. Página fora dele não vai para o site. `DOCS_WIKI=<pasta>` usa uma cópia local.
+- Estado que se mexe (carregando, piscando, deslizando) é uma `DSMotionStory` na lista `MOTION` do módulo da story. O site grava a animação; ela não tem imagem aprovada.
+- O código de cada variação sai do que a story chama para montá-la, e um teste confere que ele desenha a mesma imagem. Por isso, monte na própria story (dentro de `build`) o que deve aparecer no código.
+- Componente novo: as seções de uso na docstring, uma story e uma linha em `docs_site/catalog.py` (nome e grupo). A CI cobra as três.
+
 ## Versões e release
 
 - A versão vem da **tag git** (hatch-vcs) — nada de versão escrita em arquivo.
 - **Release** no push da `main`: tag, GitHub Release e publicação no PyPI.
+- O [site](https://maria-cacau.github.io/MC-DesignSystem/) é publicado depois da release, montado a partir da tag. Mudança só na wiki aparece na versão seguinte.
 - **Versões de desenvolvimento** (PEP 440, `X.Y.Z.devN`) saem pelo workflow `dev-release`.
 
 ## Estilo

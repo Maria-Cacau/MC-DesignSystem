@@ -4,7 +4,7 @@ from PyQt6.QtCore import QSize
 
 from mc_designsystem.components import DSOption, DSSegmented
 from tests.support.interactions import focus, hover
-from tests.support.story import DSPendingStory, DSStory, DSStoryState
+from tests.support.story import DSMotionStory, DSPendingStory, DSStory, DSStoryState
 
 COMPONENT = DSSegmented
 DECLARED_STATES = frozenset(
@@ -102,6 +102,29 @@ STORIES = [
         lambda: _segmented(selected="day"),
         _SIZE,
         interact=focus,
+    ),
+]
+
+
+def _sliding() -> DSSegmented:
+    segmented = DSSegmented(_OPTIONS, selected="day")
+    segmented.setFixedWidth(300)
+    return segmented
+
+
+MOTION = [
+    DSMotionStory(
+        DSSegmented,
+        "sliding",
+        DSStoryState.SELECTED,
+        _sliding,
+        _SIZE,
+        duration_ms=3000,
+        actions=(
+            (600, lambda widget: widget.set_selected(["week"])),
+            (1400, lambda widget: widget.set_selected(["month"])),
+            (2200, lambda widget: widget.set_selected(["day"])),
+        ),
     ),
 ]
 

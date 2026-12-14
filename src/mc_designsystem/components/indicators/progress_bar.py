@@ -37,6 +37,19 @@ class DSProgressBar(DSPaletteable, DSIdentifiable, QWidget):
     rápido. A altura é fixa (`bar_height`), o raio é metade dela e a largura é a que o layout der. Os
     atributos `slide` e `shimmer_animation` são as animações do `loading` e do brilho.
 
+    Quando usar:
+        - Para uma tarefa que demora mais de alguns segundos.
+        - Com valor, quando dá para medir; com `loading`, quando não dá.
+
+    Quando evitar:
+        - Para uma espera curta: use o `LOADING` do `DSButton`.
+
+    Acessibilidade:
+        - A barra não tem texto: mostre ao lado o que está acontecendo e quanto falta.
+
+    Args:
+        height: Altura da barra, em pixels.
+
     ```python
     bar = DSProgressBar(35, shimmer=True)
     bar.set_value(60)

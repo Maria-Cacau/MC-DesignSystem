@@ -505,6 +505,20 @@ class DSTable(DSContainer):
     automática acompanha a largura do `sizeHint` do widget, e a linha cresce até o mais alto da
     linha, sem ficar menor que a altura padrão. `to_text` usa o `accessibleName` do widget.
 
+    Quando usar:
+        - Para comparar registros com os mesmos campos.
+
+    Quando evitar:
+        - Para os dados de um registro só: use `DSDetailList`.
+        - Para um número em destaque: use `DSStatCard`.
+
+    Acessibilidade:
+        - A tabela não recebe foco; só os widgets das células entram na ordem do Tab.
+        - Dê `accessibleName` ao widget de uma célula: é o texto que `to_text` usa.
+
+    Args:
+        columns: Colunas, da esquerda para a direita.
+
     ```python
     table = DSTable([
         DSTableColumn("Pedido", DSCellKind.MONO),

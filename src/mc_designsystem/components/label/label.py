@@ -22,6 +22,20 @@ class DSLabel(DSPaletteable, DSIdentifiable, QLabel):
     espaço; com outro valor o texto quebra linha, hoje sem limite de linhas. Estilos em maiúsculas
     convertem o texto na exibição.
 
+    Quando usar:
+        - Para qualquer texto da tela, com um estilo pronto.
+
+    Quando evitar:
+        - Para o rótulo de um campo: use o `label` do próprio campo.
+        - Para texto com fundo de status: use `DSBadge` ou `DSNotice`.
+
+    Acessibilidade:
+        - Cortado com "…", o leitor de tela fala só o que aparece: dê `setAccessibleName` com o texto
+          inteiro.
+
+    Args:
+        number_of_lines: `1` corta o texto com "…"; outro valor quebra a linha, sem limite.
+
     ```python
     title = DSLabel("Pedidos", DSLabelStyle.body_strong)
     ```

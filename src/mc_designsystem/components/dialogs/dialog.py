@@ -80,6 +80,22 @@ class DSDialog(DSPaletteable, DSIdentifiable, QDialog):
     A validação mora na ação: `DSDialogAction.on_trigger` recebe o diálogo, valida o conteúdo e devolve
     `False` para manter o diálogo aberto.
 
+    Quando usar:
+        - Para confirmar o que não dá para desfazer.
+        - Para pedir poucos dados antes de seguir.
+
+    Quando evitar:
+        - Para uma informação que não exige decisão: use `DSNotice`.
+        - Para um formulário longo: use uma tela.
+
+    Acessibilidade:
+        - Esc e o fechar da janela acionam a ação `CANCEL`.
+        - Quando a ação apaga algo, deixe `Cancelar` como padrão do Enter, como faz `confirm`.
+
+    Args:
+        window_title: Título da janela; sem ele, vale `title`.
+        width: Largura fixa da janela, em pixels.
+
     ```python
     link = DSTextInput(label="Link da planilha", placeholder="https://docs.google.com/spreadsheets/...")
     name = DSTextInput(label="Nome", placeholder="Ex.: Maria Cacau")

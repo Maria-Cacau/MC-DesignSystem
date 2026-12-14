@@ -6,7 +6,7 @@ from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.components import DSProgressBar
 from mc_designsystem.tokens import DSPalette
-from tests.support.story import DSStory, DSStoryState
+from tests.support.story import DSMotionStory, DSStory, DSStoryState
 
 COMPONENT = DSProgressBar
 DECLARED_STATES = frozenset({DSStoryState.DEFAULT, DSStoryState.LOADING})
@@ -67,5 +67,24 @@ STORIES = [
         lambda: _bar(loading=True),
         _SIZE,
         interact=_freeze,
+    ),
+]
+
+MOTION = [
+    DSMotionStory(
+        DSProgressBar,
+        "shimmer",
+        _DEFAULT,
+        lambda: _bar(70, shimmer=True, height=8),
+        _SIZE,
+        duration_ms=1500,
+    ),
+    DSMotionStory(
+        DSProgressBar,
+        "segment",
+        DSStoryState.LOADING,
+        lambda: _bar(loading=True),
+        _SIZE,
+        duration_ms=2000,
     ),
 ]

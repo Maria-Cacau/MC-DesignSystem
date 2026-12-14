@@ -41,6 +41,20 @@ class DSSidebar(DSPaletteable, DSIdentifiable, QFrame):
     A paleta padrão é `DSPalette.dark_brand()`: superfície escura com texto claro. `group_spacing`
     é o espaço entre o fim de um bloco e o rótulo do grupo seguinte.
 
+    Quando usar:
+        - Para as áreas principais do app, sempre visíveis.
+
+    Quando evitar:
+        - Para visões da mesma tela: use `DSTabs`.
+
+    Acessibilidade:
+        - As setas trocam o item, e Espaço abre o que está com foco.
+        - O leitor de tela fala o texto de cada item.
+
+    Args:
+        header: Widget no topo da barra, como um `DSAvatarProfile`.
+        groups: Grupos de itens, de cima para baixo.
+
     ```python
     sidebar = DSSidebar(
         header=logo,

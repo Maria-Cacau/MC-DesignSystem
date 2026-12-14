@@ -20,6 +20,16 @@ class DSIconLabel(DSIdentifiable, QLabel):
 
     Se a fonte não estiver carregada, mostra um glifo provisório no lugar.
 
+    Quando usar:
+        - Para um ícone solto, que acompanha um texto.
+
+    Quando evitar:
+        - Para um ícone clicável: use `DSButton` do tipo `ICON`.
+
+    Acessibilidade:
+        - O ícone é uma letra de fonte, que o leitor de tela não sabe dizer: dê `setAccessibleName`
+          ou deixe um texto ao lado.
+
     Args:
         size: Lado do rótulo e tamanho da fonte.
         color: Cor do glifo.

@@ -12,7 +12,7 @@ from mc_designsystem.components import (
 )
 from mc_designsystem.tokens import DSIcon, DSPalette
 from tests.support.interactions import hover
-from tests.support.story import DSPendingStory, DSStory, DSStoryState
+from tests.support.story import DSMotionStory, DSPendingStory, DSStory, DSStoryState
 
 COMPONENT = DSButton
 DECLARED_STATES = frozenset(
@@ -34,7 +34,8 @@ def _build(button_type, state=DSButtonState.DEFAULT, text="Salvar pedido", **kwa
         is_icon = button_type is DSButtonType.ICON
         options = {"image": DSImage.from_icon(DSIcon.SEARCH)} if is_icon else {}
         button = DSButton("" if is_icon else text, button_type, **options, **kwargs)
-        button.update_state(state)
+        if state is not DSButtonState.DEFAULT:
+            button.update_state(state)
         return button
 
     return build
@@ -69,6 +70,11 @@ def _stories_of(variant: str, button_type: DSButtonType) -> list[DSStory]:
             size,
         ),
     ]
+
+
+def _accent_palette():
+    palette = DSPalette.from_accent(QColor("#7C3AED"), on_color=QColor("#FFFFFF"))
+    return _build(DSButtonType.PRIMARY, palette=palette)()
 
 
 STORIES = [
@@ -122,20 +128,24 @@ STORIES = [
         DSButton,
         "primary-accent-palette",
         DSStoryState.DEFAULT,
-        _build(
-            DSButtonType.PRIMARY,
-            palette=DSPalette.from_accent(
-                QColor("#7C3AED"), on_color=QColor("#FFFFFF")
-            ),
-        ),
+        _accent_palette,
         _SIZE,
     ),
 ]
 
+MOTION = [
+    DSMotionStory(
+        DSButton,
+        button_type.name.lower(),
+        DSStoryState.LOADING,
+        _build(button_type, DSButtonState.LOADING),
+        _ICON_SIZE if button_type is DSButtonType.ICON else _SIZE,
+        duration_ms=800,
+    )
+    for button_type in DSButtonType
+]
+
 PENDING = [
-    DSPendingStory(DSButton, variant, DSStoryState.LOADING, "animated")
-    for variant in ("primary", "secondary", "destructive", "icon")
-] + [
     DSPendingStory(DSButton, "all", DSStoryState.PRESSED, "no visual in the component"),
     DSPendingStory(DSButton, "all", DSStoryState.FOCUS, "no visual in the component"),
 ]

@@ -56,9 +56,25 @@ class DSDateInput(DSInputBase):
 
     Sem `date`, começa no dia de hoje. `date_changed` emite um `datetime.date`.
 
+    Quando usar:
+        - Para uma data conhecida, digitada ou escolhida no calendário.
+        - Com `minimum` e `maximum`, quando só parte das datas vale.
+
+    Quando evitar:
+        - Para um período: use dois campos, num `DSInputGroup`.
+
+    Acessibilidade:
+        - A data pode ser digitada, e as setas mudam a parte em que está o cursor.
+        - Nenhuma escolha depende do calendário, que abre ao clicar.
+
     Args:
         minimum: Primeiro dia que pode ser escolhido; `None` não limita.
         maximum: Último dia que pode ser escolhido; `None` não limita.
+
+    ```python
+    delivery = DSDateInput("Entrega", minimum=datetime.date.today())
+    delivery.date_changed.connect(load_deliveries)
+    ```
     """
 
     _IDENTIFIER_PARTS = (
