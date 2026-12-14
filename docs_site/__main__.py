@@ -10,6 +10,8 @@ from pathlib import Path
 
 from PyQt6.QtWidgets import QApplication
 
+from tests.support.snapshot import font_report
+
 from .component_pages import without_images, write_components
 from .foundation_pages import write_foundations
 from .wiki import clone, write_wiki
@@ -115,11 +117,20 @@ def _build(config: Path, root: Path, site: Path) -> int:
     return 1
 
 
+def _check_fonts() -> None:
+    """Carrega as fontes; no Windows, onde as imagens aprovadas são feitas, todas precisam existir."""
+    lines, found = font_report()
+    print("\n".join(lines[1:]), flush=True)
+    if sys.platform == "win32" and not found:
+        sys.exit("Missing fonts: the text of the animations would not be drawn")
+
+
 def main() -> int:
     """Escreve as páginas e monta o site; devolve o código de saída do Zensical."""
     if missing := without_images():
         sys.exit(f"Components without an approved image: {', '.join(missing)}")
     app = QApplication.instance() or QApplication(sys.argv)
+    _check_fonts()
     shutil.rmtree(_BUILD, ignore_errors=True)
     root = _BUILD / "docs"
     (root / "assets").mkdir(parents=True)
