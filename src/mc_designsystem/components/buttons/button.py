@@ -197,7 +197,8 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
             painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(background)
         painter.drawRoundedRect(rect, radius, radius)
-        content = QRectF(self.rect()).adjusted(LAYOUT.space14, 0, -LAYOUT.space14, 0)
+        padding = 0 if self._type.is_square else LAYOUT.space14
+        content = QRectF(self.rect()).adjusted(padding, 0, -padding, 0)
         self._paint_content(painter, content, None if self.is_loading else self.image)
 
     @override
