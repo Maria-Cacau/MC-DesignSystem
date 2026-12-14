@@ -5,6 +5,7 @@
 - An action happens at its time
 - The recording keeps the pace of the component
 - A slow machine does not change the recording
+- A story that does not move is an error
 - The file plays the frames in order, for the time of the story, forever
 """
 
@@ -86,6 +87,13 @@ class TestMotion:
             recording = frames(replace(story, duration_ms=160))
         # Then
         assert recording == expected[:4]
+
+    def test_a_story_that_does_not_move_is_an_error(self, qapp, tmp_path):
+        # Given
+        still = replace(_story("ds_tabs/sliding-selected"), actions=())
+        # When / Then
+        with pytest.raises(ValueError, match="ds_tabs/sliding-selected does not move"):
+            record(still, tmp_path / "still.webp")
 
     def test_the_file_plays_the_frames_in_order_for_the_time_of_the_story(
         self, qapp, tmp_path
