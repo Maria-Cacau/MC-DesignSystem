@@ -1,15 +1,26 @@
 """Tabela do design system."""
 
 import math
-from collections.abc import Hashable
+from collections.abc import Callable, Hashable
 from dataclasses import replace
+from typing import override
 
-from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QRect, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import (
+    QAbstractTableModel,
+    QEvent,
+    QModelIndex,
+    QRect,
+    QSize,
+    Qt,
+    QTimer,
+    pyqtSignal,
+)
 from PyQt6.QtGui import QFont, QFontMetrics, QFontMetricsF, QPainter, QResizeEvent
 from PyQt6.QtWidgets import (
     QFrame,
     QHBoxLayout,
     QHeaderView,
+    QScrollArea,
     QSizePolicy,
     QStyledItemDelegate,
     QTableView,
@@ -55,6 +66,7 @@ _CELL_PADDING_V = LAYOUT.space8 + 1  # 9px do moodboard, fora da escala de 4pt
 _CELL_PADDING_H = LAYOUT.space12 + 1  # 13px do moodboard, fora da escala de 4pt
 _CELL_PADDING_FIRST = LAYOUT.space16
 _ROW_BORDER = 1
+_FACTORY_MARGIN = 5
 _HEADER_BORDER = 1
 _FOOTER_BORDER = 2
 _DEFAULT_FIXED_HEIGHT = 240
@@ -341,6 +353,12 @@ class _DSHeader(QHeaderView):
 class _DSTableView(QTableView):
     resized = pyqtSignal()
     left = pyqtSignal()
+    scrolled = pyqtSignal()
+
+    @override
+    def scrollContentsBy(self, dx: int, dy: int) -> None:
+        super().scrollContentsBy(dx, dy)
+        self.scrolled.emit()
 
     def resizeEvent(self, event: QResizeEvent) -> None:
         super().resizeEvent(event)
@@ -512,6 +530,8 @@ class DSTable(DSContainer):
     da célula: a tabela assume a posse dele e o descarta quando `set_rows` roda de novo. A coluna
     automática acompanha a largura do `sizeHint` do widget, e a linha cresce até o mais alto da
     linha, sem ficar menor que a altura padrão. `to_text` usa o `accessibleName` do widget.
+    Com `set_widget_factory`, o widget de uma linha só existe enquanto ela está visível (a região
+    visível da tabela, limitada pelo `QScrollArea` mais próximo), o que mantém tabelas grandes leves.
 
     Quando usar:
         - Para comparar registros com os mesmos campos.
@@ -564,6 +584,12 @@ class DSTable(DSContainer):
         self._columns = [replace(column) for column in columns]
         self._badge_cells: dict[tuple[int, int], DSBadge] = {}
         self._widget_cells: dict[tuple[int, int], QWidget] = {}
+        self._widget_factories: dict[int, Callable[[int], QWidget]] = {}
+        self._factory_hints: dict[int, QSize] = {}
+        self._factory_syncing = False
+        self._watched_area: QScrollArea | None = None
+        self._scroll_timer = QTimer(self, singleShot=True, interval=0)
+        self._scroll_timer.timeout.connect(self._sync_factory_cells)
         self._show_header = True
         self._height_mode = DSSizeMode.FIT
         self._fixed_height = _DEFAULT_FIXED_HEIGHT
@@ -599,6 +625,8 @@ class DSTable(DSContainer):
             layout.addWidget(part)
 
         self._view.resized.connect(self._apply_widths)
+        # Criar widgets de célula dentro do próprio scroll reposiciona a barra; por isso a sincronia é adiada.
+        self._view.scrolled.connect(self._scroll_timer.start)
         self._view.horizontalHeader().sectionResized.connect(self._sync_bands)
         self._apply_height()
         self._init_identifier(identifier)
@@ -634,9 +662,12 @@ class DSTable(DSContainer):
         self._delegate.hover_row = -1
         self._badge_cells = {}
         self._widget_cells = {}
+        self._measure_factory_hints()
         for r, row in enumerate(self._model.rows):
             for c, column in enumerate(self._columns):
                 if column.kind is DSCellKind.WIDGET:
+                    if c in self._widget_factories:
+                        continue
                     widget = row[c] if c < len(row) else None
                     if widget is not None:
                         cell = self._widget_cell(widget, c, column)
@@ -656,6 +687,22 @@ class DSTable(DSContainer):
         self._name_widget_cells(self._identifier)
         self._refresh_content_widths()
         self._apply_height()
+
+    def set_widget_factory(
+        self, column: Hashable, factory: Callable[[int], QWidget] | None
+    ) -> None:
+        """Cria o widget das células de uma coluna WIDGET sob demanda: `factory(linha)` roda só quando a linha fica visível e o widget é descartado ao sair da região visível (com uma folga de linhas). A largura e a altura da coluna seguem o widget da primeira linha. `None` remove a fábrica; os widgets dessa coluna só voltam num novo `set_rows`."""
+        position = self._column_position(column)
+        if self._columns[position].kind is not DSCellKind.WIDGET:
+            raise ValueError(f"Column {column!r} is not a WIDGET column")
+        self._drop_widget_column(position)
+        if factory is None:
+            self._widget_factories.pop(position, None)
+        else:
+            self._widget_factories[position] = factory
+        self._measure_factory_hints()
+        self._refresh_content_widths()
+        self._apply_widths()
 
     def cell_index(self, row: int, column: Hashable) -> QModelIndex:
         """Índice da célula na `row` (posição, a partir de 0) e na coluna de `column` (a `key` da coluna; sem `key`, a posição).
@@ -839,13 +886,120 @@ class DSTable(DSContainer):
 
     def _name_widget_cells(self, identifier: str | None) -> None:
         for (row, position), widget in self._widget_cells.items():
-            ds_apply_part_name(
-                widget.parentWidget(),
-                identifier,
-                DSIdentifierPart.CELL,
-                row,
-                self._column_key(position),
+            self._name_widget_cell(identifier, row, position, widget)
+
+    def _name_widget_cell(
+        self, identifier: str | None, row: int, position: int, widget: QWidget
+    ) -> None:
+        ds_apply_part_name(
+            widget.parentWidget(),
+            identifier,
+            DSIdentifierPart.CELL,
+            row,
+            self._column_key(position),
+        )
+
+    # ── Fábrica de widgets ───────────────────────────────────────────────────
+
+    @override
+    def showEvent(self, event) -> None:
+        super().showEvent(event)
+        self._sync_factory_cells()
+
+    @override
+    def moveEvent(self, event) -> None:
+        super().moveEvent(event)
+        self._sync_factory_cells()
+
+    @override
+    def eventFilter(self, watched, event) -> bool:
+        if event.type() in (QEvent.Type.Resize, QEvent.Type.Move):
+            self._sync_factory_cells()
+        return super().eventFilter(watched, event)
+
+    def _measure_factory_hints(self) -> None:
+        """Medida de cada coluna com fábrica: o widget da primeira linha, criado só para medir."""
+        self._factory_hints = {}
+        if not self._model.rowCount():
+            return
+        for position, factory in self._widget_factories.items():
+            sample = factory(0)
+            self._factory_hints[position] = sample.sizeHint()
+            sample.deleteLater()
+
+    def _drop_widget_column(self, position: int) -> None:
+        for r in range(self._model.rowCount()):
+            if (r, position) in self._widget_cells:
+                self._discard_widget_cell(r, position)
+
+    def _discard_widget_cell(self, row: int, position: int) -> None:
+        del self._widget_cells[(row, position)]
+        index = self._model.index(row, position)
+        self._view.setIndexWidget(index, None)
+
+    def _watch_scroll_area(self) -> None:
+        area = None
+        parent = self.parentWidget()
+        while parent is not None and area is None:
+            area = parent if isinstance(parent, QScrollArea) else None
+            parent = parent.parentWidget()
+        if area is self._watched_area:
+            return
+        if self._watched_area is not None:
+            self._watched_area.viewport().removeEventFilter(self)
+            if self._watched_area.widget() is not None:
+                self._watched_area.widget().removeEventFilter(self)
+        self._watched_area = area
+        if area is not None:
+            area.viewport().installEventFilter(self)
+            if area.widget() is not None:
+                area.widget().installEventFilter(self)
+
+    def _visible_rows(self) -> range:
+        """Linhas dentro da viewport da tabela e do `QScrollArea` mais próximo."""
+        viewport = self._view.viewport()
+        rect = viewport.rect()
+        if self._watched_area is not None:
+            area = self._watched_area.viewport()
+            rect = rect.intersected(
+                QRect(viewport.mapFrom(area, area.rect().topLeft()), area.size())
             )
+        count = self._model.rowCount()
+        if not self.isVisible() or rect.isEmpty() or not count:
+            return range(0)
+        first = max(self._view.rowAt(rect.top()), 0)
+        last = self._view.rowAt(rect.bottom())
+        return range(first, count if last < 0 else last + 1)
+
+    def _sync_factory_cells(self) -> None:
+        """Cria o widget das linhas visíveis e descarta os que saíram da região visível mais a folga."""
+        if not self._widget_factories or self._factory_syncing:
+            return
+        self._factory_syncing = True
+        try:
+            self._watch_scroll_area()
+            visible = self._visible_rows()
+            keep = range(
+                max(visible.start - _FACTORY_MARGIN, 0), visible.stop + _FACTORY_MARGIN
+            )
+            for position, factory in self._widget_factories.items():
+                for r, c in [key for key in self._widget_cells if key[1] == position]:
+                    if r not in keep:
+                        self._discard_widget_cell(r, c)
+                for r in visible:
+                    if (r, position) not in self._widget_cells:
+                        self._create_factory_cell(r, position, factory)
+        finally:
+            self._factory_syncing = False
+
+    def _create_factory_cell(
+        self, row: int, position: int, factory: Callable[[int], QWidget]
+    ) -> None:
+        widget = factory(row)
+        cell = self._widget_cell(widget, position, self._columns[position])
+        self._widget_cells[(row, position)] = widget
+        self._view.setIndexWidget(self._model.index(row, position), cell)
+        self._name_widget_cell(self._identifier, row, position, widget)
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
@@ -937,9 +1091,9 @@ class DSTable(DSContainer):
         for r, row in enumerate(self._model.rows):
             height = base
             for i in widget_columns:
-                widget = self._widget_cells.get((r, i))
-                if widget is not None:
-                    height = max(height, widget.sizeHint().height() + extra)
+                hint = self._widget_hint(r, i)
+                if hint is not None:
+                    height = max(height, hint.height() + extra)
             for i, font in wrapped:
                 text = _cell_text(row[i]) if i < len(row) else ""
                 if text:
@@ -950,6 +1104,12 @@ class DSTable(DSContainer):
             if vertical.sectionSize(r) != height:
                 vertical.resizeSection(r, height)
 
+    def _widget_hint(self, row: int, position: int) -> QSize | None:
+        if position in self._widget_factories:
+            return self._factory_hints.get(position)
+        widget = self._widget_cells.get((row, position))
+        return None if widget is None else widget.sizeHint()
+
     def _apply_widths(self) -> None:
         available = self._view.viewport().width()
         header = self._view.horizontalHeader()
@@ -958,6 +1118,7 @@ class DSTable(DSContainer):
         self._apply_row_heights()
         self._fit_view_height()
         self._sync_bands()
+        self._sync_factory_cells()
 
     def _sync_bands(self) -> None:
         widths = self.column_widths()
@@ -984,9 +1145,9 @@ class DSTable(DSContainer):
             for r, row in enumerate(self._model.rows):
                 value = row[i] if i < len(row) else None
                 if column.kind is DSCellKind.WIDGET:
-                    widget = self._widget_cells.get((r, i))
-                    if widget is not None:
-                        widths[i] = max(widths[i], widget.sizeHint().width())
+                    hint = self._widget_hint(r, i)
+                    if hint is not None:
+                        widths[i] = max(widths[i], hint.width())
                     continue
                 badge = _as_badge(value) if column.kind is DSCellKind.BADGE else None
                 if badge is not None:
