@@ -99,7 +99,7 @@ from mc_designsystem.components import (
     DSTableColumn,
     DSTableRow,
 )
-from mc_designsystem.components.tables import table as tables_module
+from mc_designsystem.components.tables import _metrics
 from mc_designsystem.tokens import DSLabelStyle, DSStatusType
 from tests.mocks import CallbackRecorderMock, SizedWidgetStub
 from tests.support.identifiers import TABLE_COLUMNS, TABLE_ROWS, identified_table
@@ -318,18 +318,14 @@ class TestTableWidgetCells:
         # When
         height = table._view.verticalHeader().sectionSize(0)
         # Then
-        assert (
-            height == 80 + 2 * tables_module._CELL_PADDING_V + tables_module._ROW_BORDER
-        )
+        assert height == 80 + 2 * _metrics.CELL_PADDING_V + _metrics.ROW_BORDER
 
     def test_row_height_keeps_the_normal_minimum_for_a_short_widget(self, make):
         # Given
         short = SizedWidgetStub(40, 4)
         table = make([DSTableColumn("Actions", DSCellKind.WIDGET)], [(short,)])
         # When / Then
-        assert (
-            table._view.verticalHeader().sectionSize(0) == tables_module._row_height()
-        )
+        assert table._view.verticalHeader().sectionSize(0) == _metrics.row_height()
 
     def test_button_inside_a_widget_cell_receives_the_click(self, make, button):
         # Given
@@ -370,7 +366,7 @@ class TestTableColumnStyle:
         # When
         bold = make([DSTableColumn("A", style=DSLabelStyle.body_strong)], [(text,)])
         # Then
-        assert bold._content_widths[0] > plain._content_widths[0]
+        assert bold._sizing.content_widths[0] > plain._sizing.content_widths[0]
 
 
 class TestTableHighlight:
