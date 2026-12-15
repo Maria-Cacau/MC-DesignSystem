@@ -19,7 +19,7 @@ jobs:
     permissions:
       contents: write
       pull-requests: read
-    uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/module-release.yml@v2
+    uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/module-release.yml@v3
     with:
       release-type: ${{ inputs.release-type }}
       qt: true
@@ -70,6 +70,6 @@ jobs:
       id-token: write
     steps:
       - id: site
-        uses: Maria-Cacau/Maria-Cacau-Actions/actions/module-site-publish@v2
+        uses: Maria-Cacau/Maria-Cacau-Actions/actions/module-site-publish@v3
         with:
           tag: ${{ needs.release.outputs.tag }}
