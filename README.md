@@ -52,7 +52,7 @@ app.exec()
 
 ## Components available
 
-Everything comes from `mc_designsystem.components`.
+Components come from `mc_designsystem.components`; tokens (`DSStatusType`, `load_fonts`) come from `mc_designsystem.tokens`.
 
 | Group | Components |
 |---|---|
@@ -61,10 +61,12 @@ Everything comes from `mc_designsystem.components`.
 | Feedback | `DSNotice`, `DSBadge`, `DSProgressBar`, `DSStatusBar`, `DSDialog`, `DSEmptyState` |
 | Data | `DSTable`, `DSDetailList`, `DSStatCard`, `DSBarChart` |
 | Navigation | `DSSidebar` |
-| Structure | `DSContainer`, `DSSectionHeader`, `DSScrollArea`, `DSLabel` |
+| Structure | `DSContainer`, `DSSectionHeader`, `DSScrollArea`, `DSScrollBar`, `DSLabel` |
 | Images | `DSImage`, `DSIconLabel`, `DSAvatar`, `DSAvatarProfile`, `DSCircle` |
 
 Every component takes `identifier=`, which names it and its parts for automated tests.
+
+Text uses two Windows system fonts, Segoe UI Variable and Cascadia Code; only the icon font is bundled, and `load_fonts()` registers it, so call it once after creating the `QApplication`.
 
 ## Colors
 

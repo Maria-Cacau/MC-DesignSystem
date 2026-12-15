@@ -29,7 +29,7 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
     """Etiqueta em pílula com texto e dot opcional.
 
     A paleta vem, nesta precedência, de `palette`, de `status.palette`, de `DSPalette.from_accent(accent)`
-    ou da paleta padrão. Tudo pode ser alterado depois de criado.
+    ou da paleta padrão. Tudo pode ser alterado depois de criado, exceto o `size`.
 
     O badge neutro (sem `status`, `accent` nem `palette`) é pintado com `surface` e contornado por
     `border_subtle`, para se destacar sobre `surface_subtle`, como no cabeçalho de grupo de uma tabela.

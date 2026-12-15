@@ -30,7 +30,7 @@ Quando os testes novos tomam boa parte do diff, a entrega vira dois PRs em pilha
 
 ## Pull request
 
-**Título:** `[KTK-n][MAJOR|MINOR|PATCH|NONE] Tipo: texto`, curto e sem a área (o repo já é o design system), como `[KTK-239] Feature: DSProgressBar` — ou a label `no-version` quando o PR não gera versão. O check `pre-merge` valida o título.
+**Título:** `[KTK-n][MAJOR|MINOR|PATCH|NONE] Tipo: texto`, curto e sem a área (o repo já é o design system), como `[KTK-239][MINOR] Feature: DSProgressBar` — ou a label `no-version` quando o PR não gera versão. O job `Verify` do `pr` valida o título.
 
 **Corpo:** segue o [template](.github/pull_request_template.md) e cita o card do Notion (KTK) em **Infos**. Seções:
 
@@ -43,8 +43,8 @@ Quando os testes novos tomam boa parte do diff, a entrega vira dois PRs em pilha
 
 **Evidência:** uma página na base **[Kings] Evidências** (EVD) do Notion, ligada ao card e ao PR, aprovada pelo dono. PR de CI ou Docs usa a label `no-evidence` — e só eles.
 
-**Aprovação e merge:** o dono aprova ([CODEOWNERS](.github/CODEOWNERS)). Um PR roda um workflow só, o `pr`,
-e o `Result` é o único check obrigatório:
+**Aprovação e merge:** o dono aprova ([CODEOWNERS](.github/CODEOWNERS)). Um PR pronto para review roda um workflow
+só, o `pr` (em rascunho nada roda; passar para pronto inicia a execução), e o `Result` é o único check obrigatório:
 
 | Job | O que faz |
 |---|---|
@@ -52,8 +52,11 @@ e o `Result` é o único check obrigatório:
 | `Lint` | `ruff check`, `ruff format --check` e `pylint` (código repetido, código inalcançável, nome que repete o de fora); bloqueia o `Tests` |
 | `Tests` | `pytest` e build do pacote |
 | `Snapshot` | Compara os snapshots dos componentes |
+| `Site` | Monta o site de documentação, sem publicar, para revisão |
 | `Evidence` | Evidência aprovada, ou a label `no-evidence` |
 | `Result` | Verde só se todos passaram |
+
+Fora do `pr`, o `recheck` (nunca obrigatório) reexecuta só o título ou a evidência quando uma edição do PR muda o veredito, e o `pre-merge` reexecuta a `Evidence` dos PRs abertos quando o Notion avisa que uma EVD mudou.
 
 **Nunca mergear com check vermelho ou pendente.**
 

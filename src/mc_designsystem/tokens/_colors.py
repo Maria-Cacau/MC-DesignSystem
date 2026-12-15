@@ -1,6 +1,6 @@
 """Tokens de cor semânticos do design system."""
 
-# Gerado por scripts/generate_color_tokens.py a partir de tokens/source/*.json. Não editar.
+# Valores de tokens/source/*.json. O gerador não está neste repositório: mude o JSON e este arquivo juntos.
 from dataclasses import dataclass
 from enum import StrEnum, unique
 

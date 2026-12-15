@@ -41,7 +41,7 @@ select = [
     "D",       # docstring no estilo google
 ]
 ignore = [
-    "I",       # a ordem dos imports é do isort (rodado pelo CI); o formato dele difere do ruff
+    "I",       # a ordem dos imports é do isort, que o CI só roda nas branches epic/** (o repo não tem develop); o formato dele difere do ruff
     "E501",    # tamanho de linha
     "RUF002",  # travessão e afins na docstring
     "D105",    # método mágico sem docstring
