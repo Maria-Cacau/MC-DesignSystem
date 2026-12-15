@@ -44,11 +44,14 @@ class _DSShadowBackdrop(QWidget):
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         self._color = QColor(Qt.GlobalColor.transparent)
+        self._hollow = False
         self._patch: QImage | None = None
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
 
-    def set_color(self, color: QColor) -> None:
+    def set_look(self, color: QColor, hollow: bool) -> None:
+        """`hollow`: o container não tem fundo, então só a coroa da borda projeta sombra."""
         self._color = color
+        self._hollow = hollow
         self._patch = None
         self.update()
 
@@ -73,11 +76,28 @@ class _DSShadowBackdrop(QWidget):
             LAYOUT.radius8,
             LAYOUT.radius8,
         )
+        inner = QPainterPath()
+        inner.addRoundedRect(
+            QRectF(margin, margin, side - 2 * margin, side - 2 * margin).adjusted(
+                1, 1, -1, -1
+            ),
+            LAYOUT.radius8 - 1,
+            LAYOUT.radius8 - 1,
+        )
+        source = shape.subtracted(inner) if self._hollow else shape
         scene = QGraphicsScene()
-        item = scene.addPath(shape, QPen(Qt.PenStyle.NoPen), QBrush(self._color))
+        item = scene.addPath(source, QPen(Qt.PenStyle.NoPen), QBrush(self._color))
         item.setGraphicsEffect(_SHADOW.effect())
         painter = QPainter(image)
         scene.render(painter, QRectF(0, 0, side, side), QRectF(0, 0, side, side))
+        if not self._hollow:
+            # O miolo é do container. A coroa de 1px que sobra tem a cor da borda dele, para
+            # preencher a franja que a máscara serrilhada deixa fora da curva suavizada do QSS.
+            painter.setCompositionMode(
+                QPainter.CompositionMode.CompositionMode_DestinationOut
+            )
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            painter.fillPath(inner, Qt.GlobalColor.black)
         painter.end()
         return image
 
@@ -195,8 +215,7 @@ class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
         )
         # Seletor por papel de estilo: QLabel herda de QFrame, então "QFrame { }"
         # cascateia borda e fundo para os filhos.
-        if self._backdrop is not None:
-            self._backdrop.set_color(background)
+        self._style_backdrop()
         self.setStyleSheet(
             f"{ds_style_selector(DSStyleRole.CONTAINER)} {{"
             f"  background-color: {qss_color(background)};"
@@ -213,10 +232,20 @@ class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
             return
         if self._backdrop is None:
             self._backdrop = _DSShadowBackdrop(parent)
-            self._backdrop.set_color(self._background())
+            self._style_backdrop()
             self.destroyed.connect(self._backdrop.deleteLater)
         elif self._backdrop.parentWidget() is not parent:
             self._backdrop.setParent(parent)
+        self._sync_backdrop()
+
+    def _casts_shadow(self) -> bool:
+        return self._style is not DSContainerStyle.TRANSPARENT or self._bordered
+
+    def _style_backdrop(self) -> None:
+        if self._backdrop is None:
+            return
+        color = self.palette.border_subtle if self._bordered else self._background()
+        self._backdrop.set_look(color, self._style is DSContainerStyle.TRANSPARENT)
         self._sync_backdrop()
 
     def _sync_backdrop(self) -> None:
@@ -225,7 +254,7 @@ class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
             return
         backdrop.follow(self.geometry())
         backdrop.stackUnder(self)
-        backdrop.setVisible(self.isVisible())
+        backdrop.setVisible(self.isVisible() and self._casts_shadow())
 
     @override
     def event(self, event: QEvent) -> bool:
