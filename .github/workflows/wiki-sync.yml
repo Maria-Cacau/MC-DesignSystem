@@ -12,7 +12,7 @@ jobs:
     if: github.event.pull_request.merged == true
     permissions:
       contents: write
-    uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/wiki-sync.yml@v2
+    uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/wiki-sync.yml@v3
     with:
       pr-number: ${{ github.event.pull_request.number }}
     secrets:

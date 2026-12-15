@@ -15,7 +15,7 @@ jobs:
       contents: write
       issues: write
       pull-requests: write
-    uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/module-pipeline.yml@v2
+    uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/module-pipeline.yml@v3
     with:
       pr-title: true
       dev-dependency-check: true

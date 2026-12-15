@@ -21,7 +21,7 @@ jobs:
   dev-release:
     permissions:
       contents: write
-    uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/module-dev-release.yml@v2
+    uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/module-dev-release.yml@v3
     with:
       qt: true
       bump: ${{ inputs.bump }}

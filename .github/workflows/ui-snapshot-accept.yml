@@ -16,7 +16,7 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
-    uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/ui-snapshot-accept.yml@v2
+    uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/ui-snapshot-accept.yml@v3
     with:
       qt-platform: windows
     secrets:
