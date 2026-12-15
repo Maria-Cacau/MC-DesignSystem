@@ -13,7 +13,8 @@ from mc_designsystem.components.scroll.scroll_bar import (
 from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
 from mc_designsystem.tokens import DSPalette, qss_color
 
-from ._metrics import (
+from ..types import DSTableColumn
+from .metrics import (
     CELL_PADDING_H,
     HEADER_BORDER,
     HEADER_STYLE,
@@ -25,7 +26,6 @@ from ._metrics import (
     row_height,
     text_color,
 )
-from .types import DSTableColumn
 
 
 def _view_qss(palette: DSPalette) -> str:

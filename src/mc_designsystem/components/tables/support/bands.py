@@ -7,7 +7,8 @@ from PyQt6.QtWidgets import QFrame, QHBoxLayout, QWidget
 from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
 from mc_designsystem.tokens import DSLabelStyle, DSPalette, DSPaletteRole, qss_color
 
-from ._metrics import (
+from ..types import DSTableColumn
+from .metrics import (
     ALIGN_H_MASK,
     ALIGN_V,
     CELL_PADDING_H,
@@ -18,7 +19,6 @@ from ._metrics import (
     pad_left,
     text_color,
 )
-from .types import DSTableColumn
 
 _BAND_HEIGHT_STYLE = DSLabelStyle.body_strong.text_style
 

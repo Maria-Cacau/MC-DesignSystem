@@ -6,9 +6,9 @@ from typing import override
 from PyQt6.QtCore import QEvent, QObject, QRect, QSize, QTimer
 from PyQt6.QtWidgets import QScrollArea, QWidget
 
-from ._cells import _DSTableCells
-from ._model import _DSTableModel
-from ._view import _DSTableView
+from .cells import _DSTableCells
+from .model import _DSTableModel
+from .view import _DSTableView
 
 _FACTORY_MARGIN = 5
 
