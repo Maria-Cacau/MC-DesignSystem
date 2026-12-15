@@ -17,5 +17,7 @@ jobs:
       pull-requests: write
       issues: write
     uses: Maria-Cacau/Maria-Cacau-Actions/.github/workflows/ui-snapshot-accept.yml@v2
+    with:
+      qt-platform: windows
     secrets:
       actions-bot-private-key: ${{ secrets.KINGS_ACTIONS_BOT_PRIVATE_KEY }}
