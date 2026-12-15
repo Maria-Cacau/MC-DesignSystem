@@ -3,12 +3,13 @@
 from PyQt6.QtCore import QSize, Qt
 from PyQt6.QtWidgets import QTableView
 
-from ..badges import DSBadge
-from ..types import DSSizeMode
-from ._bands import _DSBand
-from ._cells import _DSTableCells
-from ._lazy_cells import _DSLazyCells
-from ._metrics import (
+from ...badges import DSBadge
+from ...types import DSSizeMode
+from ..types import DSCellKind, DSTableColumn
+from .bands import _DSBand
+from .cells import _DSTableCells
+from .lazy_cells import _DSLazyCells
+from .metrics import (
     CELL_PADDING_H,
     CELL_PADDING_V,
     ROW_BORDER,
@@ -23,8 +24,7 @@ from ._metrics import (
     text_width,
     wrapped_height,
 )
-from ._model import _DSTableModel
-from .types import DSCellKind, DSTableColumn
+from .model import _DSTableModel
 
 _DEFAULT_FIXED_HEIGHT = 240
 

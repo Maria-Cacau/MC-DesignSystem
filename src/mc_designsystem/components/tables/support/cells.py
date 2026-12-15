@@ -7,8 +7,9 @@ from PyQt6.QtWidgets import QHBoxLayout, QTableView, QWidget
 
 from mc_designsystem.helpers import DSIdentifierPart, ds_apply_part_name, ds_part_name
 
-from ..badges import DSBadge
-from ._metrics import (
+from ...badges import DSBadge
+from ..types import DSCellKind, DSTableBadge, DSTableColumn
+from .metrics import (
     ALIGN_V,
     CELL_PADDING_H,
     CELL_PADDING_V,
@@ -17,8 +18,7 @@ from ._metrics import (
     column_key,
     pad_left,
 )
-from ._model import _DSTableModel
-from .types import DSCellKind, DSTableBadge, DSTableColumn
+from .model import _DSTableModel
 
 
 class _DSTableCells:

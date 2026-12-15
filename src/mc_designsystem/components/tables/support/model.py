@@ -4,8 +4,8 @@ from PyQt6.QtCore import QAbstractTableModel, QModelIndex, Qt
 
 from mc_designsystem.tokens import DSPalette, DSStatusType
 
-from ._metrics import ALIGN_V, HEADER_STYLE, cell_text, column_style, text_color
-from .types import DSCellKind, DSTableColumn, DSTableRow
+from ..types import DSCellKind, DSTableColumn, DSTableRow
+from .metrics import ALIGN_V, HEADER_STYLE, cell_text, column_style, text_color
 
 
 class _DSTableModel(QAbstractTableModel):

@@ -16,13 +16,13 @@ from mc_designsystem.tokens import DSPalette, DSPaletteRole, DSStatusType
 
 from ..containers import DSContainer, DSContainerStyle
 from ..types import DSSizeMode
-from ._bands import _DSBand, _DSSlot
-from ._cells import _DSTableCells
-from ._lazy_cells import _DSLazyCells
-from ._metrics import FOOTER_BORDER, HEADER_BORDER, cell_text, column_key
-from ._model import _DSTableModel
-from ._sizing import _DSTableSizing
-from ._view import _DSRowDelegate, _DSTableView
+from .support.bands import _DSBand, _DSSlot
+from .support.cells import _DSTableCells
+from .support.lazy_cells import _DSLazyCells
+from .support.metrics import FOOTER_BORDER, HEADER_BORDER, cell_text, column_key
+from .support.model import _DSTableModel
+from .support.sizing import _DSTableSizing
+from .support.view import _DSRowDelegate, _DSTableView
 from .types import DSCellKind, DSTableColumn
 
 

@@ -1,0 +1,1 @@
+"""Partes internas da DSTable."""
