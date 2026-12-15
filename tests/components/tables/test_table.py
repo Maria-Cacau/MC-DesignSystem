@@ -20,7 +20,6 @@ TestTableWidgetCells:
 - Widget cell set rows again discards the old containers
 - Widget cell to text uses accessible name or empty
 - Auto column is at least as wide as the widget
-- Widget cell container spans the whole column
 - Row height follows the tallest widget
 - Row height keeps the normal minimum for a short widget
 - Button inside a widget cell receives the click
@@ -80,10 +79,7 @@ from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import (
     QHeaderView,
     QLabel,
-    QProxyStyle,
     QPushButton,
-    QStyle,
-    QStyleOptionViewItem,
     QTableView,
     QWidget,
 )
@@ -103,16 +99,6 @@ from mc_designsystem.components.tables import table as tables_module
 from mc_designsystem.tokens import DSLabelStyle, DSStatusType
 from tests.mocks import CallbackRecorderMock, SizedWidgetStub
 from tests.support.identifiers import TABLE_COLUMNS, TABLE_ROWS, identified_table
-
-
-class _TextMarginStyle(QProxyStyle):
-    """Style that insets the item text rect by 3px a side, as the Windows style does for an index editor."""
-
-    def subElementRect(self, element, option, widget=None):
-        rect = super().subElementRect(element, option, widget)
-        if element == QStyle.SubElement.SE_ItemViewItemText:
-            return rect.adjusted(3, 0, -3, 0)
-        return rect
 
 
 def columns():
@@ -296,20 +282,6 @@ class TestTableWidgetCells:
         table.show()
         # When / Then
         assert table.column_widths()[0] >= wide.sizeHint().width()
-
-    def test_widget_cell_container_spans_the_whole_column(self, make):
-        # Given
-        table = make([DSTableColumn("Actions", DSCellKind.WIDGET)], [(QWidget(),)])
-        view = table._view
-        view.setStyle(_TextMarginStyle())
-        option = QStyleOptionViewItem()
-        option.widget = view
-        option.rect = QRect(0, 0, 200, 40)
-        editor = QWidget(view.viewport())
-        # When
-        table._delegate.updateEditorGeometry(editor, option, table._model.index(0, 0))
-        # Then
-        assert editor.geometry() == option.rect
 
     def test_row_height_follows_the_tallest_widget(self, make):
         # Given

@@ -242,11 +242,6 @@ class _DSRowDelegate(QStyledItemDelegate):
     def sizeHint(self, option, index) -> QSize:  # noqa: ARG002  # assinatura do Qt
         return QSize(0, _row_height())
 
-    def updateEditorGeometry(self, editor, option, index) -> None:  # noqa: ARG002, N802  # assinatura do Qt
-        # O padrão encolhe o editor pela margem de texto do estilo (6px no Windows); o padding da
-        # célula já está no layout do container, e o piso da coluna conta com a largura inteira.
-        editor.setGeometry(option.rect)
-
     def paint(self, painter: QPainter, option, index: QModelIndex) -> None:
         rect = option.rect
         model = index.model()
