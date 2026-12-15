@@ -15,17 +15,25 @@ class DSShadowConfig:
     y: int
     color: QColor
 
-    def apply(self, widget: QWidget) -> None:
-        """Aplica a sombra ao `widget`.
+    @property
+    def extent(self) -> int:
+        """Quanto a sombra avança para fora da forma, em cada lado."""
+        return self.blur + max(abs(self.x), abs(self.y))
 
-        Cria um `QGraphicsDropShadowEffect` novo a cada chamada: o Qt não permite compartilhar um
-        efeito entre widgets (o segundo `setGraphicsEffect` rouba o efeito do primeiro).
-        """
+    def effect(self) -> QGraphicsDropShadowEffect:
+        """Cria um `QGraphicsDropShadowEffect` novo: o Qt não permite compartilhar um efeito."""
         effect = QGraphicsDropShadowEffect()
         effect.setBlurRadius(self.blur)
         effect.setOffset(self.x, self.y)
         effect.setColor(self.color)
-        widget.setGraphicsEffect(effect)
+        return effect
+
+    def apply(self, widget: QWidget) -> None:
+        """Aplica a sombra ao `widget`.
+
+        O segundo `setGraphicsEffect` rouba o efeito do primeiro, por isso cada chamada cria um novo.
+        """
+        widget.setGraphicsEffect(self.effect())
 
 
 class DSShadows:

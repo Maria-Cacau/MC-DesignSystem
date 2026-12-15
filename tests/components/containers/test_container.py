@@ -25,10 +25,12 @@ from tests.support.values import BLUE
 class TestContainer:
     def test_container_defaults(self, add):
         # When
-        container = add(DSContainer())
+        host = add(QWidget())
+        container = DSContainer(parent=host)
         # Then
         assert container.bordered
-        assert container.graphicsEffect() is not None
+        assert container.graphicsEffect() is None
+        assert container._backdrop is not None
         assert container.padding == 16
 
     def test_container_without_shadow_has_no_effect(self, add):
