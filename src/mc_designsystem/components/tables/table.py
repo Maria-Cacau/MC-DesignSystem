@@ -718,7 +718,10 @@ class DSTable(DSContainer):
 
     @property
     def custom_header(self) -> QWidget | None:
-        """Widget livre no topo da tabela, acima da faixa `header_row`, ou `None`."""
+        """Widget livre no topo da tabela, acima da faixa `header_row`, ou `None`.
+
+        Ao trocar ou remover, o widget anterior é solto da tabela mas não é destruído: quem o criou continua dono dele.
+        """
         return self._header_slot.widget
 
     @custom_header.setter
@@ -749,7 +752,10 @@ class DSTable(DSContainer):
 
     @property
     def custom_footer(self) -> QWidget | None:
-        """Widget livre abaixo do rodapé, ou `None`."""
+        """Widget livre abaixo do rodapé, ou `None`.
+
+        Ao trocar ou remover, o widget anterior é solto da tabela mas não é destruído: quem o criou continua dono dele.
+        """
         return self._footer_slot.widget
 
     @custom_footer.setter
