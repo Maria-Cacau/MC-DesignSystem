@@ -25,6 +25,21 @@ TestTableWidgetCells:
 - Row height keeps the normal minimum for a short widget
 - Button inside a widget cell receives the click
 
+TestTableWidgetFactory:
+- Factory creates widgets only for the visible rows
+- Factory receives the row index
+- Factory widgets sit in cells with the same geometry as given widgets
+- Scrolling creates the entered rows and discards the ones past the margin
+- Scrolling back recreates the discarded rows
+- Rows inside the margin keep their widget
+- Fit table inside a scroll area creates only the rows in the scroll viewport
+- Fit table follows the scroll area scrolling
+- Set rows resets the factory widgets
+- Factory none removes the widgets and falls back to given widgets
+- Factory column must be a widget column
+- Row height and column width follow the first row widget
+- Factory widgets are real children visible to the accessibility tree
+
 TestTableColumnStyle:
 - Column style overrides the kind style in the font role
 - Column without style keeps the kind style
@@ -82,6 +97,7 @@ from PyQt6.QtWidgets import (
     QLabel,
     QProxyStyle,
     QPushButton,
+    QScrollArea,
     QStyle,
     QStyleOptionViewItem,
     QTableView,
@@ -343,6 +359,203 @@ class TestTableWidgetCells:
         # Then
         assert hit is button
         assert len(clicks) == 1
+
+
+class TestTableWidgetFactory:
+    @pytest.fixture
+    def calls(self):
+        return []
+
+    @pytest.fixture
+    def factory(self, calls):
+        def build(row):
+            calls.append(row)
+            widget = QPushButton(f"Edit {row}")
+            widget.setAccessibleName(f"edit-{row}")
+            return widget
+
+        return build
+
+    @pytest.fixture
+    def fixed(self, make, factory):
+        table = make([DSTableColumn("Actions", DSCellKind.WIDGET)], show=False)
+        table.height_mode = DSSizeMode.FIXED
+        table.fixed_height = 200
+        table.set_widget_factory(0, factory)
+        table.set_rows([(None,)] * 200)
+        table.resize(400, 300)
+        table.show()
+        return table
+
+    @pytest.fixture
+    def scrolled(self, qtbot, factory):
+        table = DSTable([DSTableColumn("Actions", DSCellKind.WIDGET)])
+        table.set_widget_factory(0, factory)
+        table.set_rows([(None,)] * 200)
+        area = QScrollArea()
+        area.setWidgetResizable(True)
+        area.setWidget(table)
+        qtbot.addWidget(area)
+        area.resize(400, 300)
+        area.show()
+        qtbot.waitExposed(area)
+        return area, table
+
+    @staticmethod
+    def live(table):
+        return sorted(r for r, _ in table._widget_cells)
+
+    @staticmethod
+    def visible_rows(table):
+        view = table._view
+        return range(view.rowAt(0), view.rowAt(view.viewport().height() - 1) + 1)
+
+    def test_factory_creates_widgets_only_for_the_visible_rows(self, fixed):
+        # When
+        live = self.live(fixed)
+        # Then
+        assert live == list(self.visible_rows(fixed))
+        assert 0 < len(live) < 20
+
+    def test_factory_receives_the_row_index(self, fixed, calls):
+        # Then
+        assert calls == [0, *self.live(fixed)]
+        assert fixed._widget_cells[(2, 0)].text() == "Edit 2"
+
+    def test_factory_widgets_sit_in_cells_with_the_same_geometry_as_given_widgets(
+        self, make, fixed
+    ):
+        # Given
+        given = make(
+            [DSTableColumn("Actions", DSCellKind.WIDGET)],
+            [(QPushButton("Edit 0"),)] * 3,
+        )
+        # When
+        widget = fixed._widget_cells[(1, 0)]
+        reference = given._widget_cells[(1, 0)]
+        # Then
+        assert widget.parentWidget().size().height() == given._view.rowHeight(1)
+        assert widget.parentWidget().size().width() == fixed.column_widths()[0]
+        assert widget.geometry().left() == reference.geometry().left()
+        assert widget.geometry().height() == reference.geometry().height()
+
+    def test_scrolling_creates_the_entered_rows_and_discards_the_ones_past_the_margin(
+        self, fixed, qtbot
+    ):
+        # Given
+        before = self.live(fixed)
+        old = fixed._widget_cells[(0, 0)]
+        # When
+        fixed._view.verticalScrollBar().setValue(60 * fixed._view.rowHeight(0))
+        qtbot.waitUntil(lambda: 0 not in self.live(fixed))
+        # Then
+        live = self.live(fixed)
+        assert set(self.visible_rows(fixed)) <= set(live)
+        assert not set(before) & set(live)
+        qtbot.waitUntil(lambda: sip.isdeleted(old))
+
+    def test_scrolling_back_recreates_the_discarded_rows(self, fixed, qtbot):
+        # Given
+        bar = fixed._view.verticalScrollBar()
+        bar.setValue(bar.maximum())
+        qtbot.waitUntil(lambda: 0 not in self.live(fixed))
+        # When
+        bar.setValue(0)
+        qtbot.waitUntil(lambda: 0 in self.live(fixed))
+        # Then
+        assert fixed._widget_cells[(0, 0)].isVisible()
+
+    def test_rows_inside_the_margin_keep_their_widget(self, fixed, qtbot):
+        # Given
+        kept = fixed._widget_cells[(0, 0)]
+        row_height = fixed._view.rowHeight(0)
+        # When
+        fixed._view.verticalScrollBar().setValue(2 * row_height)
+        qtbot.waitUntil(lambda: 5 in self.live(fixed))
+        # Then
+        assert fixed._widget_cells[(0, 0)] is kept
+
+    def test_fit_table_inside_a_scroll_area_creates_only_the_rows_in_the_scroll_viewport(
+        self, scrolled
+    ):
+        # Given
+        area, table = scrolled
+        # When
+        live = self.live(table)
+        # Then
+        assert len(table._view.model().rows) == 200
+        assert 0 < len(live) < 20
+        assert table.height() > area.viewport().height()
+
+    def test_fit_table_follows_the_scroll_area_scrolling(self, scrolled, qtbot):
+        # Given
+        area, table = scrolled
+        # When
+        area.verticalScrollBar().setValue(area.verticalScrollBar().maximum())
+        qtbot.waitUntil(lambda: 199 in self.live(table))
+        # Then
+        live = self.live(table)
+        assert 0 not in live
+        assert 199 in live
+        assert len(live) < 30
+
+    def test_set_rows_resets_the_factory_widgets(self, fixed, qtbot):
+        # Given
+        old = fixed._widget_cells[(0, 0)]
+        # When
+        fixed.set_rows([(None,)] * 3)
+        # Then
+        assert self.live(fixed) == [0, 1, 2]
+        assert fixed._widget_cells[(0, 0)] is not old
+        qtbot.waitUntil(lambda: sip.isdeleted(old))
+
+    def test_factory_none_removes_the_widgets_and_falls_back_to_given_widgets(
+        self, fixed, qtbot
+    ):
+        # Given
+        old = fixed._widget_cells[(0, 0)]
+        # When
+        fixed.set_widget_factory(0, None)
+        # Then
+        assert self.live(fixed) == []
+        qtbot.waitUntil(lambda: sip.isdeleted(old))
+        # When
+        button = QPushButton("Given")
+        fixed.set_rows([(button,)])
+        # Then
+        assert fixed._widget_cells[(0, 0)] is button
+
+    def test_factory_column_must_be_a_widget_column(self, make):
+        # Given
+        table = make()
+        # When / Then
+        with pytest.raises(ValueError, match="WIDGET"):
+            table.set_widget_factory(0, lambda row: QWidget())
+
+    def test_row_height_and_column_width_follow_the_first_row_widget(self, make):
+        # Given
+        table = make(
+            [DSTableColumn("Actions", DSCellKind.WIDGET)], [(None,)] * 3, show=False
+        )
+        table.set_widget_factory(0, lambda row: SizedWidgetStub(220, 80))
+        table.set_rows([(None,)] * 3)
+        # When
+        table.resize(600, 300)
+        table.show()
+        # Then
+        extra = 2 * tables_module._CELL_PADDING_V + tables_module._ROW_BORDER
+        assert table._view.verticalHeader().sectionSize(2) == 80 + extra
+        assert table.column_widths()[0] >= 220
+
+    def test_factory_widgets_are_real_children_visible_to_the_accessibility_tree(
+        self, fixed
+    ):
+        # When
+        widget = fixed._widget_cells[(0, 0)]
+        # Then
+        assert widget.isVisible()
+        assert widget.accessibleName() == "edit-0"
+        assert widget in fixed.findChildren(QPushButton)
 
 
 class TestTableColumnStyle:
