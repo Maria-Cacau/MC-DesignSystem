@@ -399,7 +399,7 @@ class TestTableWidgetFactory:
 
     @staticmethod
     def live(table):
-        return sorted(r for r, _ in table._widget_cells)
+        return sorted(r for r, _ in table._cells.widgets)
 
     @staticmethod
     def visible_rows(table):
@@ -416,7 +416,7 @@ class TestTableWidgetFactory:
     def test_factory_receives_the_row_index(self, fixed, calls):
         # Then
         assert calls == [0, *self.live(fixed)]
-        assert fixed._widget_cells[(2, 0)].text() == "Edit 2"
+        assert fixed._cells.widgets[(2, 0)].text() == "Edit 2"
 
     def test_factory_widgets_sit_in_cells_with_the_same_geometry_as_given_widgets(
         self, make, fixed
@@ -427,8 +427,8 @@ class TestTableWidgetFactory:
             [(QPushButton("Edit 0"),)] * 3,
         )
         # When
-        widget = fixed._widget_cells[(1, 0)]
-        reference = given._widget_cells[(1, 0)]
+        widget = fixed._cells.widgets[(1, 0)]
+        reference = given._cells.widgets[(1, 0)]
         # Then
         assert widget.parentWidget().size().height() == given._view.rowHeight(1)
         assert widget.parentWidget().size().width() == fixed.column_widths()[0]
@@ -440,7 +440,7 @@ class TestTableWidgetFactory:
     ):
         # Given
         before = self.live(fixed)
-        old = fixed._widget_cells[(0, 0)]
+        old = fixed._cells.widgets[(0, 0)]
         # When
         fixed._view.verticalScrollBar().setValue(60 * fixed._view.rowHeight(0))
         qtbot.waitUntil(lambda: 0 not in self.live(fixed))
@@ -459,17 +459,17 @@ class TestTableWidgetFactory:
         bar.setValue(0)
         qtbot.waitUntil(lambda: 0 in self.live(fixed))
         # Then
-        assert fixed._widget_cells[(0, 0)].isVisible()
+        assert fixed._cells.widgets[(0, 0)].isVisible()
 
     def test_rows_inside_the_margin_keep_their_widget(self, fixed, qtbot):
         # Given
-        kept = fixed._widget_cells[(0, 0)]
+        kept = fixed._cells.widgets[(0, 0)]
         row_height = fixed._view.rowHeight(0)
         # When
         fixed._view.verticalScrollBar().setValue(2 * row_height)
         qtbot.waitUntil(lambda: 5 in self.live(fixed))
         # Then
-        assert fixed._widget_cells[(0, 0)] is kept
+        assert fixed._cells.widgets[(0, 0)] is kept
 
     def test_fit_table_inside_a_scroll_area_creates_only_the_rows_in_the_scroll_viewport(
         self, scrolled
@@ -497,19 +497,19 @@ class TestTableWidgetFactory:
 
     def test_set_rows_resets_the_factory_widgets(self, fixed, qtbot):
         # Given
-        old = fixed._widget_cells[(0, 0)]
+        old = fixed._cells.widgets[(0, 0)]
         # When
         fixed.set_rows([(None,)] * 3)
         # Then
         assert self.live(fixed) == [0, 1, 2]
-        assert fixed._widget_cells[(0, 0)] is not old
+        assert fixed._cells.widgets[(0, 0)] is not old
         qtbot.waitUntil(lambda: sip.isdeleted(old))
 
     def test_factory_none_removes_the_widgets_and_falls_back_to_given_widgets(
         self, fixed, qtbot
     ):
         # Given
-        old = fixed._widget_cells[(0, 0)]
+        old = fixed._cells.widgets[(0, 0)]
         # When
         fixed.set_widget_factory(0, None)
         # Then
@@ -519,7 +519,7 @@ class TestTableWidgetFactory:
         button = QPushButton("Given")
         fixed.set_rows([(button,)])
         # Then
-        assert fixed._widget_cells[(0, 0)] is button
+        assert fixed._cells.widgets[(0, 0)] is button
 
     def test_factory_column_must_be_a_widget_column(self, make):
         # Given
@@ -539,7 +539,7 @@ class TestTableWidgetFactory:
         table.resize(600, 300)
         table.show()
         # Then
-        extra = 2 * tables_module._CELL_PADDING_V + tables_module._ROW_BORDER
+        extra = 2 * _metrics.CELL_PADDING_V + _metrics.ROW_BORDER
         assert table._view.verticalHeader().sectionSize(2) == 80 + extra
         assert table.column_widths()[0] >= 220
 
@@ -547,7 +547,7 @@ class TestTableWidgetFactory:
         self, fixed
     ):
         # When
-        widget = fixed._widget_cells[(0, 0)]
+        widget = fixed._cells.widgets[(0, 0)]
         # Then
         assert widget.isVisible()
         assert widget.accessibleName() == "edit-0"
