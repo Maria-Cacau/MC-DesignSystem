@@ -1,7 +1,9 @@
 """Base dos campos de entrada: rótulo, moldura, estado de status e mensagem."""
 
-from PyQt6.QtCore import QEvent, QRectF, Qt
-from PyQt6.QtGui import QPainter, QPaintEvent, QPen
+from typing import override
+
+from PyQt6.QtCore import QEvent, QRectF, QSize, Qt
+from PyQt6.QtGui import QPainter, QPaintEvent, QPen, QResizeEvent
 from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
@@ -232,6 +234,20 @@ class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
     def _editor_qss(self, palette: DSPalette) -> str:  # noqa: ARG002  # hook que as subclasses sobrescrevem
         return ""
 
+    @override
+    def sizeHint(self) -> QSize:
+        # Altura fixa medida na largura atual: a mensagem que quebra linha empurra o campo.
+        hint = super().sizeHint()
+        if self.width() > 0 and not self._message.isHidden():
+            hint.setHeight(self.layout().heightForWidth(self.width()))
+        return hint
+
+    @override
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        if event.size().width() != event.oldSize().width():
+            self.updateGeometry()
+
     # ── API pública ──────────────────────────────────────────────────────────
 
     def _apply_identifier(self, identifier: str | None) -> None:
@@ -265,6 +281,7 @@ class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
         self._message.setText(message or "")
         self._apply_message_color()
         self._message.setVisible(status is not None and bool(message))
+        self.updateGeometry()
 
     @property
     def field_top(self) -> int:
