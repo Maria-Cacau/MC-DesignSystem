@@ -539,7 +539,7 @@ class TestTableWidgetFactory:
         table.resize(600, 300)
         table.show()
         # Then
-        extra = 2 * _metrics.CELL_PADDING_V + _metrics.ROW_BORDER
+        extra = 2 * metrics.CELL_PADDING_V + metrics.ROW_BORDER
         assert table._view.verticalHeader().sectionSize(2) == 80 + extra
         assert table.column_widths()[0] >= 220
 
