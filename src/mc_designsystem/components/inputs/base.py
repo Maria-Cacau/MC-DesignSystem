@@ -22,12 +22,14 @@ from mc_designsystem.helpers import (
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
+    DSLabelStyle,
     DSPalette,
     DSStatusType,
     qss_color,
     with_alpha,
 )
 
+from ..label import DSLabel
 from ..palette import DSPaletteable
 
 _FIELD_HEIGHT = 30
@@ -199,8 +201,9 @@ class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
             self._supports_placeholder(),
         )
 
-        self._message = QLabel()
-        self._message.setFont(TYPOGRAPHY.caption_muted.to_qfont())
+        self._message = DSLabel(
+            "", DSLabelStyle.caption_muted, number_of_lines=0, palette=self.palette
+        )
         self._message.setContentsMargins(_RING, 0, _RING, 0)
         self._message.hide()
 
@@ -287,4 +290,5 @@ class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
     def _apply_message_color(self) -> None:
         if self._status is None:
             return
-        self._message.setStyleSheet(f"color: {qss_color(self._status.color)};")
+        self._message.color = self._status.color
+        self._message.set_palette(self.palette)

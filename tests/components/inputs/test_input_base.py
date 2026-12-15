@@ -5,6 +5,7 @@
 - Asterisk follows required flag
 - Status with message shows it in the status color
 - Colors set before the field moves to another window stay
+- Long message wraps and the field grows taller
 - Clearing status hides message
 - Status without message keeps it hidden
 - Set enabled reaches wrapper and editor
@@ -45,7 +46,7 @@ def make(qtbot):
 
 def foreground(label):
     label.ensurePolished()
-    return label.palette().color(QPalette.ColorRole.WindowText)
+    return QWidget.palette(label).color(QPalette.ColorRole.WindowText)
 
 
 class TestInputBase:
@@ -109,6 +110,27 @@ class TestInputBase:
         assert foreground(field._message) == DSStatusType.ERROR.color
         assert foreground(field._label) == field.palette.text_muted
         assert placeholder == field.palette.text_subtle
+
+    def test_long_message_wraps_and_the_field_grows_taller(self, qtbot):
+        # Given
+        long_message = (
+            "copie o endereço completo da barra do navegador e cole aqui " * 3
+        )
+        heights = {}
+        for key, message in (("short", "bad"), ("long", long_message)):
+            field = DSTextInput("Name")
+            window = QWidget()
+            qtbot.addWidget(window)
+            QVBoxLayout(window).addWidget(field)
+            window.setFixedWidth(300)
+            # When
+            field.set_status(DSStatusType.ERROR, message)
+            window.show()
+            qtbot.wait(10)
+            heights[key] = (field.height(), field._message.text())
+        # Then
+        assert heights["long"][0] > heights["short"][0]
+        assert heights["long"][1] == long_message
 
     def test_clearing_status_hides_message(self, make):
         # Given
