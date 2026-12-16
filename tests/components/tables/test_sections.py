@@ -227,6 +227,7 @@ class TestTableSectionCards:
         )
         border = image.pixelColor(card.center().x(), card.top())
         assert border == QColor(DSPalette().border_subtle)
+        table.setParent(None)
 
     def test_only_the_visible_sections_are_painted(self, make):
         # Given
