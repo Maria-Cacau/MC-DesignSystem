@@ -93,6 +93,7 @@ class _DSHeader(QHeaderView):
         self.setStretchLastSection(False)
         self.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
         self.setFixedHeight(header_height())
+        self.viewport().setAutoFillBackground(False)
 
     def apply_palette(self, palette: DSPalette) -> None:
         self.palette = palette

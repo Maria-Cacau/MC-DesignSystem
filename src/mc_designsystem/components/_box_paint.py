@@ -12,6 +12,8 @@ def ds_paint_box(
     radius: int,
 ) -> None:
     """Desenha em `rect` uma caixa arredondada e, se houver `border`, uma borda de 1px."""
+    # Como no `border-radius`, o raio não passa da metade do lado menor.
+    radius = min(radius, rect.width() // 2, rect.height() // 2)
     width = 0 if border is None else 1
     line = QRectF(rect).adjusted(width / 2, width / 2, -width / 2, -width / 2)
     shape = QPainterPath()
