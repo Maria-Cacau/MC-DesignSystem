@@ -10,7 +10,7 @@ TestTableContent:
 - Set rows fills the model
 - To text exports titles rows and footer
 - To text uses badge text
-- Badge cells are widgets with real badges
+- Badge cell is painted and gives its text to the model
 - Header titles are uppercase in the model
 
 TestTableWidgetCells:
@@ -40,13 +40,29 @@ TestTableWidgetFactory:
 - Row height and column width follow the first row widget
 - Factory widgets are real children visible to the accessibility tree
 
+TestTableUpdateRow:
+- Update row changes only that row
+- Update row finds the row by its key
+- Update row rejects an unknown key
+- Duplicate row keys are rejected
+- Table row changes the highlight and a tuple keeps it
+- Update row repaints only its cells
+- Wider value widens the automatic column
+- Longer wrapped text grows the row
+- Update row replaces the widget of the row
+
+TestTableCustomCell:
+- Custom cell paints and gives its text
+- Only the visible rows are painted
+- Taller cell grows every row
+- Automatic column follows the cell size
+
 TestTableColumnStyle:
-- Column style overrides the kind style in the font role
-- Column without style keeps the kind style
+- Column style overrides the kind style
 - Bolder column style widens the auto column
 
 TestTableHighlight:
-- Row highlight reports status and background
+- Row highlight reaches every column
 - Row highlight can be cleared
 - Column highlight applies to the whole column
 - Row highlight wins over column highlight
@@ -72,11 +88,11 @@ TestTableHover:
 - Set rows resets hover
 
 TestTablePalette:
-- Set palette reaches model delegate and view
+- Set palette reaches delegate and view
 
 TestTableIdentifier:
 - Identifier names view header bands and slots
-- Badge cells are named by row and column key
+- Widget cells are named by row and column key
 - Rows set later are named
 - Set identifier none clears the parts
 - Cell rect locates the cell to click by key
@@ -93,10 +109,11 @@ from dataclasses import replace
 
 import pytest
 from PyQt6 import sip
-from PyQt6.QtCore import QModelIndex, QRect, Qt
+from PyQt6.QtCore import QModelIndex, QRect, QSize, Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import (
+    QApplication,
     QHeaderView,
     QLabel,
     QProxyStyle,
@@ -109,7 +126,7 @@ from PyQt6.QtWidgets import (
 )
 
 from mc_designsystem.components import (
-    DSBadge,
+    DSCell,
     DSCellKind,
     DSPalette,
     DSSizeMode,
@@ -122,7 +139,7 @@ from mc_designsystem.components import (
 from mc_designsystem.components.tables._internal import metrics
 from mc_designsystem.tokens import DSLabelStyle, DSStatusType
 from tests.mocks import CallbackRecorderMock, SizedWidgetStub
-from tests.support.identifiers import TABLE_COLUMNS, TABLE_ROWS, identified_table
+from tests.support.identifiers import TABLE_COLUMNS, identified_table, table_rows
 
 
 class _TextMarginStyle(QProxyStyle):
@@ -133,6 +150,24 @@ class _TextMarginStyle(QProxyStyle):
         if element == QStyle.SubElement.SE_ItemViewItemText:
             return rect.adjusted(3, 0, -3, 0)
         return rect
+
+
+class CellSpy(DSCell):
+    """Cell that records the values it paints."""
+
+    WIDTH = 150
+
+    def __init__(self) -> None:
+        self.painted = []
+
+    def text(self, value) -> str:
+        return f"<{value}>"
+
+    def size(self, value) -> QSize:
+        return QSize(self.WIDTH, 10)
+
+    def paint(self, painter, box, value, option) -> None:
+        self.painted.append(value)
 
 
 def columns():
@@ -224,18 +259,16 @@ class TestTableContent:
         # Then
         assert table.to_text() == "Status\nPago"
 
-    def test_badge_cells_are_widgets_with_real_badges(self, make):
+    def test_badge_cell_is_painted_and_gives_its_text_to_the_model(self, make):
         # Given
         table = make(
             [DSTableColumn("Status", DSCellKind.BADGE)],
             [(DSTableBadge("Pago", DSStatusType.SUCCESS),)],
         )
         index = table._model.index(0, 0)
-        # When
-        cell = table._view.indexWidget(index)
-        # Then
-        assert cell.findChild(DSBadge).text == "Pago"
-        assert table._model.data(index, Qt.ItemDataRole.DisplayRole) == ""
+        # When / Then
+        assert table._view.indexWidget(index) is None
+        assert table._model.data(index, Qt.ItemDataRole.DisplayRole) == "Pago"
 
     def test_header_titles_are_uppercase_in_the_model(self, table):
         # When / Then
@@ -558,23 +591,159 @@ class TestTableWidgetFactory:
         assert widget in fixed.findChildren(QPushButton)
 
 
-class TestTableColumnStyle:
-    def test_column_style_overrides_the_kind_style_in_the_font_role(self, make):
-        # Given
-        table = make([DSTableColumn("A", style=DSLabelStyle.body_strong)], [("x",)])
+class TestTableUpdateRow:
+    def test_update_row_changes_only_that_row(self, table):
         # When
-        font = table._model.data(table._model.index(0, 0), Qt.ItemDataRole.FontRole)
+        table.update_row(1, ("#9", "New"))
         # Then
-        assert font == DSLabelStyle.body_strong.text_style.token.to_qfont()
-        assert font != DSLabelStyle.body.text_style.token.to_qfont()
+        assert table.to_text().splitlines()[1:4] == [
+            "#0\tRow 0",
+            "#9\tNew",
+            "#2\tRow 2",
+        ]
 
-    def test_column_without_style_keeps_the_kind_style(self, make):
+    def test_update_row_finds_the_row_by_its_key(self, make):
         # Given
-        table = make([DSTableColumn("A", DSCellKind.MONO)], [("x",)])
+        table = make(data=[DSTableRow(row, key=row[0]) for row in rows(3)])
         # When
-        font = table._model.data(table._model.index(0, 0), Qt.ItemDataRole.FontRole)
+        table.update_row("#2", ("#2", "New"))
         # Then
-        assert font == DSLabelStyle.mono.text_style.token.to_qfont()
+        assert table.to_text().splitlines()[3] == "#2\tNew"
+
+    def test_update_row_rejects_an_unknown_key(self, table):
+        # When / Then
+        with pytest.raises(ValueError, match="Unknown row"):
+            table.update_row("x", ("a", "b"))
+
+    def test_duplicate_row_keys_are_rejected(self, table):
+        # When / Then
+        with pytest.raises(ValueError, match="Duplicate row keys"):
+            table.set_rows([DSTableRow(("a", "b"), key=1)] * 2)
+        # Then
+        assert table._model.rowCount() == 6
+
+    def test_table_row_changes_the_highlight_and_a_tuple_keeps_it(self, table):
+        # When
+        table.update_row(1, DSTableRow(("a", "b"), DSStatusType.ERROR))
+        # Then
+        assert table._model.highlight_at(1, 0) is DSStatusType.ERROR
+        # When
+        table.update_row(1, ("c", "d"))
+        # Then
+        assert table._model.highlight_at(1, 0) is DSStatusType.ERROR
+
+    def test_update_row_repaints_only_its_cells(self, make, qtbot):
+        # Given
+        cell = CellSpy()
+        table = make(
+            [DSTableColumn("A", width=200, cell=cell)], [(i,) for i in range(6)]
+        )
+        qtbot.waitUntil(lambda: bool(cell.painted))
+        QApplication.processEvents()
+        cell.painted.clear()
+        # When
+        table.update_row(3, ("new",))
+        qtbot.waitUntil(lambda: bool(cell.painted))
+        # Then
+        assert cell.painted == ["new"]
+
+    def test_wider_value_widens_the_automatic_column(self, make):
+        # Given
+        table = make(
+            [DSTableColumn("A"), DSTableColumn("B", stretch=True)], [("x", "y")]
+        )
+        before = table.column_widths()[0]
+        # When
+        table.update_row(0, ("a much longer value", "y"))
+        # Then
+        assert table.column_widths()[0] > before
+
+    def test_longer_wrapped_text_grows_the_row(self, make):
+        # Given
+        table = make([DSTableColumn("A", wrap=True)], [("x",)])
+        before = table._view.rowHeight(0)
+        # When
+        table.update_row(0, ("word " * 60,))
+        # Then
+        assert table._view.rowHeight(0) > before
+        assert table._view.height() > before
+
+    def test_update_row_replaces_the_widget_of_the_row(self, make, qtbot):
+        # Given
+        old, new = QPushButton("Old"), QPushButton("New")
+        table = make(
+            [DSTableColumn("A"), DSTableColumn("B", DSCellKind.WIDGET)], [("x", old)]
+        )
+        # When
+        table.update_row(0, ("y", old))
+        # Then
+        assert old.isVisible()
+        # When
+        table.update_row(0, ("y", new))
+        # Then
+        assert new.isVisible()
+        qtbot.waitUntil(lambda: sip.isdeleted(old))
+
+
+class TestTableCustomCell:
+    def test_custom_cell_paints_and_gives_its_text(self, make, qtbot):
+        # Given
+        cell = CellSpy()
+        # When
+        table = make([DSTableColumn("A", cell=cell)], [(1,), (2,)])
+        qtbot.waitUntil(lambda: bool(cell.painted))
+        # Then
+        assert sorted(set(cell.painted)) == [1, 2]
+        assert table.to_text() == "A\n<1>\n<2>"
+        index = table._model.index(0, 0)
+        assert table._model.data(index, Qt.ItemDataRole.DisplayRole) == "<1>"
+
+    def test_only_the_visible_rows_are_painted(self, make, qtbot):
+        # Given
+        cell = CellSpy()
+        table = make([DSTableColumn("A", width=200, cell=cell)], show=False)
+        table.height_mode = DSSizeMode.FIXED
+        table.fixed_height = 200
+        table.set_rows([(i,) for i in range(5000)])
+        # When
+        table.resize(300, 250)
+        table.show()
+        qtbot.waitUntil(lambda: bool(cell.painted))
+        # Then
+        assert max(cell.painted) < 10
+
+    def test_taller_cell_grows_every_row(self, make):
+        # Given
+        cell = CellSpy()
+        cell.height = 60
+        # When
+        table = make([DSTableColumn("A", cell=cell)], [(1,), (2,)])
+        # Then
+        expected = 60 + 2 * metrics.CELL_PADDING_V + metrics.ROW_BORDER
+        assert [table._view.rowHeight(row) for row in (0, 1)] == [expected] * 2
+
+    def test_automatic_column_follows_the_cell_size(self, make):
+        # When
+        table = make(
+            [DSTableColumn("A", cell=CellSpy()), DSTableColumn("B", stretch=True)],
+            [(1, "x")],
+        )
+        # Then
+        assert table.column_widths()[0] >= CellSpy.WIDTH
+
+
+class TestTableColumnStyle:
+    def test_column_style_overrides_the_kind_style(self, make):
+        # Given
+        kind = make([DSTableColumn("A", DSCellKind.MONO)], [("x",)])
+        # When
+        styled = make(
+            [DSTableColumn("A", DSCellKind.MONO, style=DSLabelStyle.body_strong)],
+            [("x",)],
+        )
+        # Then
+        assert kind._delegate._cells[0].style is DSLabelStyle.mono
+        assert styled._delegate._cells[0].style is DSLabelStyle.body_strong
 
     def test_bolder_column_style_widens_the_auto_column(self, make):
         # Given
@@ -587,24 +756,13 @@ class TestTableColumnStyle:
 
 
 class TestTableHighlight:
-    def test_row_highlight_reports_status_and_background(self, table):
+    def test_row_highlight_reaches_every_column(self, table):
         # When
         table.set_row_highlight(1, DSStatusType.ERROR)
         # Then
         assert table._model.highlight_at(1, 0) is DSStatusType.ERROR
         assert table._model.highlight_at(1, 1) is DSStatusType.ERROR
         assert table._model.highlight_at(0, 0) is None
-        # When
-        index = table._model.index(1, 0)
-        # Then
-        assert (
-            table._model.data(index, Qt.ItemDataRole.BackgroundRole)
-            == DSStatusType.ERROR.background
-        )
-        assert (
-            table._model.data(table._model.index(0, 0), Qt.ItemDataRole.BackgroundRole)
-            is None
-        )
 
     def test_row_highlight_can_be_cleared(self, table):
         # Given
@@ -792,14 +950,14 @@ class TestTableHover:
 
 
 class TestTablePalette:
-    def test_set_palette_reaches_model_delegate_and_view(self, table):
+    def test_set_palette_reaches_delegate_and_view(self, table):
         # Given
         custom = replace(DSPalette(), canvas=QColor("#112233"))
         # When
         table.set_palette(custom)
         # Then
-        assert table._model.palette == custom
         assert table._delegate.palette == custom
+        assert table._view.palette == custom
         assert table.palette == custom
 
 
@@ -816,20 +974,21 @@ class TestTableIdentifier:
         assert orders.findChild(QWidget, "orders.custom_header") is not None
         assert orders.findChild(QWidget, "orders.custom_footer") is not None
 
-    def test_badge_cells_are_named_by_row_and_column_key(self, add):
+    def test_widget_cells_are_named_by_row_and_column_key(self, add):
         # When
         orders = add(identified_table("orders"))
         # Then
-        assert orders.findChild(DSBadge, "orders.cell.0.status").text == "Paid"
-        assert orders.findChild(DSBadge, "orders.cell.1.status").text == "Late"
+        for row, text in ((0, "Paid"), (1, "Late")):
+            cell = orders.findChild(QWidget, f"orders.cell.{row}.actions")
+            assert cell.findChild(QLabel).text() == text
 
     def test_rows_set_later_are_named(self, add):
         # Given
         orders = add(DSTable(TABLE_COLUMNS, identifier="orders"))
         # When
-        orders.set_rows(TABLE_ROWS)
+        orders.set_rows(table_rows())
         # Then
-        assert orders.findChild(DSBadge, "orders.cell.1.status") is not None
+        assert orders.findChild(QWidget, "orders.cell.1.actions") is not None
 
     def test_set_identifier_none_clears_the_parts(self, add):
         # Given
@@ -838,7 +997,7 @@ class TestTableIdentifier:
         orders.set_identifier(None)
         # Then
         assert orders.findChild(QTableView, "orders.table") is None
-        assert orders.findChild(DSBadge, "orders.cell.0.status") is None
+        assert orders.findChild(QWidget, "orders.cell.0.actions") is None
 
     def test_cell_rect_locates_the_cell_to_click_by_key(self, add):
         # Given
@@ -867,7 +1026,7 @@ class TestTableIdentifier:
         orders.show()
         header = orders._view.horizontalHeader()
         # When
-        rect = orders.header_rect("status")
+        rect = orders.header_rect("actions")
         # Then
         assert header.logicalIndexAt(rect.center()) == 1
         assert header.logicalIndexAt(orders.header_rect("order").center()) == 0

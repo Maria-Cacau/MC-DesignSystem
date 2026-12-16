@@ -10,7 +10,7 @@ from mc_designsystem.helpers import DSIdentifiable
 from mc_designsystem.tokens import DSPalette, DSStatusType
 
 from ..palette import DSPaletteable
-from ._badge_paint import ds_badge_size, ds_paint_badge
+from ._badge_paint import ds_badge_palette, ds_badge_size, ds_paint_badge
 from .types import DSBadgeSize
 
 
@@ -132,11 +132,7 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
         super().set_palette(palette or self._derived_palette())
 
     def _derived_palette(self) -> DSPalette:
-        if self._status is not None:
-            return self._status.palette
-        if self._accent is not None:
-            return DSPalette.from_accent(self._accent)
-        return DSPalette()
+        return ds_badge_palette(self._status, self._accent)
 
     def _refresh_palette(self) -> None:
         if not self._custom_palette:

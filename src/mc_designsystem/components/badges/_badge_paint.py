@@ -5,7 +5,7 @@ from functools import lru_cache
 from PyQt6.QtCore import QPointF, QRect, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFontMetrics, QFontMetricsF, QPainter
 
-from mc_designsystem.tokens import LAYOUT
+from mc_designsystem.tokens import LAYOUT, DSPalette, DSStatusType
 
 from .._box_paint import ds_paint_box
 from .types import DSBadgeSize
@@ -13,6 +13,19 @@ from .types import DSBadgeSize
 _GAP = LAYOUT.space4
 _BORDER = 1
 _UNBOUNDED = 2000
+
+
+@lru_cache(maxsize=64)
+def _palette(status: DSStatusType | None, accent: str | None) -> DSPalette:
+    if status is not None:
+        return status.palette
+    return DSPalette() if accent is None else DSPalette.from_accent(QColor(accent))
+
+
+def ds_badge_palette(status: DSStatusType | None, accent: QColor | None) -> DSPalette:
+    """Paleta do badge: a do `status`, a derivada do `accent` ou a padrão."""
+    name = None if accent is None else accent.name(QColor.NameFormat.HexArgb)
+    return _palette(status, name)
 
 
 @lru_cache(maxsize=1024)

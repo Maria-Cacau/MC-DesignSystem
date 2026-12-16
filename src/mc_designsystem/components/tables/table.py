@@ -1,6 +1,6 @@
 """Tabela do design system."""
 
-from collections.abc import Callable, Hashable
+from collections.abc import Callable, Container, Hashable
 from dataclasses import replace
 
 from PyQt6.QtCore import QModelIndex, QRect
@@ -18,11 +18,18 @@ from ..types import DSSizeMode
 from ._internal.bands import _DSBand, _DSSlot
 from ._internal.cells import _DSTableCells
 from ._internal.lazy_cells import _DSLazyCells
-from ._internal.metrics import FOOTER_BORDER, HEADER_BORDER, cell_text, column_key
+from ._internal.metrics import (
+    FOOTER_BORDER,
+    HEADER_BORDER,
+    cell_text,
+    column_cell,
+    column_key,
+    row_height,
+)
 from ._internal.model import _DSTableModel
 from ._internal.sizing import _DSTableSizing
 from ._internal.view import _DSRowDelegate, _DSTableView
-from .types import DSCellKind, DSTableColumn
+from .types import DSCellKind, DSTableColumn, DSTableRow
 
 
 def _check_mode(mode: DSSizeMode) -> None:
@@ -50,8 +57,9 @@ class DSTable(DSContainer):
     `height_mode` e `fixed_height` podem ser alterados depois de criada.
     Em FIT a tabela cresce até mostrar todas as linhas (a página rola); em FIXED a
     altura trava em `fixed_height` e as linhas rolam dentro da tabela.
-    Colunas BADGE usam um `DSBadge` real por célula: com milhares de linhas isso
-    pesa, e a troca por pintura via delegate não muda a API.
+    As células de texto e de badge são desenhadas, e só nas linhas visíveis: o total de linhas quase
+    não pesa. Para outro desenho, crie um `DSCell` e coloque em `DSTableColumn.cell`.
+    `update_row` troca uma linha só.
     Colunas WIDGET colocam o widget recebido em cada célula, alinhado por `align` e com o padding
     da célula: a tabela assume a posse dele e o descarta quando `set_rows` roda de novo. A coluna
     automática acompanha a largura do `sizeHint` do widget, e a linha cresce até o mais alto da
@@ -109,9 +117,15 @@ class DSTable(DSContainer):
             raise ValueError(f"Duplicate column keys: {explicit!r}")
         self._columns = [replace(column) for column in columns]
 
-        self._model = _DSTableModel(self._columns, self.palette)
-        self._delegate = _DSRowDelegate(self._columns, self.palette)
-        self._view = _DSTableView(self._model, self._delegate, self.palette)
+        renderers = [column_cell(column) for column in self._columns]
+
+        self._model = _DSTableModel(self._columns, renderers)
+        self._delegate = _DSRowDelegate(
+            self._model, self._columns, renderers, self.palette
+        )
+        self._view = _DSTableView(
+            self._model, self._delegate, self.palette, row_height(renderers)
+        )
         self._view.entered.connect(self._on_hover)
         self._view.left.connect(lambda: self._on_hover(QModelIndex()))
         self._header_slot: _DSSlot | None = None
@@ -127,7 +141,7 @@ class DSTable(DSContainer):
 
         self._cells = _DSTableCells(self._view, self._model, self._columns)
         self._sizing = _DSTableSizing(
-            self._columns, self._model, self._view, self._cells
+            self._columns, self._model, self._view, self._cells, renderers
         )
 
         self._view.resized.connect(self._sizing.follow_resize)
@@ -144,13 +158,22 @@ class DSTable(DSContainer):
         self._cells.reset()
         if self._lazy is not None:
             self._lazy.measure_hints()
-        self._cells.fill(
-            self._model.rows, () if self._lazy is None else self._lazy.factories
-        )
-        self._cells.name_badge_cells(self._identifier)
+        self._cells.fill(self._model.rows, self._factories)
         self._cells.name_widget_cells(self._identifier)
         self._sizing.refresh_content_widths()
         self._sizing.apply_height()
+
+    def update_row(self, key: Hashable, row: tuple | list | DSTableRow) -> None:
+        """Troca os valores de uma linha e redesenha só ela.
+
+        `key` é a `DSTableRow.key` dada em `set_rows`; sem ela, a posição. Um `DSTableRow` troca também o
+        destaque; uma tupla o mantém. Chave desconhecida levanta `ValueError`.
+        """
+        position = self._model.position_of(key)
+        self._model.update_row(position, row)
+        self._cells.update_row(position, self._model.rows[position], self._factories)
+        self._cells.name_widget_cells(self._identifier)
+        self._sizing.follow_row(position)
 
     def set_widget_factory(
         self, column: Hashable, factory: Callable[[int], QWidget] | None
@@ -328,7 +351,8 @@ class DSTable(DSContainer):
         """Exporta como TSV: títulos, linhas e rodapé. Badge vira o texto do badge; widget, o `accessibleName`."""
         lines = ["\t".join(column.title for column in self._columns)]
         lines += [
-            "\t".join(cell_text(value) for value in row) for row in self._model.rows
+            "\t".join(self._value_text(i, value) for i, value in enumerate(row))
+            for row in self._model.rows
         ]
         if self.footer_row is not None:
             lines.append("\t".join(cell_text(value) for value in self.footer_row))
@@ -359,10 +383,19 @@ class DSTable(DSContainer):
         ):
             if widget is not None:
                 ds_apply_part_name(widget, identifier, part)
-        self._cells.name_badge_cells(identifier)
         self._cells.name_widget_cells(identifier)
 
     # ── Interno ──────────────────────────────────────────────────────────────
+
+    @property
+    def _factories(self) -> Container[int]:
+        return () if self._lazy is None else self._lazy.factories
+
+    def _value_text(self, position: int, value) -> str:
+        column = self._columns[position] if position < len(self._columns) else None
+        if column is None or column.cell is None:
+            return cell_text(value)
+        return column.cell.text(value)
 
     def _new_band(self, top: int, bottom: int, role: DSPaletteRole) -> _DSBand:
         band = _DSBand(self._columns, self.palette, top, bottom, role)
@@ -378,7 +411,6 @@ class DSTable(DSContainer):
     def _apply_palette(self) -> None:
         super()._apply_palette()
         palette = self.palette
-        self._model.palette = palette
         self._delegate.palette = palette
         self._view.apply_palette(palette)
         for part in (
