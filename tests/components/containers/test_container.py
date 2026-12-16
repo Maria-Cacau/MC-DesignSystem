@@ -5,6 +5,8 @@
 - Palette change keeps the margins set by the caller
 - Shadow follows the container
 - Shadow moves to the new parent
+- Container survives the end of its old parent
+- Shadow is hidden when the container is deleted
 - Shadow stays right behind the container
 - Container defaults
 - Container without shadow has no effect
@@ -18,6 +20,7 @@
 from dataclasses import replace
 
 import pytest
+from PyQt6 import sip
 from PyQt6.QtCore import QRect
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QWidget
@@ -154,6 +157,32 @@ class TestContainerShadow:
         # Then
         assert container._backdrop.parentWidget() is other
         assert container._backdrop.isVisible()
+
+    def test_container_survives_the_end_of_its_old_parent(self, qtbot, add):
+        # Given
+        old, new = QWidget(), add(QWidget())
+        old.show()
+        new.show()
+        container = DSContainer(parent=old)
+        container.show()
+        # When
+        container.setParent(None)
+        sip.delete(old)
+        container.setParent(new)
+        container.show()
+        # Then
+        assert container._backdrop.parentWidget() is new
+        assert container._backdrop.isVisible()
+
+    def test_shadow_is_hidden_when_the_container_is_deleted(self, host):
+        # Given
+        container = DSContainer(parent=host)
+        container.show()
+        shadow = container._backdrop
+        # When
+        sip.delete(container)
+        # Then
+        assert shadow.isHidden()
 
     def test_shadow_stays_right_behind_the_container(self, host):
         # Given
