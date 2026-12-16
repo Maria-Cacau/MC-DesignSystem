@@ -115,7 +115,7 @@ from mc_designsystem.components import (
     DSTableColumn,
     DSTableRow,
 )
-from mc_designsystem.components.tables.support import metrics
+from mc_designsystem.components.tables._internal import metrics
 from mc_designsystem.tokens import DSLabelStyle, DSStatusType
 from tests.mocks import CallbackRecorderMock, SizedWidgetStub
 from tests.support.identifiers import TABLE_COLUMNS, TABLE_ROWS, identified_table
