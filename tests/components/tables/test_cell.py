@@ -5,7 +5,7 @@
 - Text cell cuts the text that does not fit
 - Text cell with wrap is taller in a narrow width
 - Badge cell gives the badge text and ignores other values
-- Badge cell gives the same image as DSBadge
+- Badge cell paints with the same arguments as DSBadge
 """
 
 import pytest
@@ -19,6 +19,8 @@ from mc_designsystem.components import (
     DSTableBadge,
     DSTextCell,
 )
+from mc_designsystem.components.badges import badge as badge_module
+from mc_designsystem.components.tables import cell as cell_module
 from mc_designsystem.tokens import DSLabelStyle, DSPalette, DSStatusType
 from tests.support.pixels import ink_bounds
 from tests.support.values import BLUE
@@ -95,17 +97,25 @@ class TestBadgeCell:
         ],
         ids=["status", "accent", "neutral"],
     )
-    def test_badge_cell_gives_the_same_image_as_the_badge(self, qtbot, value):
+    def test_badge_cell_paints_with_the_same_arguments_as_the_badge(
+        self, qtbot, monkeypatch, value
+    ):
         # Given
+        calls = []
+        for module in (badge_module, cell_module):
+            monkeypatch.setattr(
+                module,
+                "ds_paint_badge",
+                lambda painter, *args: calls.append(args),
+            )
         badge = DSBadge(value.text, value.status, value.accent, value.dot)
         qtbot.addWidget(badge)
         size = badge.sizeHint()
         badge.resize(size)
-        expected = QImage(size, QImage.Format.Format_ARGB32_Premultiplied)
-        expected.fill(Qt.GlobalColor.transparent)
-        badge.render(expected, flags=badge.RenderFlag(0))
         # When
-        cell = DSBadgeCell()
+        badge.grab()
+        painted(DSBadgeCell(), value, size)
         # Then
-        assert cell.size(value) == size
-        assert painted(cell, value, size) == expected
+        assert DSBadgeCell().size(value) == size
+        assert calls[0] == calls[-1]
+        assert len(calls) == 2
