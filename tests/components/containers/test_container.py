@@ -6,6 +6,7 @@
 - Shadow follows the container
 - Shadow moves to the new parent
 - Container survives the end of its old parent
+- Container without parent has no shadow window
 - Shadow is hidden when the container is deleted
 - Shadow stays right behind the container
 - Container defaults
@@ -173,6 +174,18 @@ class TestContainerShadow:
         # Then
         assert container._backdrop.parentWidget() is new
         assert container._backdrop.isVisible()
+
+    def test_container_without_parent_has_no_shadow_window(self, host, add):
+        # Given
+        container = add(DSContainer(parent=host))
+        container.show()
+        # When
+        container.setParent(None)
+        container.show()
+        container.resize(200, 150)
+        container.set_palette(None)
+        # Then
+        assert container._backdrop.isHidden()
 
     def test_shadow_is_hidden_when_the_container_is_deleted(self, host):
         # Given

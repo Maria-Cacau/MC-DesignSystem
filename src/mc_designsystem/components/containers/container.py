@@ -246,10 +246,13 @@ class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
         self._sync_backdrop()
 
     def _sync_backdrop(self) -> None:
-        if self._backdrop is not None:
-            self._backdrop.follow(
-                self.geometry(), self.isVisible() and self._casts_shadow()
-            )
+        if self._backdrop is None:
+            return
+        # Sem pai, a sombra seria uma janela própria.
+        has_parent = self._backdrop.parentWidget() is not None
+        self._backdrop.follow(
+            self.geometry(), has_parent and self.isVisible() and self._casts_shadow()
+        )
 
     @override
     def changeEvent(self, event: QEvent) -> None:
