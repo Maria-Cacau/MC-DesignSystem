@@ -11,16 +11,20 @@
 - Custom palette is not overwritten by set status
 - Set palette none returns to derived palette
 - Dot flag
-- Dot and text use on tint
+- Dot uses on tint
+- Badge is a single widget without stylesheet
+- Text is the accessible name
 - Background uses tint
 - Neutral background is surface with a subtle border
 - Neutral stands out from surface subtle
 - Status accent and custom palette keep tint without border
+- Accent badge has no border
 - Set status leaves and returns to neutral
 - Set text
 - Size tokens
-- Size is applied to layout and dot
-- Pill radius is half of the height
+- Dot adds its size and the gap
+- Badge and paint function give the same image
+- Text is cut when the space is short
 - Small badge is shorter than medium
 - Width grows with text
 - Identifier names the root
@@ -30,19 +34,42 @@
 - Set border none returns to the default rule
 """
 
-import re
-
 import pytest
+from PyQt6.QtCore import QRect
+from PyQt6.QtGui import QColor, QImage, QPainter
 from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.components import DSBadge, DSBadgeSize
+from mc_designsystem.components.badges._badge_paint import ds_badge_size, ds_paint_badge
 from mc_designsystem.tokens import (
     TYPOGRAPHY,
     DSPalette,
     DSStatusType,
-    qss_color,
 )
 from tests.support.values import BLUE
+
+
+def rendered(badge: DSBadge) -> QImage:
+    badge.resize(badge.sizeHint())
+    return badge.grab().toImage()
+
+
+def background(badge: DSBadge) -> QColor:
+    """Color between the edge and the text, where nothing else is drawn."""
+    image = rendered(badge)
+    return image.pixelColor(image.width() - 4, image.height() // 2)
+
+
+def border_color(badge: DSBadge) -> QColor:
+    image = rendered(badge)
+    return image.pixelColor(image.width() // 2, 0)
+
+
+def dot_color(badge: DSBadge) -> QColor:
+    image = rendered(badge)
+    border = 1 if badge.has_border else 0
+    x = border + badge.size.padding_h + badge.size.dot_size // 2
+    return image.pixelColor(x, image.height() // 2)
 
 
 @pytest.fixture
@@ -147,27 +174,40 @@ class TestBadge:
         # Then
         assert badge.dot is True
 
-    def test_dot_and_text_use_on_tint(self, make):
+    def test_dot_uses_on_tint(self, make):
         # Given
         badge = make("x", status=DSStatusType.ERROR)
-        palette = badge.palette
         # When / Then
-        assert badge._dot.color == palette.on_tint
-        assert qss_color(palette.on_tint) in badge._label.styleSheet()
+        assert dot_color(badge) == badge.palette.on_tint
 
     def test_background_uses_tint(self, make):
         # When
         badge = make("x", status=DSStatusType.ERROR)
         # Then
-        assert qss_color(badge.palette.tint) in badge.styleSheet()
+        assert background(badge) == badge.palette.tint
 
     def test_neutral_background_is_surface_with_subtle_border(self, make):
         # When
         badge = make("x")
         # Then
-        style = badge.styleSheet()
-        assert f"background-color: {qss_color(badge.palette.surface)}" in style
-        assert f"border: 1px solid {qss_color(badge.palette.border_subtle)}" in style
+        assert background(badge) == badge.palette.surface
+        assert border_color(badge) == badge.palette.border_subtle
+
+    def test_badge_is_a_single_widget_without_stylesheet(self, make):
+        # When
+        badge = make("x", status=DSStatusType.ERROR)
+        # Then
+        assert badge.findChildren(QWidget) == []
+        assert badge.styleSheet() == ""
+
+    def test_text_is_the_accessible_name(self, make):
+        # Given
+        badge = make("Pago")
+        assert badge.accessibleName() == "Pago"
+        # When
+        badge.set_text("Pendente")
+        # Then
+        assert badge.accessibleName() == "Pendente"
 
     def test_neutral_stands_out_from_surface_subtle(self, make):
         # When
@@ -179,7 +219,6 @@ class TestBadge:
         "kwargs",
         [
             {"status": DSStatusType.ERROR},
-            {"accent": BLUE},
             {"palette": DSPalette()},
         ],
     )
@@ -187,9 +226,12 @@ class TestBadge:
         # When
         badge = make("x", **kwargs)
         # Then
-        style = badge.styleSheet()
-        assert f"background-color: {qss_color(badge.palette.tint)}" in style
-        assert "border: none" in style
+        assert background(badge) == badge.palette.tint
+        assert not badge.has_border
+
+    def test_accent_badge_has_no_border(self, make):
+        # When / Then
+        assert not make("x", accent=BLUE).has_border
 
     def test_set_status_leaves_and_returns_to_neutral(self, make):
         # Given
@@ -197,11 +239,12 @@ class TestBadge:
         # When
         badge.set_status(DSStatusType.ERROR)
         # Then
-        assert "border: none" in badge.styleSheet()
+        assert background(badge) == badge.palette.tint
         # When
         badge.set_status(None)
         # Then
-        assert "1px solid" in badge.styleSheet()
+        assert background(badge) == badge.palette.surface
+        assert border_color(badge) == badge.palette.border_subtle
 
     def test_set_text(self, make):
         # Given
@@ -227,24 +270,56 @@ class TestBadge:
         assert size.dot_size == dot
 
     @pytest.mark.parametrize("size", list(DSBadgeSize), ids=lambda s: s.name)
-    def test_size_is_applied_to_layout_and_dot(self, make, size):
-        # Given
-        badge = make("x", size=size)
+    def test_dot_adds_its_size_and_the_gap(self, make, size):
         # When
-        margins = badge.layout().contentsMargins()
+        difference = (
+            make("x", size=size).sizeHint().width()
+            - make("x", size=size, dot=False).sizeHint().width()
+        )
         # Then
-        assert (margins.left(), margins.right()) == (size.padding_h, size.padding_h)
-        assert (margins.top(), margins.bottom()) == (size.padding_v, size.padding_v)
-        assert badge._dot.diameter == size.dot_size
+        assert difference == size.dot_size + 4
 
-    def test_pill_radius_is_half_of_the_height(self, make):
+    @pytest.mark.parametrize("size", list(DSBadgeSize), ids=lambda s: s.name)
+    @pytest.mark.parametrize("border", [True, False])
+    def test_badge_and_paint_function_give_the_same_image(self, make, size, border):
         # Given
-        badge = make("Novo")
-        badge.show()
-        badge.resize(badge.sizeHint())
-        radius = int(re.search(r"border-radius: (\d+)px", badge.styleSheet()).group(1))
-        # When / Then
-        assert radius == min(badge.height(), badge.sizeHint().height()) // 2
+        badge = make("Pago", status=DSStatusType.ERROR, size=size, border=border)
+        expected = rendered(badge)
+        palette = badge.palette
+        # When
+        image = QImage(expected.size(), expected.format())
+        image.setDevicePixelRatio(expected.devicePixelRatio())
+        image.fill(badge.grab().toImage().pixelColor(0, 0))
+        painter = QPainter(image)
+        ds_paint_badge(
+            painter,
+            QRect(
+                badge.rect().topLeft(),
+                ds_badge_size("Pago", dot=True, size=size, border=border),
+            ),
+            "Pago",
+            palette.tint,
+            palette.on_tint,
+            palette.border_subtle if border else None,
+            dot=True,
+            size=size,
+        )
+        painter.end()
+        # Then
+        middle = QRect(
+            badge.height() // 2, 0, badge.width() - badge.height(), badge.height()
+        )
+        assert image.copy(middle) == expected.copy(middle)
+
+    def test_text_is_cut_when_the_space_is_short(self, make):
+        # Given
+        badge = make("a much longer text", status=DSStatusType.ERROR, dot=False)
+        badge.resize(60, badge.sizeHint().height())
+        # When
+        image = badge.grab().toImage()
+        # Then
+        column = [image.pixelColor(56, y) for y in range(4, image.height() - 4)]
+        assert {c.name() for c in column} == {badge.palette.tint.name()}
 
     def test_small_badge_is_shorter_than_medium(self, make):
         # When / Then
@@ -286,12 +361,9 @@ class TestBadgeBorder:
         status_on = make("x", status=DSStatusType.ERROR, border=True)
         # Then
         assert not neutral_off.has_border
-        assert "border: none" in neutral_off.styleSheet()
+        assert border_color(neutral_off) == neutral_off.palette.surface
         assert status_on.has_border
-        assert (
-            f"border: 1px solid {qss_color(status_on.palette.border_subtle)}"
-            in status_on.styleSheet()
-        )
+        assert border_color(status_on) == status_on.palette.border_subtle
 
     def test_border_follows_the_palette_border_color(self, make):
         # Given
@@ -299,7 +371,7 @@ class TestBadgeBorder:
         # When
         badge = make("x", palette=palette, border=True)
         # Then
-        assert f"border: 1px solid {qss_color(BLUE)}" in badge.styleSheet()
+        assert border_color(badge) == BLUE
 
     def test_set_border_none_returns_to_the_default_rule(self, make):
         # Given
