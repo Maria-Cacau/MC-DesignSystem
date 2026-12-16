@@ -14,6 +14,13 @@
 - Dot uses on tint
 - Badge is a single widget without stylesheet
 - Text is the accessible name
+- Custom accessible name survives set text
+- Text uses on tint
+- Changing the size hint does not affect other badges
+- Set text resizes the badge inside a layout
+- Changes repaint the badge
+- Narrow bordered badge keeps the rounded corners
+- Right to left puts the dot on the right
 - Background uses tint
 - Neutral background is surface with a subtle border
 - Neutral stands out from surface subtle
@@ -35,8 +42,9 @@
 """
 
 import pytest
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QImage
-from PyQt6.QtWidgets import QWidget
+from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
 from mc_designsystem.components import DSBadge, DSBadgeSize
 from mc_designsystem.tokens import (
@@ -207,6 +215,82 @@ class TestBadge:
         # Then
         assert badge.accessibleName() == "Pendente"
 
+    def test_custom_accessible_name_survives_set_text(self, make):
+        # Given
+        badge = make("Pago")
+        badge.setAccessibleName("Payment status")
+        # When
+        badge.set_text("Pendente")
+        # Then
+        assert badge.accessibleName() == "Payment status"
+
+    def test_text_uses_on_tint(self, make):
+        # Given
+        palette = DSPalette(tint=QColor("white"), on_tint=BLUE)
+        badge = make("MMMM", palette=palette, dot=False)
+        # When
+        image = rendered(badge)
+        # Then
+        colors = [
+            image.pixelColor(x, y)
+            for x in range(8, image.width() - 8)
+            for y in range(image.height())
+        ]
+        assert BLUE in colors
+
+    def test_changing_the_size_hint_does_not_affect_other_badges(self, make):
+        # Given
+        badge, other = make("Pago"), make("Pago")
+        width = other.sizeHint().width()
+        # When
+        badge.sizeHint().setWidth(500)
+        # Then
+        assert badge.sizeHint().width() == width
+        assert other.sizeHint().width() == width
+
+    def test_set_text_resizes_the_badge_inside_a_layout(self, make, qtbot):
+        # Given
+        host = QWidget()
+        qtbot.addWidget(host)
+        badge = make("x")
+        layout = QHBoxLayout(host)
+        layout.addWidget(badge)
+        layout.addStretch()
+        host.resize(600, 60)
+        host.show()
+        # When
+        badge.set_text("a much longer text")
+        # Then
+        qtbot.waitUntil(lambda: badge.width() == badge.sizeHint().width())
+
+    @pytest.mark.parametrize(
+        "change",
+        [
+            lambda badge: badge.set_text("y"),
+            lambda badge: badge.set_status(DSStatusType.ERROR),
+        ],
+        ids=["text", "status"],
+    )
+    def test_changes_repaint_the_badge(self, make, monkeypatch, change):
+        # Given
+        badge = make("x")
+        updates = []
+        monkeypatch.setattr(badge, "update", lambda: updates.append(True))
+        # When
+        change(badge)
+        # Then
+        assert updates
+
+    def test_right_to_left_puts_the_dot_on_the_right(self, make):
+        # Given
+        badge = make("x", status=DSStatusType.ERROR)
+        badge.setLayoutDirection(Qt.LayoutDirection.RightToLeft)
+        # When
+        image = rendered(badge)
+        # Then
+        x = image.width() - 1 - badge.size.padding_h - badge.size.dot_size // 2
+        assert image.pixelColor(x, image.height() // 2) == badge.palette.on_tint
+
     def test_neutral_stands_out_from_surface_subtle(self, make):
         # When
         palette = make("x").palette
@@ -286,6 +370,18 @@ class TestBadge:
         # Then
         assert image.pixelColor(0, 0) != badge.palette.tint
         assert image.pixelColor(6, 1) == badge.palette.tint
+
+    def test_narrow_bordered_badge_keeps_the_rounded_corners(self, make):
+        # Given
+        palette = DSPalette(border_subtle=BLUE)
+        badge = make("3", palette=palette, border=True, dot=False)
+        badge.resize(9, 20)
+        # When
+        image = badge.grab().toImage()
+        # Then
+        assert image.pixelColor(0, 0) != BLUE
+        assert image.pixelColor(4, 0) == BLUE
+        assert image.pixelColor(0, 10) == BLUE
 
     def test_text_is_cut_when_the_space_is_short(self, make):
         # Given

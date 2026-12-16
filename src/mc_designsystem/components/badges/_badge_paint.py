@@ -16,16 +16,21 @@ _UNBOUNDED = 2000
 
 
 @lru_cache(maxsize=1024)
-def ds_badge_size(text: str, dot: bool, size: DSBadgeSize, border: bool) -> QSize:
-    """Tamanho do badge com o `text`; a borda soma 1px de cada lado."""
+def _ds_text_size(text: str, size: DSBadgeSize) -> tuple[int, int]:
     label = QFontMetrics(size.font.to_qfont()).boundingRect(
         0, 0, _UNBOUNDED, _UNBOUNDED, int(Qt.AlignmentFlag.AlignLeft), text
     )
+    return label.width(), label.height()
+
+
+def ds_badge_size(text: str, dot: bool, size: DSBadgeSize, border: bool) -> QSize:
+    """Tamanho do badge com o `text`; a borda soma 1px de cada lado."""
+    width, height = _ds_text_size(text, size)
     edge = 2 * _BORDER if border else 0
     lead = size.dot_size + _GAP if dot else 0
     return QSize(
-        2 * size.padding_h + lead + label.width() + edge,
-        2 * size.padding_v + label.height() + edge,
+        2 * size.padding_h + lead + width + edge,
+        2 * size.padding_v + height + edge,
     )
 
 
@@ -51,16 +56,21 @@ def ds_paint_badge(
             rect.adjusted(inset, 0, -inset, 0), Qt.ClipOperation.IntersectClip
         )
     painter.setRenderHint(QPainter.RenderHint.Antialiasing)
-    left = rect.left() + inset
+    dot_left = text_left = rect.left() + inset
+    if dot:
+        text_left += size.dot_size + _GAP
+    if painter.layoutDirection() == Qt.LayoutDirection.RightToLeft:
+        mirror = rect.left() + rect.right() + 1
+        dot_left = mirror - dot_left - size.dot_size
+        text_left = mirror - text_left - _ds_text_size(text, size)[0]
     if dot:
         top = rect.top() + (rect.height() - size.dot_size) / 2
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(foreground)
-        painter.drawEllipse(QRectF(left, top, size.dot_size, size.dot_size))
-        left += size.dot_size + _GAP
+        painter.drawEllipse(QRectF(dot_left, top, size.dot_size, size.dot_size))
     # Centrado pela altura das maiúsculas: pela altura da linha, o texto parece baixo na pílula.
     baseline = rect.top() + (rect.height() + QFontMetricsF(font).capHeight()) / 2
     painter.setFont(font)
     painter.setPen(foreground)
-    painter.drawText(QPointF(left, baseline), text)
+    painter.drawText(QPointF(text_left, baseline), text)
     painter.restore()
