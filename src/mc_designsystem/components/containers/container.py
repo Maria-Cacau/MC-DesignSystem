@@ -23,7 +23,7 @@ from mc_designsystem.helpers import DSIdentifiable
 from mc_designsystem.tokens import LAYOUT, DSPalette, DSShadows
 
 from ..palette import DSPaletteable
-from ._card_paint import ds_card_mask, ds_paint_card
+from ._internal.card_paint import ds_card_mask, ds_paint_card
 from .style import DSContainerStyle
 
 _DEFAULT_PADDING = LAYOUT.space16
