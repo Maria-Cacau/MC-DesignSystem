@@ -18,7 +18,7 @@ from mc_designsystem.components.scroll.scroll_bar import (
 )
 from mc_designsystem.tokens import DSPalette
 
-from ...containers._card_paint import ds_card_mask
+from ...containers._internal.card_paint import ds_card_mask
 
 from ..cell import DSCell, DSCellOption
 from ..types import DSTableColumn

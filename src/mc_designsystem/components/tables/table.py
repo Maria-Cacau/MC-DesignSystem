@@ -16,7 +16,7 @@ from mc_designsystem.helpers import (
 from mc_designsystem.tokens import DSPalette, DSPaletteRole, DSShadows, DSStatusType
 
 from ..containers import DSContainer, DSContainerStyle
-from ..containers._card_paint import ds_card_mask, ds_paint_card
+from ..containers._internal.card_paint import ds_card_mask, ds_paint_card
 from ..types import DSSizeMode
 from ._internal.bands import _DSBand, _DSSlot
 from ._internal.cells import _DSTableCells
