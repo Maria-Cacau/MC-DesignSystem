@@ -45,6 +45,7 @@ TestTableUpdateRow:
 - Update row finds the row by its key
 - Update row rejects an unknown key
 - Duplicate row keys are rejected
+- Key equal to another position is not a duplicate
 - Table row changes the highlight and a tuple keeps it
 - Update row repaints only its cells
 - Wider value widens the automatic column
@@ -53,6 +54,7 @@ TestTableUpdateRow:
 
 TestTableCustomCell:
 - Custom cell paints and gives its text
+- Widget column does not take a cell
 - Only the visible rows are painted
 - Taller cell grows every row
 - Automatic column follows the cell size
@@ -622,6 +624,14 @@ class TestTableUpdateRow:
         # Then
         assert table._model.rowCount() == 6
 
+    def test_key_equal_to_another_position_is_not_a_duplicate(self, table):
+        # Given
+        table.set_rows([DSTableRow(("a", "b"), key=1), ("c", "d")])
+        # When
+        table.update_row(1, ("new", "b"))
+        # Then
+        assert table.to_text().splitlines()[1:] == ["new\tb", "c\td"]
+
     def test_table_row_changes_the_highlight_and_a_tuple_keeps_it(self, table):
         # When
         table.update_row(1, DSTableRow(("a", "b"), DSStatusType.ERROR))
@@ -697,6 +707,11 @@ class TestTableCustomCell:
         assert table.to_text() == "A\n<1>\n<2>"
         index = table._model.index(0, 0)
         assert table._model.data(index, Qt.ItemDataRole.DisplayRole) == "<1>"
+
+    def test_widget_column_does_not_take_a_cell(self):
+        # When / Then
+        with pytest.raises(ValueError, match="WIDGET"):
+            DSTable([DSTableColumn("A", DSCellKind.WIDGET, cell=CellSpy())])
 
     def test_only_the_visible_rows_are_painted(self, make, qtbot):
         # Given

@@ -115,6 +115,8 @@ class DSTable(DSContainer):
         explicit = [column.key for column in columns if column.key is not None]
         if len(set(explicit)) != len(explicit):
             raise ValueError(f"Duplicate column keys: {explicit!r}")
+        if any(c.kind is DSCellKind.WIDGET and c.cell is not None for c in columns):
+            raise ValueError("A WIDGET column does not take a cell")
         self._columns = [replace(column) for column in columns]
 
         renderers = [column_cell(column) for column in self._columns]

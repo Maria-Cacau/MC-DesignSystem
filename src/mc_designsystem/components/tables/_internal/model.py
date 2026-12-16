@@ -19,6 +19,7 @@ class _DSTableModel(QAbstractTableModel):
         self._columns = columns
         self._cells = cells
         self._rows: list[list] = []
+        self._keys: list[Hashable | None] = []
         self._positions: dict[Hashable, int] = {}
         self._highlights: list[DSStatusType | None] = []
 
@@ -33,13 +34,11 @@ class _DSTableModel(QAbstractTableModel):
 
     def set_rows(self, rows: list) -> None:
         keys = [row.key if isinstance(row, DSTableRow) else None for row in rows]
-        positions = {
-            position if key is None else key: position
-            for position, key in enumerate(keys)
-        }
-        if len(positions) != len(rows):
+        positions = {key: i for i, key in enumerate(keys) if key is not None}
+        if len(positions) != len(keys) - keys.count(None):
             raise ValueError("Duplicate row keys")
         self.beginResetModel()
+        self._keys = keys
         self._positions = positions
         self._rows = [
             list(row.values if isinstance(row, DSTableRow) else row) for row in rows
@@ -50,10 +49,13 @@ class _DSTableModel(QAbstractTableModel):
         self.endResetModel()
 
     def position_of(self, key: Hashable) -> int:
-        """Posição da linha de chave `key`."""
-        if key not in self._positions:
-            raise ValueError(f"Unknown row: {key!r}")
-        return self._positions[key]
+        """Posição da linha de chave `key`; a linha sem chave é achada pela própria posição."""
+        if key in self._positions:
+            return self._positions[key]
+        is_position = isinstance(key, int) and 0 <= key < len(self._keys)
+        if is_position and self._keys[key] is None:
+            return key
+        raise ValueError(f"Unknown row: {key!r}")
 
     def update_row(self, position: int, row: tuple | list | DSTableRow) -> None:
         """Troca os valores da linha; só um `DSTableRow` troca também o destaque."""
