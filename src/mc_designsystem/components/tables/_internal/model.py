@@ -90,10 +90,15 @@ class _DSTableModel(QAbstractTableModel):
         sections: tuple[DSTableSection | DSTableBand, ...],
         lines: _DSSectionLines | None,
     ) -> None:
+        values = [
+            list(row.values if isinstance(row, DSTableRow) else row) for row in rows
+        ]
         keys = [row.key if isinstance(row, DSTableRow) else None for row in rows]
         positions = {key: i for i, key in enumerate(keys) if key is not None}
         if len(positions) != len(keys) - keys.count(None):
             raise ValueError("Duplicate row keys")
+        if len({section.key for section in sections}) != len(sections):
+            raise ValueError("Duplicate section keys")
         if self.lines is not None or lines is not None:
             # O cabeçalho vertical guarda a altura de cada linha entre resets; sem linhas, ele esquece.
             self.beginResetModel()
@@ -107,12 +112,10 @@ class _DSTableModel(QAbstractTableModel):
         count = len(rows) if lines is None else len(lines.kinds)
         self._rows = [[]] * count
         self._highlights = [None] * count
-        for position, row in zip(self.items, rows, strict=True):
+        for position, row, cells in zip(self.items, rows, values, strict=True):
+            self._rows[position] = cells
             if isinstance(row, DSTableRow):
                 self._highlights[position] = row.highlight
-            self._rows[position] = list(
-                row.values if isinstance(row, DSTableRow) else row
-            )
         self.endResetModel()
 
     def row_of(self, key: Hashable) -> int:

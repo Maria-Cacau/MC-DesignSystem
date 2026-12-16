@@ -119,6 +119,8 @@ class _DSRowDelegate(QStyledItemDelegate):
         for block, kind, card in lines.cards(view, exposed.top(), exposed.bottom()):
             row = lines.first[block]
             bottom = view.rowViewportPosition(row) + view.rowHeight(row)
+            if kind is _DSLine.SECTION:
+                self._fill_titles(painter, row + 1)
             painter.save()
             if kind is _DSLine.SECTION:
                 top = card.top() + CARD_BORDER
@@ -137,6 +139,19 @@ class _DSRowDelegate(QStyledItemDelegate):
                 painter, box, self._model.sections[block], option
             )
             painter.restore()
+
+    def _fill_titles(self, painter: QPainter, row: int) -> None:
+        """Completa o fundo dos títulos à direita da última coluna, como no cabeçalho da tabela comum."""
+        view = self._view
+        left = view.horizontalHeader().length()
+        rest = view.viewport().width() - left
+        if rest <= 0 or row >= self._model.rowCount() or not self._model.is_titles(row):
+            return
+        box = QRect(left, view.rowViewportPosition(row), rest, view.rowHeight(row))
+        painter.save()
+        self._clip_to_card(painter, box, row)
+        painter.fillRect(box, self.palette.surface_subtle)
+        painter.restore()
 
 
 class _DSHeader(QHeaderView):
@@ -193,7 +208,7 @@ class _DSTableView(QTableView):
     ) -> None:
         super().__init__()
         self.palette = palette
-        self._sectioned = False
+        self.sectioned = False
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.viewport().setAutoFillBackground(False)
         self.viewport().setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
@@ -222,7 +237,7 @@ class _DSTableView(QTableView):
 
     def set_sectioned(self, sectioned: bool) -> None:
         """Com seções, a view fica transparente: o cartão de cada uma é pintado pela tabela, atrás."""
-        self._sectioned = sectioned
+        self.sectioned = sectioned
         self.viewport().setAttribute(
             Qt.WidgetAttribute.WA_OpaquePaintEvent, not sectioned
         )
@@ -252,15 +267,19 @@ class _DSTableView(QTableView):
 
     @override
     def paintEvent(self, event: QPaintEvent) -> None:
-        if not self._sectioned:
+        if not self.sectioned:
             painter = QPainter(self.viewport())
             painter.fillRect(event.rect(), self.palette.surface)
             painter.end()
         super().paintEvent(event)
-        if self._sectioned:
+        if self.sectioned:
             painter = QPainter(self.viewport())
-            painter.setClipRegion(event.region())
-            self.itemDelegate().paint_section_headers(painter, event.rect())
+            try:
+                painter.setClipRegion(event.region())
+                self.itemDelegate().paint_section_headers(painter, event.rect())
+            finally:
+                # Se a célula do app falhar, o traceback segura o painter, e o Qt derruba o processo.
+                painter.end()
 
     @override
     def scrollContentsBy(self, dx: int, dy: int) -> None:

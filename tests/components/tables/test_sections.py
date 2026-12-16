@@ -6,6 +6,11 @@ TestTableSections:
 - Text has one line per header and per row
 - Header cells give the section text in the first column only
 - Show header repeats the column titles in each section
+- Set rows keeps the margins set by the caller
+- Duplicate section keys are rejected
+- Invalid row keeps the current content
+- Update row moves the cards below it
+- Rows keep their keys when the titles are toggled
 - Rows are found by position and by key across the sections
 - Highlight and hover skip the headers
 - Empty table has no cards
@@ -22,6 +27,8 @@ TestTableSectionHeader:
 - Section cell size sets the header height
 - Changing the header keeps the updated rows
 - Header fills the width past the last column
+- Column titles fill the width past the last column
+- Error in the section cell releases the painter
 - Long header texts stay inside the header
 
 TestTableSectionLimits:
@@ -32,7 +39,7 @@ TestTableSectionLimits:
 
 import pytest
 from PyQt6.QtCore import QModelIndex, QRect, QSize
-from PyQt6.QtGui import QColor, QPalette
+from PyQt6.QtGui import QColor, QPaintEvent, QPalette
 from PyQt6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 
 from mc_designsystem.components import (
@@ -152,6 +159,57 @@ class TestTableSections:
         table.show_header = False
         # Then
         assert model.rowCount() == 6
+
+    def test_set_rows_keeps_the_margins_set_by_the_caller(self, qtbot):
+        # Given
+        table = DSTable([DSTableColumn("A")])
+        qtbot.addWidget(table)
+        table.setContentsMargins(10, 10, 10, 10)
+        # When
+        table.set_rows([("x",)])
+        # Then
+        assert table.contentsMargins().left() == 10
+
+    def test_duplicate_section_keys_are_rejected(self, table):
+        # Given
+        before = table.sections
+        # When / Then
+        with pytest.raises(ValueError, match="section keys"):
+            table.set_sections([DSTableSection("a", "1", [])] * 2)
+        assert table.sections == before
+
+    def test_invalid_row_keeps_the_current_content(self, table):
+        # Given
+        before = table.to_text()
+        # When
+        with pytest.raises(TypeError):
+            table.set_rows([("1", "x"), None])
+        # Then
+        assert table.to_text() == before
+
+    def test_update_row_moves_the_cards_below_it(self, make):
+        # Given
+        table = make(columns=[DSTableColumn("N"), DSTableColumn("Name", wrap=True)])
+        before = table.section_rect("b").top()
+        # When
+        table.update_row(0, ("3", "word " * 60))
+        QApplication.processEvents()
+        # Then
+        card = table.section_rect("b")
+        assert card.top() > before
+        image = table.grab().toImage()
+        gap = card.top() - SECTION_GAP // 2
+        assert image.pixelColor(200, gap) != DSPalette().surface
+        assert image.pixelColor(200, card.bottom() - 10) == DSPalette().surface
+
+    def test_rows_keep_their_keys_when_the_titles_are_toggled(self, make):
+        # Given
+        table = make([DSTableSection("a", "#1", [DSTableRow(("1", "x"), key="k")])])
+        # When
+        table.show_header = True
+        table.update_row("k", ("2", "y"))
+        # Then
+        assert "2\ty" in table.to_text()
 
     def test_rows_are_found_by_position_and_by_key_across_the_sections(self, make):
         # Given
@@ -302,6 +360,39 @@ class TestTableSectionHeader:
         # Then
         y = table.section_rect("b").top() + 10
         assert image.pixelColor(350, y) == DSPalette().surface_subtle
+
+    def test_column_titles_fill_the_width_past_the_last_column(self, make):
+        # Given
+        table = make(
+            columns=[DSTableColumn("N", width=60), DSTableColumn("A", width=80)],
+            show_header=True,
+        )
+        # When
+        image = table.grab().toImage()
+        # Then
+        titles = table.cell_rect(0, 0).top() - metrics.header_height() // 2
+        assert image.pixelColor(350, titles) == DSPalette().surface_subtle
+        assert image.pixelColor(350, titles + metrics.header_height()) == (
+            DSPalette().surface
+        )
+
+    def test_error_in_the_section_cell_releases_the_painter(self, table, monkeypatch):
+        # Given
+        painters = []
+
+        class BrokenCell(HeaderSpy):
+            def paint(self, painter, box, value, option):
+                painters.append(painter)
+                raise RuntimeError
+
+        view = table._view
+        table.section_cell = BrokenCell()
+        monkeypatch.setattr(view, "paintEvent", lambda event: None)
+        # When
+        with pytest.raises(RuntimeError):
+            type(view).paintEvent(view, QPaintEvent(view.viewport().rect()))
+        # Then
+        assert not painters[0].isActive()
 
     @pytest.mark.parametrize(
         "section",

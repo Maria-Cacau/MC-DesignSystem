@@ -181,7 +181,8 @@ class DSTable(DSContainer):
         """Troca o conteúdo por seções: um cartão por `DSTableSection`, com cabeçalho e linhas próprias.
 
         Com `show_header`, cada seção repete os títulos das colunas. As faixas, os slots e a fábrica de
-        widgets não combinam com seções e levantam `ValueError`. `set_rows` volta à tabela comum.
+        widgets não combinam com seções e levantam `ValueError`, assim como duas seções com a mesma `key`.
+        `set_rows` volta à tabela comum.
         """
         if self._has_parts():
             raise ValueError("Sections do not support bands, slots or widget factories")
@@ -190,7 +191,7 @@ class DSTable(DSContainer):
 
     @property
     def sections(self) -> tuple[DSTableSection | DSTableBand, ...]:
-        """Seções e faixas em uso; vazio numa tabela comum."""
+        """Seções e faixas dadas em `set_sections`, sem as trocas de `update_row`; vazio numa tabela comum."""
         return self._model.sections
 
     @property
@@ -511,11 +512,12 @@ class DSTable(DSContainer):
             raise ValueError("Sections do not support bands, slots or widget factories")
 
     def _set_sectioned(self, sectioned: bool) -> None:
-        self._view.set_sectioned(sectioned)
+        if self._view.sectioned is not sectioned:
+            self._view.set_sectioned(sectioned)
+            self._reserve_border()
         self._view.horizontalHeader().setVisible(
             self._sizing.show_header and not sectioned
         )
-        self._reserve_border()
         self._update_mask()
         self._attach_backdrop()
         self.update()
