@@ -171,6 +171,7 @@ class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
         self._bordered = bordered
         self._shadow = shadow
         self._backdrop: _DSShadowBackdrop | None = None
+        self._reserve_border()
 
         self._apply_style()
         self._attach_backdrop()
@@ -186,6 +187,7 @@ class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
     def set_bordered(self, bordered: bool) -> None:
         """Liga ou desliga a borda; sem ela o raio é mantido e afeta só o recorte dos filhos."""
         self._bordered = bordered
+        self._reserve_border()
         self._apply_style()
 
     # ── Estilo ───────────────────────────────────────────────────────────────
@@ -202,9 +204,11 @@ class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
             case DSContainerStyle.TRANSPARENT:
                 return QColor(Qt.GlobalColor.transparent)
 
-    def _apply_style(self) -> None:
+    def _reserve_border(self) -> None:
         inset = 1 if self._bordered else 0
         self.setContentsMargins(inset, inset, inset, inset)
+
+    def _apply_style(self) -> None:
         self._style_backdrop()
         self.update()
 
