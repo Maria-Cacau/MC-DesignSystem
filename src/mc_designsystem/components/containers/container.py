@@ -221,16 +221,19 @@ class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
 
     def _attach_backdrop(self) -> None:
         parent = self.parentWidget()
-        if not self._shadow or parent is None:
-            return
         if self._backdrop is None:
+            if not self._shadow or parent is None:
+                return
             self._backdrop = _DSShadowBackdrop(parent)
             self._style_backdrop()
+            # O hide vem antes: até o deleteLater rodar, a sombra ainda poderia ser pintada.
+            self.destroyed.connect(self._backdrop.hide)
             self.destroyed.connect(self._backdrop.deleteLater)
         elif self._backdrop.parentWidget() is not parent:
             self._backdrop.setParent(parent)
-        self._backdrop.stackUnder(self)
-        self._sync_backdrop()
+        if parent is not None:
+            self._backdrop.stackUnder(self)
+            self._sync_backdrop()
 
     def _casts_shadow(self) -> bool:
         return self._style is not DSContainerStyle.TRANSPARENT or self._bordered
