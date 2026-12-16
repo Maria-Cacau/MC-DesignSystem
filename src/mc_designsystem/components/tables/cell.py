@@ -11,7 +11,11 @@ from PyQt6.QtGui import QFont, QFontMetrics, QFontMetricsF, QPainter
 from mc_designsystem.tokens import DSLabelStyle, DSPalette
 
 from ..badges import DSBadgeSize
-from ..badges._badge_paint import ds_badge_palette, ds_badge_size, ds_paint_badge
+from ..badges._internal.badge_paint import (
+    ds_badge_palette,
+    ds_badge_size,
+    ds_paint_badge,
+)
 from .types import DSTableBadge
 
 _WRAP = int(Qt.TextFlag.TextWordWrap)
