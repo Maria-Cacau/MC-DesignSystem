@@ -25,27 +25,23 @@ from tests.support.identifiers import FACTORIES
 ROLE = DSStyleRole
 EXPECTED = {
     "DSAreaInput": {ROLE.INPUT_EDITOR},
-    "DSContainer": {ROLE.CONTAINER},
     "DSDateInput": {ROLE.INPUT_EDITOR},
     "DSDialog": {ROLE.DIALOG, ROLE.DIALOG_BAND, ROLE.ICON_LABEL},
     "DSEmptyState": {
-        ROLE.CONTAINER,
         ROLE.EMPTY_STATE_ACTIONS,
         ROLE.EMPTY_STATE_MESSAGE,
         ROLE.EMPTY_STATE_TITLE,
         ROLE.ICON_LABEL,
     },
     "DSIconLabel": {ROLE.ICON_LABEL},
-    "DSInputGroup": {ROLE.CONTAINER, ROLE.INPUT_EDITOR},
+    "DSInputGroup": {ROLE.INPUT_EDITOR},
     "DSNotice": {ROLE.ICON_LABEL, ROLE.NOTICE, ROLE.NOTICE_TEXT, ROLE.NOTICE_TRAILING},
     "DSScrollArea": {ROLE.SCROLL_AREA, ROLE.SCROLL_CONTENT},
     "DSSectionHeader": {ROLE.SECTION_HEADER},
     "DSSelectInput": {ROLE.INPUT_EDITOR},
     "DSSidebar": {ROLE.NAV_ITEM_TEXT, ROLE.SIDEBAR},
-    "DSStatCard": {ROLE.CONTAINER},
     "DSStatusBar": {ROLE.STATUS_BAR, ROLE.STATUS_BAR_TEXT, ROLE.STATUS_BAR_TRAILING},
     "DSTable": {
-        ROLE.CONTAINER,
         ROLE.TABLE_FOOTER_SLOT,
         ROLE.TABLE_HEADER,
         ROLE.TABLE_HEADER_SLOT,
@@ -111,11 +107,11 @@ class TestStyleRole:
         marked, other = QWidget(host), QWidget(host)
         for widget in (host, marked, other):
             widget.setAutoFillBackground(True)
-        ds_set_style_role(marked, DSStyleRole.CONTAINER)
+        ds_set_style_role(marked, DSStyleRole.SIDEBAR)
         qtbot.addWidget(host)
         # When
         host.setStyleSheet(
-            f"{ds_style_selector(DSStyleRole.CONTAINER)} {{ background-color: #ff0000; }}"
+            f"{ds_style_selector(DSStyleRole.SIDEBAR)} {{ background-color: #ff0000; }}"
         )
         host.show()
         # Then
