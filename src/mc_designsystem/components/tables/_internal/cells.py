@@ -33,6 +33,11 @@ class _DSTableCells:
     def reset(self) -> None:
         self.widgets = {}
 
+    def release(self) -> None:
+        """Solta os widgets das células, para uma troca de linhas não os destruir."""
+        for widget in self.widgets.values():
+            widget.setParent(None)
+
     def fill(self, skip_columns: Container[int]) -> None:
         """Põe os widgets das linhas, exceto nas colunas com fábrica."""
         for position, column in enumerate(self._columns):

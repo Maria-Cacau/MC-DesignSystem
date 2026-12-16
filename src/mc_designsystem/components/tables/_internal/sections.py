@@ -81,8 +81,8 @@ class _DSSectionLines:
 
     def cards(
         self, view: QTableView, top: int, bottom: int
-    ) -> Iterator[tuple[_DSLine, QRect]]:
-        """Tipo e cartão dos blocos que cruzam a faixa de `top` a `bottom` do viewport."""
+    ) -> Iterator[tuple[int, _DSLine, QRect]]:
+        """Posição, tipo e cartão dos blocos que cruzam a faixa de `top` a `bottom` do viewport."""
         if not self.kinds:
             return
         vertical = view.verticalHeader()
@@ -94,7 +94,7 @@ class _DSSectionLines:
             card = self.card(view, position)
             if card.top() > bottom:
                 return
-            yield self.kinds[self.first[position]], card
+            yield position, self.kinds[self.first[position]], card
 
     def position_of(self, row: int) -> int:
         """Posição da linha entre os itens de todas as seções."""

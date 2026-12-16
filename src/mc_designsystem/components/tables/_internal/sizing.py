@@ -173,16 +173,18 @@ class _DSTableSizing:
         value = self._model.value(row, position)
         return 0 if value is None else cell.size(value).width()
 
-    def follow_row(self, row: int) -> None:
-        """Ajusta larguras e alturas depois que os valores de uma linha mudaram."""
+    def follow_row(self, row: int) -> bool:
+        """Ajusta as medidas depois que os valores de uma linha mudaram; devolve se algo foi refeito."""
         wider = False
         for i in self._automatic:
             width = self._content_width(row, i)
             if width > self.content_widths[i]:
                 self.content_widths[i] = width
                 wider = True
-        if wider or self._has_variable_height:
+        changed = wider or self._has_variable_height
+        if changed:
             self.apply_widths()
+        return changed
 
     @property
     def _has_variable_height(self) -> bool:

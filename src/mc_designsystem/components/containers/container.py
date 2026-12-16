@@ -79,7 +79,8 @@ class _DSShadowBackdrop(QWidget):
     cada repaint; numa tabela alta com muitas linhas isso custa dezenas de milissegundos por
     passada do mouse.
 
-    `cards` troca a forma única, do tamanho do container, pelas que cruzam a região a pintar.
+    `cards` troca a forma única, do tamanho do container, pelas que cruzam a região a pintar; com
+    `clips_vertically`, a sombra não passa do topo nem da base do container, para formas que rolam.
     """
 
     def __init__(self, parent: QWidget) -> None:
@@ -87,6 +88,7 @@ class _DSShadowBackdrop(QWidget):
         self._color = QColor(Qt.GlobalColor.transparent)
         self._hollow = False
         self.cards: Callable[[QRect], Iterable[QRect]] | None = None
+        self.clips_vertically = False
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
 
     def set_look(self, color: QColor, hollow: bool) -> None:
@@ -113,6 +115,10 @@ class _DSShadowBackdrop(QWidget):
         painter.setClipRegion(event.region())
         margin = _SHADOW.extent
         own = self.rect().adjusted(margin, margin, -margin, -margin)
+        if self.clips_vertically:
+            painter.setClipRect(
+                own.adjusted(-margin, 0, margin, 0), Qt.ClipOperation.IntersectClip
+            )
         for card in (own,) if self.cards is None else self.cards(event.rect()):
             shape = card.adjusted(-margin, -margin, margin, margin)
             self._paint_shadow(painter, shape, patch, ratio)

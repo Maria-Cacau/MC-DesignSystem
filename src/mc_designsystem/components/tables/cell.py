@@ -204,14 +204,16 @@ class DSSectionCell(DSCell):
     def paint(self, painter: QPainter, box: QRect, value, option: DSCellOption) -> None:
         rest = box.adjusted(self._MARGIN_H, 0, -self._MARGIN_H, 0)
         if value.trailing:
-            width = self._trailing.size(value.trailing).width()
+            width = min(self._trailing.size(value.trailing).width(), rest.width())
             place = QRect(rest.right() + 1 - width, rest.top(), width, rest.height())
             self._trailing.paint(painter, place, value.trailing, option)
             rest.setRight(place.left() - self._SPACING - 1)
+        if rest.width() <= 0:
+            return
         self._title.paint(painter, rest, value.title, option)
         rest.setLeft(
             rest.left() + self._title.size(value.title).width() + self._SPACING
         )
-        if value.subtitle:
+        if value.subtitle and rest.width() > 0:
             cell = self._subtitle_cell(value)
             cell.paint(painter, rest, value.subtitle, option)

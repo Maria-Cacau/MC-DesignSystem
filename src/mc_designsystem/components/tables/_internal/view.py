@@ -58,23 +58,31 @@ class _DSRowDelegate(QStyledItemDelegate):
         editor.setGeometry(option.rect)
 
     def paint(self, painter: QPainter, option, index: QModelIndex) -> None:
-        rect = option.rect
         row, column = index.row(), index.column()
-        lines = self._model.lines
         painter.save()
+        if self._model.is_item(row):
+            self._paint_item(painter, option.rect, row, column)
+        elif self._model.is_titles(row):
+            if self._model.lines.is_last(row):
+                self._clip_to_card(painter, option.rect, row)
+            paint_column_title(
+                painter, option.rect, column, self._columns[column], self.palette
+            )
+        painter.restore()
+
+    def _paint_item(
+        self, painter: QPainter, rect: QRect, row: int, column: int
+    ) -> None:
+        lines = self._model.lines
+        hovered = row == self.hover_row
         if lines is None:
             last, zebra = row == self._model.rowCount() - 1, row % 2
-        elif lines.is_item(row):
-            last, zebra = lines.is_last(row), lines.order[row] % 2
         else:
-            self._paint_section_header(painter, rect, row, column)
-            painter.restore()
-            return
-        hovered = row == self.hover_row
+            last, zebra = lines.is_last(row), lines.order[row] % 2
+            if last:
+                self._clip_to_card(painter, rect, row)
+                painter.fillRect(rect, self.palette.surface)
         highlight = self._model.highlight_at(row, column)
-        if lines is not None and last:
-            self._clip_to_card(painter, rect, row)
-            painter.fillRect(rect, self.palette.surface)
         if highlight is not None:
             painter.fillRect(rect, highlight.background)
         elif hovered:
@@ -95,7 +103,6 @@ class _DSRowDelegate(QStyledItemDelegate):
                 value,
                 DSCellOption(self.palette, self._columns[column].align, hovered),
             )
-        painter.restore()
 
     def _clip_to_card(self, painter: QPainter, rect: QRect, row: int) -> None:
         card = self._model.lines.card(self._view, self._model.lines.block[row])
@@ -104,39 +111,32 @@ class _DSRowDelegate(QStyledItemDelegate):
             mask.intersected(QRegion(rect)), Qt.ClipOperation.IntersectClip
         )
 
-    def _paint_section_header(
-        self, painter: QPainter, rect: QRect, row: int, column: int
-    ) -> None:
-        """Pinta a parte do cabeçalho que cabe à coluna: ele ocupa a largura toda, recortado célula a célula."""
-        lines = self._model.lines
-        kind = lines.kinds[row]
-        if kind is _DSLine.TITLES:
-            paint_column_title(
-                painter, rect, column, self._columns[column], self.palette
+    def paint_section_headers(self, painter: QPainter, exposed: QRect) -> None:
+        """Pinta os cabeçalhos de seção e de faixa que cruzam `exposed`, na largura toda da view."""
+        lines, view = self._model.lines, self._view
+        option = DSCellOption(self.palette, Qt.AlignmentFlag.AlignLeft)
+        width = view.viewport().width()
+        for block, kind, card in lines.cards(view, exposed.top(), exposed.bottom()):
+            row = lines.first[block]
+            bottom = view.rowViewportPosition(row) + view.rowHeight(row)
+            painter.save()
+            if kind is _DSLine.SECTION:
+                top = card.top() + CARD_BORDER
+                box = QRect(0, top, width, bottom - CARD_BORDER - top)
+                self._clip_to_card(painter, QRect(0, top, width, bottom - top), row)
+                painter.fillRect(box, self.palette.surface_subtle)
+                painter.fillRect(
+                    QRect(0, bottom - CARD_BORDER, width, CARD_BORDER),
+                    self.palette.border_subtle,
+                )
+            else:
+                # O fundo da faixa é o cartão, que a tabela já pintou.
+                box = card
+                painter.setClipRect(card)
+            self._model.section_cell.paint(
+                painter, box, self._model.sections[block], option
             )
-            return
-        block = lines.block[row]
-        top = rect.top() + lines.lead(block)
-        width = self._view.viewport().width()
-        if kind is _DSLine.SECTION:
-            box = QRect(0, top + CARD_BORDER, width, rect.bottom() - top - CARD_BORDER)
-            visible = QRect(rect.left(), box.top(), rect.width(), box.height() + 1)
-            self._clip_to_card(painter, visible, row)
-            painter.fillRect(box, self.palette.surface_subtle)
-            painter.fillRect(
-                QRect(0, rect.bottom(), width, CARD_BORDER), self.palette.border_subtle
-            )
-        else:
-            # A faixa é só o cartão, que a tabela já pintou; aqui entra o conteúdo, centrado com a borda.
-            height = rect.bottom() + 1 - top + CARD_BORDER
-            box = QRect(-CARD_BORDER, top, width + 2 * CARD_BORDER, height)
-            painter.setClipRect(rect)
-        self._model.section_cell.paint(
-            painter,
-            box,
-            self._model.section_at(row),
-            DSCellOption(self.palette, Qt.AlignmentFlag.AlignLeft),
-        )
+            painter.restore()
 
 
 class _DSHeader(QHeaderView):
@@ -201,6 +201,7 @@ class _DSTableView(QTableView):
         self.verticalHeader().hide()
         self.setModel(model)
         self.setHorizontalHeader(_DSHeader(columns, palette, self))
+        self.verticalHeader().setMinimumSectionSize(1)
         self.verticalHeader().setDefaultSectionSize(row_height)
         self.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
         self.setShowGrid(False)
@@ -256,6 +257,10 @@ class _DSTableView(QTableView):
             painter.fillRect(event.rect(), self.palette.surface)
             painter.end()
         super().paintEvent(event)
+        if self._sectioned:
+            painter = QPainter(self.viewport())
+            painter.setClipRegion(event.region())
+            self.itemDelegate().paint_section_headers(painter, event.rect())
 
     @override
     def scrollContentsBy(self, dx: int, dy: int) -> None:

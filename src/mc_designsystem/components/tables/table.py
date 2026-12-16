@@ -130,12 +130,13 @@ class DSTable(DSContainer):
         explicit = [column.key for column in columns if column.key is not None]
         if len(set(explicit)) != len(explicit):
             raise ValueError(f"Duplicate column keys: {explicit!r}")
+        if any(c.kind is DSCellKind.WIDGET and c.cell is not None for c in columns):
+            raise ValueError("A WIDGET column does not take a cell")
         self._columns = [replace(column) for column in columns]
 
         renderers = [column_cell(column) for column in self._columns]
 
         self._model = _DSTableModel(self._columns, renderers)
-        self._has_model = True
         self._view = _DSTableView(
             self._model, self._columns, self.palette, row_height(renderers)
         )
@@ -143,7 +144,7 @@ class DSTable(DSContainer):
             self._view, self._model, self._columns, renderers, self.palette
         )
         self._view.setItemDelegate(self._delegate)
-        self._view.scrolled.connect(self._on_scrolled)
+        self._view.scrolled.connect(self._update_cards)
         self._view.entered.connect(self._on_hover)
         self._view.left.connect(lambda: self._on_hover(QModelIndex()))
         self._header_slot: _DSSlot | None = None
@@ -162,7 +163,9 @@ class DSTable(DSContainer):
             self._columns, self._model, self._view, self._cells, renderers
         )
 
+        self._has_model = True
         self._view.resized.connect(self._sizing.follow_resize)
+        self._view.resized.connect(self._update_cards)
         self._view.horizontalHeader().sectionResized.connect(self._sizing.sync_bands)
         self._sizing.apply_height()
         self._init_identifier(identifier)
@@ -202,7 +205,9 @@ class DSTable(DSContainer):
     def section_cell(self, cell: DSCell) -> None:
         self._model.section_cell = cell
         if self._is_sectioned:
-            self.set_sections(self.sections)
+            self._sizing.apply_section_heights()
+            self._sizing.apply_height()
+            self._update_cards()
 
     def section_rect(self, key: Hashable) -> QRect:
         """Retângulo do cartão da seção ou faixa de chave `key`, nas coordenadas do viewport da view."""
@@ -233,7 +238,8 @@ class DSTable(DSContainer):
         self._model.update_row(position, row)
         self._cells.update_row(position, self._factories)
         self._cells.name_widget_cells(self._identifier)
-        self._sizing.follow_row(position)
+        if self._sizing.follow_row(position):
+            self._update_cards()
 
     def set_widget_factory(
         self, column: Hashable, factory: Callable[[int], QWidget] | None
@@ -302,6 +308,7 @@ class DSTable(DSContainer):
         """Fixa a largura da coluna e redistribui as demais."""
         self._columns[index].width = width
         self._sizing.apply_widths()
+        self._update_cards()
 
     @property
     def show_header(self) -> bool:
@@ -312,7 +319,9 @@ class DSTable(DSContainer):
     def show_header(self, show: bool) -> None:
         self._sizing.show_header = show
         if self._is_sectioned:
-            self.set_sections(self.sections)
+            self._cells.release()
+            self._model.set_titles(show)
+            self._refill()
             return
         self._view.horizontalHeader().setVisible(show)
         self._sizing.apply_height()
@@ -405,6 +414,7 @@ class DSTable(DSContainer):
         _check_mode(mode)
         self._sizing.height_mode = mode
         self._sizing.apply_height()
+        self._attach_backdrop()
 
     @property
     def fixed_height(self) -> int:
@@ -507,9 +517,10 @@ class DSTable(DSContainer):
         self._attach_backdrop()
         self.update()
 
-    def _on_scrolled(self) -> None:
+    def _update_cards(self) -> None:
         if self._is_sectioned:
             self.update()
+            self._view.viewport().update()
             if self._backdrop is not None:
                 self._backdrop.update()
 
@@ -522,7 +533,7 @@ class DSTable(DSContainer):
         extent = DSShadows.sm.extent
         top = exposed.top() - origin.y() - extent
         bottom = exposed.bottom() - origin.y() + extent
-        for kind, card in self._model.lines.cards(self._view, top, bottom):
+        for _, kind, card in self._model.lines.cards(self._view, top, bottom):
             if kind is _DSLine.SECTION:
                 yield card.translated(origin)
 
@@ -534,7 +545,7 @@ class DSTable(DSContainer):
         painter = QPainter(self)
         origin = self._origin()
         exposed = event.rect().translated(-origin)
-        for kind, card in self._model.lines.cards(
+        for _, kind, card in self._model.lines.cards(
             self._view, exposed.top(), exposed.bottom()
         ):
             place = card.translated(origin)
@@ -568,6 +579,8 @@ class DSTable(DSContainer):
         super()._attach_backdrop()
         if self._backdrop is not None and self._has_model:
             self._backdrop.cards = self._shadow_cards if self._is_sectioned else None
+            fixed = self._sizing.height_mode is DSSizeMode.FIXED
+            self._backdrop.clips_vertically = self._is_sectioned and fixed
             self._backdrop.update()
 
     def _new_band(self, top: int, bottom: int, role: DSPaletteRole) -> _DSBand:

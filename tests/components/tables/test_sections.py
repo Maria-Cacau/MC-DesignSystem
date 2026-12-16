@@ -20,6 +20,9 @@ TestTableSectionCards:
 TestTableSectionHeader:
 - Section cell of the app replaces the header
 - Section cell size sets the header height
+- Changing the header keeps the updated rows
+- Header fills the width past the last column
+- Long header texts stay inside the header
 
 TestTableSectionLimits:
 - Bands slots and factories are rejected
@@ -43,6 +46,7 @@ from mc_designsystem.components import (
     DSTableRow,
     DSTableSection,
 )
+from mc_designsystem.components.tables._internal import metrics
 from mc_designsystem.components.tables._internal.sections import SECTION_GAP
 from mc_designsystem.tokens import DSPalette, DSStatusType
 from tests.support.values import BLUE
@@ -112,6 +116,7 @@ class TestTableSections:
         assert table.sections == ()
         assert table._view.horizontalHeader().isVisibleTo(table)
         assert table.to_text() == "N\tName\n1\tx"
+        assert table._view.rowHeight(0) == metrics.row_height()
 
     def test_text_has_one_line_per_header_and_per_row(self, table):
         # When / Then
@@ -275,6 +280,47 @@ class TestTableSectionHeader:
         # Then
         assert table.section_rect("a").height() == before + 50
 
+    def test_changing_the_header_keeps_the_updated_rows(self, table):
+        # Given
+        table.update_row(0, ("3", "New"))
+        table.set_row_highlight(1, DSStatusType.ERROR)
+        # When
+        table.section_cell = HeaderSpy()
+        table.show_header = True
+        # Then
+        assert table._model.rows[0] == ["3", "New"]
+        row = table.cell_index(1, 0).row()
+        assert table._model.highlight_at(row, 0) is DSStatusType.ERROR
+
+    def test_header_fills_the_width_past_the_last_column(self, make):
+        # Given
+        table = make(
+            columns=[DSTableColumn("N", width=60), DSTableColumn("A", width=80)]
+        )
+        # When
+        image = table.grab().toImage()
+        # Then
+        y = table.section_rect("b").top() + 10
+        assert image.pixelColor(350, y) == DSPalette().surface_subtle
+
+    @pytest.mark.parametrize(
+        "section",
+        [
+            DSTableSection("a", "word " * 40, [], DSTableBadge("Courier")),
+            DSTableSection("a", "#1", [], DSTableBadge("Courier"), "word " * 40),
+        ],
+        ids=["title", "trailing"],
+    )
+    def test_long_header_texts_stay_inside_the_header(self, make, section):
+        # Given
+        table = make([section])
+        # When
+        image = table.grab().toImage()
+        # Then
+        card = table.section_rect("a")
+        assert image.pixelColor(6, card.top() + 8) == DSPalette().surface_subtle
+        assert image.pixelColor(394, card.top() + 8) == DSPalette().surface_subtle
+
 
 class TestTableSectionLimits:
     @pytest.mark.parametrize(
@@ -323,6 +369,10 @@ class TestTableSectionLimits:
         # Then
         assert second.isVisible()
         assert second.parentWidget().objectName() == "orders.cell.1.actions"
+        # When
+        table.show_header = True
+        # Then
+        assert second.isVisible()
 
     def test_wrapped_text_grows_its_row(self, make):
         # When
