@@ -173,7 +173,8 @@ class _DSTableModel(QAbstractTableModel):
         if not self.is_item(row):
             return self._header_text(row, column)
         cell = self._cells[column]
-        return "" if cell is None else cell.text(self.value(row, column))
+        value = self.value(row, column)
+        return "" if cell is None or value is None else cell.text(value)
 
     def _header_text(self, row: int, column: int) -> str:
         if self.is_titles(row):

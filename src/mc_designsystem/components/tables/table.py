@@ -232,7 +232,8 @@ class DSTable(DSContainer):
         """Troca os valores de uma linha e redesenha só ela.
 
         `key` é a `DSTableRow.key` dada em `set_rows`; sem ela, a posição. Um `DSTableRow` troca também o
-        destaque; uma tupla o mantém. Chave desconhecida levanta `ValueError`.
+        destaque; uma tupla o mantém. Uma coluna automática alarga para o novo valor, mas só volta a
+        estreitar no próximo `set_rows`. Chave desconhecida levanta `ValueError`.
         """
         position = self._model.row_of(key)
         self._model.update_row(position, row)
@@ -481,7 +482,9 @@ class DSTable(DSContainer):
         values = self._model.values(row)
         return "\t".join(
             cell_text(value)
-            if position >= len(self._columns) or self._columns[position].cell is None
+            if value is None
+            or position >= len(self._columns)
+            or self._columns[position].cell is None
             else self._columns[position].cell.text(value)
             for position, value in enumerate(values)
         )

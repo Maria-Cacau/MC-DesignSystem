@@ -1,5 +1,7 @@
 """Larguras das colunas, alturas das linhas e altura da view da tabela."""
 
+from collections.abc import Iterable
+
 from PyQt6.QtCore import QSize
 
 from ...types import DSSizeMode
@@ -106,8 +108,8 @@ class _DSTableSizing:
                 vertical.resizeSection(row + 1, header_height())
         vertical.setUpdatesEnabled(True)
 
-    def _apply_row_heights(self) -> None:
-        """Altura de cada linha quando ela depende do valor: a do widget ou a do texto quebrado."""
+    def _apply_row_heights(self, rows: Iterable[int] | None = None) -> None:
+        """Altura das `rows`, ou de todas, quando ela depende do valor: a do widget ou a do texto quebrado."""
         widget_columns = [
             i for i, c in enumerate(self._columns) if c.kind is DSCellKind.WIDGET
         ]
@@ -123,7 +125,7 @@ class _DSTableSizing:
         vertical.setUpdatesEnabled(False)
         widths = self.column_widths()
         base = vertical.defaultSectionSize()
-        for r in self._model.items:
+        for r in self._model.items if rows is None else rows:
             height = base
             for i in widget_columns:
                 hint = self._widget_hint(r, i)
@@ -181,10 +183,16 @@ class _DSTableSizing:
             if width > self.content_widths[i]:
                 self.content_widths[i] = width
                 wider = True
-        changed = wider or self._has_variable_height
-        if changed:
+        if wider:
             self.apply_widths()
-        return changed
+        elif self._has_variable_height:
+            self._apply_row_heights((row,))
+            self._fit_view_height()
+            if self.lazy is not None:
+                self.lazy.sync()
+        else:
+            return False
+        return True
 
     @property
     def _has_variable_height(self) -> bool:

@@ -50,9 +50,11 @@ TestTableUpdateRow:
 - Update row repaints only its cells
 - Wider value widens the automatic column
 - Longer wrapped text grows the row
+- Update row measures only that row
 - Update row replaces the widget of the row
 
 TestTableCustomCell:
+- None leaves the custom cell empty
 - Custom cell paints and gives its text
 - Widget column does not take a cell
 - Only the visible rows are painted
@@ -137,6 +139,7 @@ from mc_designsystem.components import (
     DSTableCell,
     DSTableColumn,
     DSTableRow,
+    DSTextCell,
 )
 from mc_designsystem.components.tables._internal import metrics
 from mc_designsystem.tokens import DSLabelStyle, DSStatusType
@@ -678,6 +681,20 @@ class TestTableUpdateRow:
         assert table._view.rowHeight(0) > before
         assert table._view.height() > before
 
+    def test_update_row_measures_only_that_row(self, make, monkeypatch):
+        # Given
+        table = make([DSTableColumn("A", wrap=True)], [("x",)] * 50)
+        measured = []
+        monkeypatch.setattr(
+            DSTextCell,
+            "wrapped_height",
+            lambda self, value, width: measured.append(value) or 20,
+        )
+        # When
+        table.update_row(3, ("new",))
+        # Then
+        assert measured == ["new"]
+
     def test_update_row_replaces_the_widget_of_the_row(self, make, qtbot):
         # Given
         old, new = QPushButton("Old"), QPushButton("New")
@@ -696,6 +713,21 @@ class TestTableUpdateRow:
 
 
 class TestTableCustomCell:
+    def test_none_leaves_the_custom_cell_empty(self, make):
+        # Given
+        class PercentCell(DSTextCell):
+            def text(self, value):
+                return f"{value:.0f}%"
+
+        # When
+        table = make(
+            [DSTableColumn("A"), DSTableColumn("B", cell=PercentCell())],
+            [("a", 10), ("b", None)],
+        )
+        # Then
+        assert table.to_text() == "A\tB\na\t10%\nb\t"
+        assert table.cell_index(1, 1).data() == ""
+
     def test_custom_cell_paints_and_gives_its_text(self, make, qtbot):
         # Given
         cell = CellSpy()

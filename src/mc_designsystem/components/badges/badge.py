@@ -96,9 +96,10 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
         return self._dot
 
     def set_text(self, text: str) -> None:
-        """Atualiza o texto."""
+        """Atualiza o texto e, se ele não foi trocado por `setAccessibleName`, o nome acessível."""
+        if self.accessibleName() == self._text:
+            self.setAccessibleName(text)
         self._text = text
-        self.setAccessibleName(text)
         self._refresh()
 
     @property
@@ -159,8 +160,10 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
 
     @override
     def paintEvent(self, event) -> None:  # assinatura do Qt
+        painter = QPainter(self)
+        painter.setLayoutDirection(self.layoutDirection())
         ds_paint_badge(
-            QPainter(self),
+            painter,
             self.rect(),
             self._text,
             self._background(),

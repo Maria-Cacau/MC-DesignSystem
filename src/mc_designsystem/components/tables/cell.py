@@ -43,6 +43,7 @@ class DSCell:
 
     A célula não é um widget: a tabela chama `paint` só para as linhas visíveis, com o valor da linha.
     Por isso ela não guarda nada de uma linha. Para criar uma, herde e coloque em `DSTableColumn.cell`.
+    Um valor `None` deixa a célula vazia, sem passar por ela.
 
     `height` é a altura do conteúdo, sem o padding; `None` é a altura de uma linha de texto.
 
