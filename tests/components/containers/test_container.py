@@ -2,6 +2,7 @@
 
 - Container has no stylesheet
 - Container keeps its content inside the border
+- Palette change keeps the margins set by the caller
 - Shadow follows the container
 - Shadow moves to the new parent
 - Shadow stays right behind the container
@@ -76,6 +77,15 @@ class TestContainer:
         container.set_bordered(False)
         # Then
         assert container.contentsRect() == container.rect()
+
+    def test_palette_change_keeps_the_margins_set_by_the_caller(self, add):
+        # Given
+        container = add(DSContainer())
+        container.setContentsMargins(9, 9, 9, 9)
+        # When
+        container.set_palette(DSPalette())
+        # Then
+        assert container.contentsMargins().left() == 9
 
     @pytest.mark.parametrize(
         ("style", "expected"),
