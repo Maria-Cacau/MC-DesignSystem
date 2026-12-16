@@ -103,6 +103,5 @@ class _DSTableModel(QAbstractTableModel):
         if role != Qt.ItemDataRole.DisplayRole:
             return None
         cell = self._cells[index.column()]
-        return (
-            "" if cell is None else cell.text(self.value(index.row(), index.column()))
-        )
+        value = self.value(index.row(), index.column())
+        return "" if cell is None or value is None else cell.text(value)
