@@ -1,5 +1,10 @@
 """Scenarios of DSContainer (components/containers/container.py):
 
+- Container has no stylesheet
+- Container keeps its content inside the border
+- Shadow follows the container
+- Shadow moves to the new parent
+- Shadow stays right behind the container
 - Container defaults
 - Container without shadow has no effect
 - Container border is toggled
@@ -12,14 +17,23 @@
 from dataclasses import replace
 
 import pytest
+from PyQt6.QtCore import QRect
+from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.components import (
     DSContainer,
     DSContainerStyle,
 )
-from mc_designsystem.tokens import DSPalette, qss_color
+from mc_designsystem.tokens import DSPalette
 from tests.support.values import BLUE
+
+SIZE = (120, 60)
+MIDDLE = 30
+
+
+def color_at(widget: QWidget, x: int, y: int) -> QColor:
+    return widget.grab().toImage().pixelColor(x, y)
 
 
 class TestContainer:
@@ -37,37 +51,109 @@ class TestContainer:
         # When / Then
         assert add(DSContainer(shadow=False)).graphicsEffect() is None
 
+    def test_container_has_no_stylesheet(self, add):
+        # When / Then
+        assert add(DSContainer()).styleSheet() == ""
+
     def test_container_border_is_toggled(self, add):
-        # When
-        container = add(DSContainer())
-        # Then
-        assert "1px solid" in container.styleSheet()
+        # Given
+        container = add(DSContainer(shadow=False))
+        container.resize(*SIZE)
+        assert color_at(container, 0, MIDDLE) == DSPalette().border_subtle
         # When
         container.set_bordered(False)
         # Then
         assert container.bordered is False
-        assert "border: none" in container.styleSheet()
+        assert color_at(container, 0, MIDDLE) == DSPalette().surface
+
+    def test_container_keeps_its_content_inside_the_border(self, add):
+        # Given
+        container = add(DSContainer())
+        container.resize(*SIZE)
+        # When / Then
+        assert container.contentsRect() == container.rect().adjusted(1, 1, -1, -1)
+        # When
+        container.set_bordered(False)
+        # Then
+        assert container.contentsRect() == container.rect()
 
     @pytest.mark.parametrize(
         ("style", "expected"),
         [
-            (DSContainerStyle.PLAIN, qss_color(DSPalette().surface)),
-            (DSContainerStyle.SOFT, qss_color(DSPalette().surface_subtle)),
-            (DSContainerStyle.TRANSPARENT, "rgba(0, 0, 0, 0)"),
+            (DSContainerStyle.PLAIN, DSPalette().surface),
+            (DSContainerStyle.SOFT, DSPalette().surface_subtle),
+            (DSContainerStyle.TRANSPARENT, BLUE),
         ],
         ids=lambda v: v.name if isinstance(v, DSContainerStyle) else None,
     )
     def test_container_style_background(self, add, style, expected):
+        # Given
+        host = add(QWidget())
+        host.setStyleSheet(f"QWidget {{ background-color: {BLUE.name()}; }}")
+        container = DSContainer(style, shadow=False, parent=host)
+        container.resize(*SIZE)
         # When / Then
-        assert f"background-color: {expected}" in add(DSContainer(style)).styleSheet()
+        assert color_at(host, MIDDLE, MIDDLE) == expected
 
     def test_container_follows_palette(self, add):
         # Given
-        container = add(DSContainer())
+        container = add(DSContainer(shadow=False))
+        container.resize(*SIZE)
         # When
         container.set_palette(replace(DSPalette(), surface=BLUE))
         # Then
-        assert qss_color(BLUE) in container.styleSheet()
+        assert color_at(container, MIDDLE, MIDDLE) == BLUE
+
+
+class TestContainerShadow:
+    @pytest.fixture
+    def host(self, add):
+        host = add(QWidget())
+        host.resize(300, 300)
+        host.show()
+        return host
+
+    def test_shadow_follows_the_container(self, host):
+        # Given
+        container = DSContainer(parent=host)
+        # When
+        container.setGeometry(40, 50, *SIZE)
+        container.show()
+        # Then
+        assert container._backdrop.isVisible()
+        assert container._backdrop.geometry().contains(container.geometry())
+        # When
+        container.move(80, 90)
+        # Then
+        assert container._backdrop.geometry().center() == container.geometry().center()
+        # When
+        container.hide()
+        # Then
+        assert not container._backdrop.isVisible()
+
+    def test_shadow_moves_to_the_new_parent(self, host, add):
+        # Given
+        container = DSContainer(parent=host)
+        container.show()
+        other = add(QWidget())
+        other.show()
+        # When
+        container.setParent(other)
+        container.setGeometry(QRect(20, 20, *SIZE))
+        container.show()
+        # Then
+        assert container._backdrop.parentWidget() is other
+        assert container._backdrop.isVisible()
+
+    def test_shadow_stays_right_behind_the_container(self, host):
+        # Given
+        sibling = QWidget(host)
+        # When
+        container = DSContainer(parent=host)
+        container.show()
+        # Then
+        order = [child for child in host.children() if child.isWidgetType()]
+        assert order == [sibling, container._backdrop, container]
 
 
 class TestContainerIdentifier:

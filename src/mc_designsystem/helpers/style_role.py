@@ -16,7 +16,6 @@ class DSStyleRole(Enum):
 
     ICON_LABEL = "icon-label"
     INPUT_EDITOR = "input-editor"
-    CONTAINER = "container"
     SECTION_HEADER = "section-header"
     SIDEBAR = "sidebar"
     SIDEBAR_DIVIDER = "sidebar-divider"
