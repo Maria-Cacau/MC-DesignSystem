@@ -148,16 +148,19 @@ class TestScrollBarStyle:
 
 
 class TestScrollBarInComponents:
-    def test_fixed_table_uses_ds_scrollbars(self, big_table):
+    def test_fixed_table_uses_a_ds_scrollbar_with_style(self, big_table):
         # Given
-        view = big_table._view
+        bar = big_table._view.verticalScrollBar()
         # When / Then
-        assert isinstance(view.verticalScrollBar(), DSScrollBar)
-        assert isinstance(view.horizontalScrollBar(), DSScrollBar)
+        assert isinstance(bar, DSScrollBar)
+        assert bar.styleSheet() == ds_scrollbar_style(DSPalette())
 
-    def test_fixed_table_view_carries_scrollbar_style(self, big_table):
+    def test_fit_table_creates_no_ds_scrollbar(self, qtbot):
+        # Given
+        table = DSTable([DSTableColumn("Name")])
+        qtbot.addWidget(table)
         # When / Then
-        assert ds_scrollbar_style(DSPalette()) in big_table._view.styleSheet()
+        assert table.findChildren(DSScrollBar) == []
 
     def test_area_input_uses_ds_scrollbar_with_style(self, qtbot):
         # Given

@@ -31,10 +31,6 @@ class DSStyleRole(Enum):
     EMPTY_STATE_TITLE = "empty-state-title"
     EMPTY_STATE_MESSAGE = "empty-state-message"
     EMPTY_STATE_ACTIONS = "empty-state-actions"
-    TABLE_VIEW = "table-view"
-    TABLE_HEADER = "table-header"
-    TABLE_HEADER_SLOT = "table-header-slot"
-    TABLE_FOOTER_SLOT = "table-footer-slot"
     SCROLL_AREA = "scroll-area"
     SCROLL_CONTENT = "scroll-content"
 

@@ -2,10 +2,9 @@
 
 from PyQt6.QtCore import QRect, Qt
 from PyQt6.QtGui import QFontMetrics, QPainter
-from PyQt6.QtWidgets import QFrame, QHBoxLayout, QWidget
+from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
-from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
-from mc_designsystem.tokens import DSLabelStyle, DSPalette, DSPaletteRole, qss_color
+from mc_designsystem.tokens import DSLabelStyle, DSPalette, DSPaletteRole
 
 from ..types import DSTableColumn
 from .metrics import (
@@ -20,6 +19,7 @@ from .metrics import (
     text_color,
 )
 
+_SEPARATOR = 1
 _BAND_HEIGHT_STYLE = DSLabelStyle.body_strong.text_style
 
 
@@ -124,24 +124,23 @@ class _DSBand(QWidget):
             left += width
 
 
-class _DSSlot(QFrame):
-    """Moldura de um widget livre (faixa acima ou abaixo da tabela) com o separador voltado para a tabela."""
+class _DSSlot(QWidget):
+    """Moldura de um widget livre, acima ou abaixo da tabela, com o separador voltado para ela."""
 
-    def __init__(self, role: DSStyleRole, border_side: str, palette: DSPalette) -> None:
+    def __init__(self, above: bool, palette: DSPalette) -> None:
         super().__init__()
-        self._role = role
-        self._border_side = border_side
-        ds_set_style_role(self, role)
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-        self.apply_palette(palette)
+        self.palette = palette
+        self._above = above
         self._layout = QHBoxLayout(self)
-        self._layout.setContentsMargins(0, 0, 0, 0)
+        top, bottom = (0, _SEPARATOR) if above else (_SEPARATOR, 0)
+        self._layout.setContentsMargins(0, top, 0, bottom)
         self._widget: QWidget | None = None
         self.setVisible(False)
 
-    def apply_palette(self, palette: DSPalette) -> None:
-        self.setStyleSheet(
-            f"{ds_style_selector(self._role)} {{ border: none; {self._border_side}: 1px solid {qss_color(palette.border_subtle)}; }}"
+    def paintEvent(self, event) -> None:  # noqa: ARG002  # assinatura do Qt
+        top = self.height() - _SEPARATOR if self._above else 0
+        QPainter(self).fillRect(
+            QRect(0, top, self.width(), _SEPARATOR), self.palette.border_subtle
         )
 
     @property

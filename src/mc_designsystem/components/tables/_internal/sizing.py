@@ -1,7 +1,6 @@
 """Larguras das colunas, alturas das linhas e altura da view da tabela."""
 
-from PyQt6.QtCore import QSize, Qt
-from PyQt6.QtWidgets import QTableView
+from PyQt6.QtCore import QSize
 
 from ...badges import DSBadge
 from ...types import DSSizeMode
@@ -25,6 +24,7 @@ from .metrics import (
     wrapped_height,
 )
 from .model import _DSTableModel
+from .view import _DSTableView
 
 _DEFAULT_FIXED_HEIGHT = 240
 
@@ -36,17 +36,16 @@ class _DSTableSizing:
         self,
         columns: list[DSTableColumn],
         model: _DSTableModel,
-        view: QTableView,
+        view: _DSTableView,
         cells: _DSTableCells,
-        lazy: _DSLazyCells,
-        bands: tuple[_DSBand, ...],
     ) -> None:
         self._columns = columns
         self._model = model
         self._view = view
         self._cells = cells
-        self._lazy = lazy
-        self._bands = bands
+        self.lazy: _DSLazyCells | None = None
+        self.bands: list[_DSBand] = []
+        self._available = -1
         self.show_header = True
         self.height_mode = DSSizeMode.FIT
         self.fixed_height = _DEFAULT_FIXED_HEIGHT
@@ -57,37 +56,38 @@ class _DSTableSizing:
         return [header.sectionSize(i) for i in range(len(self._columns))]
 
     def apply_height(self) -> None:
-        policy = (
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-            if self.height_mode is DSSizeMode.FIT
-            else Qt.ScrollBarPolicy.ScrollBarAsNeeded
-        )
-        self._view.setVerticalScrollBarPolicy(policy)
+        self._view.enable_scroll(self.height_mode is DSSizeMode.FIXED)
         self.apply_widths()
 
+    def follow_resize(self) -> None:
+        """Reaplica as larguras se a view mudou de largura; só a altura não mexe nas colunas."""
+        if self._view.viewport().width() != self._available:
+            self.apply_widths()
+        elif self.lazy is not None:
+            self.lazy.sync()
+
     def apply_widths(self) -> None:
-        available = self._view.viewport().width()
+        self._available = self._view.viewport().width()
         header = self._view.horizontalHeader()
-        for i, width in enumerate(self._compute_widths(available)):
+        for i, width in enumerate(self._compute_widths(self._available)):
             header.resizeSection(i, width)
         self._apply_row_heights()
         self._fit_view_height()
         self.sync_bands()
-        self._lazy.sync()
+        if self.lazy is not None:
+            self.lazy.sync()
 
     def sync_bands(self) -> None:
+        if not self.bands:
+            return
         widths = self.column_widths()
-        for band in self._bands:
+        for band in self.bands:
             band.set_widths(widths)
 
     def _fit_view_height(self) -> None:
         if self.height_mode is DSSizeMode.FIT:
             header = header_height() if self.show_header else 0
-            vertical = self._view.verticalHeader()
-            self._view.setFixedHeight(
-                header
-                + sum(vertical.sectionSize(r) for r in range(self._model.rowCount()))
-            )
+            self._view.setFixedHeight(header + self._view.verticalHeader().length())
         else:
             self._view.setFixedHeight(self.fixed_height)
 
@@ -101,7 +101,11 @@ class _DSTableSizing:
             for i, c in enumerate(self._columns)
             if c.wrap
         ]
+        if not widget_columns and not wrapped:
+            return
         vertical = self._view.verticalHeader()
+        # Com as atualizações ligadas, o Qt recalcula a posição de todas as linhas a cada resizeSection.
+        vertical.setUpdatesEnabled(False)
         widths = self.column_widths()
         base = row_height()
         extra = 2 * CELL_PADDING_V + ROW_BORDER
@@ -118,10 +122,11 @@ class _DSTableSizing:
                     height = max(height, wrapped_height(font, text, available) + extra)
             if vertical.sectionSize(r) != height:
                 vertical.resizeSection(r, height)
+        vertical.setUpdatesEnabled(True)
 
     def _widget_hint(self, row: int, position: int) -> QSize | None:
-        if position in self._lazy.factories:
-            return self._lazy.hints.get(position)
+        if self.lazy is not None and position in self.lazy.factories:
+            return self.lazy.hints.get(position)
         return self._cells.widget_hint(row, position)
 
     @staticmethod
@@ -137,8 +142,8 @@ class _DSTableSizing:
         badge_widths: dict[tuple[str, bool], int] = {}
         widths = [0] * len(self._columns)
         for i, column in enumerate(self._columns):
-            if column.wrap:
-                # Quebra de linha dispensa o piso do conteúdo: só o título limita o encolhimento.
+            if column.width is not None or column.stretch or column.wrap:
+                # Só a coluna automática acompanha o conteúdo; nas outras, o título é o piso.
                 continue
             font = column_style(column).text_style.token.to_qfont()
             for r, row in enumerate(self._model.rows):
@@ -162,7 +167,7 @@ class _DSTableSizing:
 
     def _widen_for_bands(self, widths: list[int]) -> None:
         """Estende `widths` com o texto das faixas de cabeçalho e rodapé."""
-        for band in self._bands:
+        for band in self.bands:
             for i, text in enumerate(cell_text(v) for v in (band.cells or ())):
                 nxt = band.cells[i + 1] if i + 1 < len(band.cells) else "x"
                 # Texto seguido de célula vazia se espalha por ela (colspan): não define a largura desta coluna.

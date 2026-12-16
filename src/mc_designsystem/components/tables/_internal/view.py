@@ -3,15 +3,20 @@
 from typing import override
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, QRect, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QFontMetrics, QPainter, QResizeEvent
-from PyQt6.QtWidgets import QHeaderView, QSizePolicy, QStyledItemDelegate, QTableView
+from PyQt6.QtGui import QFontMetrics, QPainter, QPaintEvent, QResizeEvent
+from PyQt6.QtWidgets import (
+    QFrame,
+    QHeaderView,
+    QSizePolicy,
+    QStyledItemDelegate,
+    QTableView,
+)
 
 from mc_designsystem.components.scroll.scroll_bar import (
-    ds_scrollbar_setup,
+    DSScrollBar,
     ds_scrollbar_style,
 )
-from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
-from mc_designsystem.tokens import DSPalette, qss_color
+from mc_designsystem.tokens import DSPalette
 
 from ..types import DSTableColumn
 from .metrics import (
@@ -26,13 +31,6 @@ from .metrics import (
     row_height,
     text_color,
 )
-
-
-def _view_qss(palette: DSPalette) -> str:
-    return (
-        f"{ds_style_selector(DSStyleRole.TABLE_VIEW)} {{ background-color: {qss_color(palette.surface)}; border: none; }}"
-        + ds_scrollbar_style(palette)
-    )
 
 
 class _DSRowDelegate(QStyledItemDelegate):
@@ -99,16 +97,22 @@ class _DSHeader(QHeaderView):
         self.setStretchLastSection(False)
         self.setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
         self.setFixedHeight(header_height())
-        # A área à direita da última seção (quando um max_width deixa sobra) não passa por paintSection.
-        ds_set_style_role(self, DSStyleRole.TABLE_HEADER)
-        self.apply_palette(palette)
 
     def apply_palette(self, palette: DSPalette) -> None:
         self.palette = palette
-        self.setStyleSheet(
-            f"{ds_style_selector(DSStyleRole.TABLE_HEADER)} {{ background-color: {qss_color(palette.surface_subtle)}; border: none; }}"
-        )
         self.viewport().update()
+
+    @override
+    def paintEvent(self, event: QPaintEvent) -> None:
+        super().paintEvent(event)
+        # A área à direita da última coluna (quando um max_width deixa sobra) não passa por paintSection.
+        viewport = self.viewport()
+        rest = viewport.width() - self.length()
+        if rest > 0:
+            QPainter(viewport).fillRect(
+                QRect(self.length(), 0, rest, viewport.height()),
+                self.palette.surface_subtle,
+            )
 
     def paintSection(self, painter: QPainter, rect: QRect, logical_index: int) -> None:
         painter.save()
@@ -146,6 +150,8 @@ class _DSHeader(QHeaderView):
 
 
 class _DSTableView(QTableView):
+    """`QTableView` nativa, que pinta o próprio fundo no lugar de uma folha de estilo."""
+
     resized = pyqtSignal()
     left = pyqtSignal()
     scrolled = pyqtSignal()
@@ -157,13 +163,15 @@ class _DSTableView(QTableView):
         palette: DSPalette,
     ) -> None:
         super().__init__()
-        ds_set_style_role(self, DSStyleRole.TABLE_VIEW)
-        self.setStyleSheet(_view_qss(palette))
-        ds_scrollbar_setup(self)
+        self.palette = palette
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        self.viewport().setAutoFillBackground(False)
+        self.viewport().setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
+        # Visível, o cabeçalho vertical mede até 200 linhas já no setModel.
+        self.verticalHeader().hide()
         self.setModel(model)
         self.setHorizontalHeader(_DSHeader(palette, self))
         self.setItemDelegate(delegate)
-        self.verticalHeader().hide()
         self.verticalHeader().setDefaultSectionSize(row_height())
         self.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
         self.setShowGrid(False)
@@ -176,8 +184,40 @@ class _DSTableView(QTableView):
         self.setMouseTracking(True)
 
     def apply_palette(self, palette: DSPalette) -> None:
-        self.setStyleSheet(_view_qss(palette))
+        self.palette = palette
         self.horizontalHeader().apply_palette(palette)
+        self.viewport().update()
+        if isinstance(self.verticalScrollBar(), DSScrollBar):
+            self._style_scroll_bar()
+
+    def enable_scroll(self, enabled: bool) -> None:
+        """Liga a rolagem vertical; a barra do DS só é criada na primeira vez."""
+        if not enabled:
+            self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            return
+        if not isinstance(self.verticalScrollBar(), DSScrollBar):
+            self.setVerticalScrollBar(DSScrollBar(Qt.Orientation.Vertical))
+            self._style_scroll_bar()
+        self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
+
+    def _style_scroll_bar(self) -> None:
+        self.verticalScrollBar().setStyleSheet(ds_scrollbar_style(self.palette))
+
+    def update_row(self, row: int) -> None:
+        """Redesenha só a linha."""
+        self.viewport().update(
+            0,
+            self.rowViewportPosition(row),
+            self.viewport().width(),
+            self.rowHeight(row),
+        )
+
+    @override
+    def paintEvent(self, event: QPaintEvent) -> None:
+        painter = QPainter(self.viewport())
+        painter.fillRect(event.rect(), self.palette.surface)
+        painter.end()
+        super().paintEvent(event)
 
     @override
     def scrollContentsBy(self, dx: int, dy: int) -> None:

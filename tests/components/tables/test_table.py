@@ -62,8 +62,12 @@ TestTableColumns:
 TestTableDecoration:
 - Band rows
 - Custom slots
+- Parts are created on the first use
+- Parts keep their order whatever is set first
+- Table has no stylesheet
 
 TestTableHover:
+- Hover repaints only the rows that changed
 - Hover row follows entered index and resets
 - Set rows resets hover
 
@@ -688,13 +692,9 @@ class TestTableDecoration:
     @pytest.mark.parametrize("name", ["header", "footer"])
     def test_band_rows(self, table, name):
         # When
-        band = getattr(table, f"_{name}_band")
-        # Then
-        assert getattr(table, f"{name}_row") is None
-        assert not band.isVisibleTo(table)
-        # When
         setattr(table, f"{name}_row", ("a", DSTableCell("b", DSLabelStyle.body_strong)))
         # Then
+        band = getattr(table, f"_{name}_band")
         assert getattr(table, f"{name}_row")[0] == "a"
         assert band.isVisibleTo(table)
         # When
@@ -706,14 +706,11 @@ class TestTableDecoration:
     @pytest.mark.parametrize("name", ["header", "footer"])
     def test_custom_slots(self, table, name):
         # Given
-        slot = getattr(table, f"_{name}_slot")
         widget = QLabel("custom")
-        # When / Then
-        assert getattr(table, f"custom_{name}") is None
-        assert not slot.isVisibleTo(table)
         # When
         setattr(table, f"custom_{name}", widget)
         # Then
+        slot = getattr(table, f"_{name}_slot")
         assert getattr(table, f"custom_{name}") is widget
         assert slot.isVisibleTo(table)
         # When
@@ -722,8 +719,59 @@ class TestTableDecoration:
         assert getattr(table, f"custom_{name}") is None
         assert not slot.isVisibleTo(table)
 
+    def test_parts_are_created_on_the_first_use(self, table):
+        # Given
+        before = len(table.findChildren(QWidget))
+        # When
+        table.header_row = table.footer_row = None
+        table.custom_header = table.custom_footer = None
+        # Then
+        assert table.header_row is None
+        assert table.footer_row is None
+        assert table.custom_header is None
+        assert table.custom_footer is None
+        assert len(table.findChildren(QWidget)) == before
+
+    def test_parts_keep_their_order_whatever_is_set_first(self, table):
+        # When
+        table.custom_footer = QLabel("custom footer")
+        table.footer_row = ("a",)
+        table.header_row = ("b",)
+        table.custom_header = QLabel("custom header")
+        # Then
+        layout = table.layout()
+        parts = [layout.itemAt(i).widget() for i in range(layout.count())]
+        assert parts == [
+            table._header_slot,
+            table._header_band,
+            table._view,
+            table._footer_band,
+            table._footer_slot,
+        ]
+
+    def test_table_has_no_stylesheet(self, table):
+        # Given
+        table.header_row = table.footer_row = ("a",)
+        table.custom_header = QLabel("custom")
+        # When
+        sheets = [w.styleSheet() for w in (table._view, table._header_slot)]
+        sheets += [table.styleSheet(), table._view.horizontalHeader().styleSheet()]
+        # Then
+        assert sheets == ["", "", "", ""]
+
 
 class TestTableHover:
+    def test_hover_repaints_only_the_rows_that_changed(self, table, monkeypatch):
+        # Given
+        updated = []
+        monkeypatch.setattr(table._view, "update_row", updated.append)
+        # When
+        table._on_hover(table._model.index(0, 0))
+        table._on_hover(table._model.index(2, 0))
+        table._on_hover(QModelIndex())
+        # Then
+        assert updated == [0, 0, 2, 2]
+
     def test_hover_row_follows_entered_index_and_resets(self, table):
         # When
         table._on_hover(table._model.index(2, 0))
