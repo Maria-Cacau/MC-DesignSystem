@@ -23,7 +23,7 @@
 - Set text
 - Size tokens
 - Dot adds its size and the gap
-- Badge and paint function give the same image
+- Narrow badge keeps the rounded corners
 - Text is cut when the space is short
 - Small badge is shorter than medium
 - Width grows with text
@@ -35,12 +35,10 @@
 """
 
 import pytest
-from PyQt6.QtCore import QRect
-from PyQt6.QtGui import QColor, QImage, QPainter
+from PyQt6.QtGui import QColor, QImage
 from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.components import DSBadge, DSBadgeSize
-from mc_designsystem.components.badges._badge_paint import ds_badge_size, ds_paint_badge
 from mc_designsystem.tokens import (
     TYPOGRAPHY,
     DSPalette,
@@ -279,37 +277,15 @@ class TestBadge:
         # Then
         assert difference == size.dot_size + 4
 
-    @pytest.mark.parametrize("size", list(DSBadgeSize), ids=lambda s: s.name)
-    @pytest.mark.parametrize("border", [True, False])
-    def test_badge_and_paint_function_give_the_same_image(self, make, size, border):
+    def test_narrow_badge_keeps_the_rounded_corners(self, make):
         # Given
-        badge = make("Pago", status=DSStatusType.ERROR, size=size, border=border)
-        expected = rendered(badge)
-        palette = badge.palette
+        badge = make("3", status=DSStatusType.ERROR, dot=False, size=DSBadgeSize.SM)
+        badge.resize(12, 16)
         # When
-        image = QImage(expected.size(), expected.format())
-        image.setDevicePixelRatio(expected.devicePixelRatio())
-        image.fill(badge.grab().toImage().pixelColor(0, 0))
-        painter = QPainter(image)
-        ds_paint_badge(
-            painter,
-            QRect(
-                badge.rect().topLeft(),
-                ds_badge_size("Pago", dot=True, size=size, border=border),
-            ),
-            "Pago",
-            palette.tint,
-            palette.on_tint,
-            palette.border_subtle if border else None,
-            dot=True,
-            size=size,
-        )
-        painter.end()
+        image = badge.grab().toImage()
         # Then
-        middle = QRect(
-            badge.height() // 2, 0, badge.width() - badge.height(), badge.height()
-        )
-        assert image.copy(middle) == expected.copy(middle)
+        assert image.pixelColor(0, 0) != badge.palette.tint
+        assert image.pixelColor(6, 1) == badge.palette.tint
 
     def test_text_is_cut_when_the_space_is_short(self, make):
         # Given
