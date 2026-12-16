@@ -8,11 +8,11 @@ from typing import override
 from PyQt6.QtCore import QRect, QSize, Qt
 from PyQt6.QtGui import QFont, QFontMetrics, QFontMetricsF, QPainter
 
-from mc_designsystem.tokens import DSLabelStyle, DSPalette
+from mc_designsystem.tokens import LAYOUT, DSLabelStyle, DSPalette
 
 from ..badges import DSBadgeSize
 from ..badges._badge_paint import ds_badge_palette, ds_badge_size, ds_paint_badge
-from .types import DSTableBadge
+from .types import DSTableBadge, DSTableBand, DSTableSection
 
 _WRAP = int(Qt.TextFlag.TextWordWrap)
 _UNBOUNDED = 100_000
@@ -97,11 +97,16 @@ class DSTextCell(DSCell):
     def _metrics(self) -> QFontMetrics:
         return QFontMetrics(self._font)
 
+    @cached_property
+    def line_height(self) -> int:
+        """Altura de uma linha de texto no estilo."""
+        return self._metrics.height()
+
     @override
     def size(self, value) -> QSize:
         # Arredonda para cima: o elide do Qt compara com o avanço fracionário, e truncar cortaria o último px.
         advance = QFontMetricsF(self._font).horizontalAdvance(self.text(value))
-        return QSize(math.ceil(advance), self._metrics.height())
+        return QSize(math.ceil(advance), self.line_height)
 
     def wrapped_height(self, value, width: int) -> int:
         """Altura do texto quebrado em `width`."""
@@ -158,3 +163,55 @@ class DSBadgeCell(DSCell):
     @staticmethod
     def _is_neutral(value: DSTableBadge) -> bool:
         return value.status is None and value.accent is None
+
+
+class DSSectionCell(DSCell):
+    """Cabeçalho de seção e de faixa: título, subtítulo (texto ou badge) e um detalhe à direita.
+
+    É o padrão de `DSTable.section_cell`. O valor é o próprio `DSTableSection` ou `DSTableBand`, e `box`
+    é o cabeçalho inteiro, sem padding.
+    """
+
+    _MARGIN_H = LAYOUT.space16
+    _MARGIN_V = LAYOUT.space8
+    _SPACING = LAYOUT.space12
+
+    def __init__(self) -> None:
+        self._title = DSTextCell(DSLabelStyle.mono_bold)
+        self._subtitle = DSTextCell(DSLabelStyle.body_muted)
+        self._trailing = DSTextCell(DSLabelStyle.mono_muted)
+        self._badge = DSBadgeCell()
+
+    def _subtitle_cell(self, value: DSTableSection | DSTableBand) -> DSCell:
+        is_badge = isinstance(value.subtitle, DSTableBadge)
+        return self._badge if is_badge else self._subtitle
+
+    @override
+    def text(self, value: DSTableSection | DSTableBand) -> str:
+        subtitle = self._subtitle_cell(value).text(value.subtitle)
+        parts = (value.title, subtitle, value.trailing)
+        return " · ".join(part for part in parts if part)
+
+    @override
+    def size(self, value: DSTableSection | DSTableBand) -> QSize:
+        # Só a altura da linha, sem medir o texto: roda para todas as seções, não só as visíveis.
+        content = max(self._title.line_height, self._subtitle.line_height)
+        if isinstance(value.subtitle, DSTableBadge):
+            content = max(content, self._badge.size(value.subtitle).height())
+        return QSize(0, content + 2 * self._MARGIN_V)
+
+    @override
+    def paint(self, painter: QPainter, box: QRect, value, option: DSCellOption) -> None:
+        rest = box.adjusted(self._MARGIN_H, 0, -self._MARGIN_H, 0)
+        if value.trailing:
+            width = self._trailing.size(value.trailing).width()
+            place = QRect(rest.right() + 1 - width, rest.top(), width, rest.height())
+            self._trailing.paint(painter, place, value.trailing, option)
+            rest.setRight(place.left() - self._SPACING - 1)
+        self._title.paint(painter, rest, value.title, option)
+        rest.setLeft(
+            rest.left() + self._title.size(value.title).width() + self._SPACING
+        )
+        if value.subtitle:
+            cell = self._subtitle_cell(value)
+            cell.paint(painter, rest, value.subtitle, option)

@@ -33,22 +33,22 @@ class _DSTableCells:
     def reset(self) -> None:
         self.widgets = {}
 
-    def fill(self, rows: list[list], skip_columns: Container[int]) -> None:
+    def fill(self, skip_columns: Container[int]) -> None:
         """Põe os widgets das linhas, exceto nas colunas com fábrica."""
         for position, column in enumerate(self._columns):
             if column.kind is not DSCellKind.WIDGET or position in skip_columns:
                 continue
-            for r, row in enumerate(rows):
-                widget = row[position] if position < len(row) else None
+            for r in self._model.items:
+                widget = self._model.value(r, position)
                 if widget is not None:
                     self.add_widget(r, position, widget)
 
-    def update_row(self, row: int, values: list, skip_columns: Container[int]) -> None:
+    def update_row(self, row: int, skip_columns: Container[int]) -> None:
         """Troca os widgets da linha pelos dos novos valores; o que não mudou fica como está."""
         for position, column in enumerate(self._columns):
             if column.kind is not DSCellKind.WIDGET or position in skip_columns:
                 continue
-            widget = values[position] if position < len(values) else None
+            widget = self._model.value(row, position)
             current = self.widgets.get((row, position))
             if widget is current:
                 continue
@@ -87,7 +87,7 @@ class _DSTableCells:
             widget.parentWidget(),
             identifier,
             DSIdentifierPart.CELL,
-            row,
+            self._model.item_position(row),
             column_key(self._columns[position], position),
         )
 

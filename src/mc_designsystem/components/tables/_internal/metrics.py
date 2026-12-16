@@ -3,8 +3,8 @@
 import math
 from collections.abc import Iterable
 
-from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont, QFontMetrics, QFontMetricsF
+from PyQt6.QtCore import QRect, Qt
+from PyQt6.QtGui import QFont, QFontMetrics, QFontMetricsF, QPainter
 from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.tokens import LAYOUT, DSLabelStyle, DSPalette, DSTextStyle
@@ -109,3 +109,30 @@ def text_width(font: QFont, text: str) -> int:
     """Largura do texto numa linha só."""
     # Arredonda para cima: o elide do Qt compara com o avanço fracionário, e truncar cortaria o último px.
     return math.ceil(QFontMetricsF(font).horizontalAdvance(text))
+
+
+def paint_column_title(
+    painter: QPainter,
+    rect: QRect,
+    position: int,
+    column: DSTableColumn,
+    palette: DSPalette,
+) -> None:
+    """Título de uma coluna, com o fundo e a borda inferior do cabeçalho."""
+    painter.fillRect(rect, palette.surface_subtle)
+    painter.fillRect(
+        QRect(
+            rect.left(), rect.bottom() - HEADER_BORDER + 1, rect.width(), HEADER_BORDER
+        ),
+        palette.border,
+    )
+    box = rect.adjusted(pad_left(position), 0, -CELL_PADDING_H, -HEADER_BORDER)
+    title = column.title.upper() if HEADER_STYLE.uppercase else column.title
+    font = header_font()
+    painter.setFont(font)
+    painter.setPen(text_color(palette, HEADER_STYLE))
+    painter.drawText(
+        box,
+        int(column.align | ALIGN_V),
+        QFontMetrics(font).elidedText(title, Qt.TextElideMode.ElideRight, box.width()),
+    )

@@ -3,7 +3,7 @@
 from typing import override
 
 from PyQt6.QtCore import QAbstractItemModel, QModelIndex, QRect, Qt, pyqtSignal
-from PyQt6.QtGui import QFontMetrics, QPainter, QPaintEvent, QResizeEvent
+from PyQt6.QtGui import QPainter, QPaintEvent, QRegion, QResizeEvent
 from PyQt6.QtWidgets import (
     QFrame,
     QHeaderView,
@@ -18,19 +18,19 @@ from mc_designsystem.components.scroll.scroll_bar import (
 )
 from mc_designsystem.tokens import DSPalette
 
+from ...containers._card_paint import ds_card_mask
+
 from ..cell import DSCell, DSCellOption
 from ..types import DSTableColumn
 from .metrics import (
     CELL_PADDING_H,
-    HEADER_BORDER,
-    HEADER_STYLE,
     ROW_BORDER,
-    header_font,
     header_height,
     pad_left,
-    text_color,
+    paint_column_title,
 )
 from .model import _DSTableModel
+from .sections import CARD_BORDER, _DSLine
 
 
 class _DSRowDelegate(QStyledItemDelegate):
@@ -38,12 +38,14 @@ class _DSRowDelegate(QStyledItemDelegate):
 
     def __init__(
         self,
+        view: QTableView,
         model: _DSTableModel,
         columns: list[DSTableColumn],
         cells: list[DSCell | None],
         palette: DSPalette,
     ) -> None:
-        super().__init__()
+        super().__init__(view)
+        self._view = view
         self.hover_row = -1
         self.palette = palette
         self._model = model
@@ -58,16 +60,28 @@ class _DSRowDelegate(QStyledItemDelegate):
     def paint(self, painter: QPainter, option, index: QModelIndex) -> None:
         rect = option.rect
         row, column = index.row(), index.column()
-        hovered = row == self.hover_row
+        lines = self._model.lines
         painter.save()
+        if lines is None:
+            last, zebra = row == self._model.rowCount() - 1, row % 2
+        elif lines.is_item(row):
+            last, zebra = lines.is_last(row), lines.order[row] % 2
+        else:
+            self._paint_section_header(painter, rect, row, column)
+            painter.restore()
+            return
+        hovered = row == self.hover_row
         highlight = self._model.highlight_at(row, column)
+        if lines is not None and last:
+            self._clip_to_card(painter, rect, row)
+            painter.fillRect(rect, self.palette.surface)
         if highlight is not None:
             painter.fillRect(rect, highlight.background)
         elif hovered:
             painter.fillRect(rect, self.palette.surface_hover)
-        elif row % 2:
+        elif zebra:
             painter.fillRect(rect, self.palette.canvas)
-        if row < self._model.rowCount() - 1:
+        if not last:
             painter.fillRect(
                 QRect(rect.left(), rect.bottom(), rect.width(), ROW_BORDER),
                 self.palette.border_subtle,
@@ -83,11 +97,55 @@ class _DSRowDelegate(QStyledItemDelegate):
             )
         painter.restore()
 
+    def _clip_to_card(self, painter: QPainter, rect: QRect, row: int) -> None:
+        card = self._model.lines.card(self._view, self._model.lines.block[row])
+        mask = ds_card_mask(card.size()).translated(card.topLeft())
+        painter.setClipRegion(
+            mask.intersected(QRegion(rect)), Qt.ClipOperation.IntersectClip
+        )
+
+    def _paint_section_header(
+        self, painter: QPainter, rect: QRect, row: int, column: int
+    ) -> None:
+        """Pinta a parte do cabeçalho que cabe à coluna: ele ocupa a largura toda, recortado célula a célula."""
+        lines = self._model.lines
+        kind = lines.kinds[row]
+        if kind is _DSLine.TITLES:
+            paint_column_title(
+                painter, rect, column, self._columns[column], self.palette
+            )
+            return
+        block = lines.block[row]
+        top = rect.top() + lines.lead(block)
+        width = self._view.viewport().width()
+        if kind is _DSLine.SECTION:
+            box = QRect(0, top + CARD_BORDER, width, rect.bottom() - top - CARD_BORDER)
+            visible = QRect(rect.left(), box.top(), rect.width(), box.height() + 1)
+            self._clip_to_card(painter, visible, row)
+            painter.fillRect(box, self.palette.surface_subtle)
+            painter.fillRect(
+                QRect(0, rect.bottom(), width, CARD_BORDER), self.palette.border_subtle
+            )
+        else:
+            # A faixa é só o cartão, que a tabela já pintou; aqui entra o conteúdo, centrado com a borda.
+            height = rect.bottom() + 1 - top + CARD_BORDER
+            box = QRect(-CARD_BORDER, top, width + 2 * CARD_BORDER, height)
+            painter.setClipRect(rect)
+        self._model.section_cell.paint(
+            painter,
+            box,
+            self._model.section_at(row),
+            DSCellOption(self.palette, Qt.AlignmentFlag.AlignLeft),
+        )
+
 
 class _DSHeader(QHeaderView):
-    def __init__(self, palette: DSPalette, parent=None) -> None:
+    def __init__(
+        self, columns: list[DSTableColumn], palette: DSPalette, parent=None
+    ) -> None:
         super().__init__(Qt.Orientation.Horizontal, parent)
         self.palette = palette
+        self._columns = columns
         self.setSectionsClickable(False)
         self.setHighlightSections(False)
         self.setStretchLastSection(False)
@@ -113,35 +171,8 @@ class _DSHeader(QHeaderView):
 
     def paintSection(self, painter: QPainter, rect: QRect, logical_index: int) -> None:
         painter.save()
-        painter.fillRect(rect, self.palette.surface_subtle)
-        painter.fillRect(
-            QRect(
-                rect.left(),
-                rect.bottom() - HEADER_BORDER + 1,
-                rect.width(),
-                HEADER_BORDER,
-            ),
-            self.palette.border,
-        )
-        model = self.model()
-        title = model.headerData(
-            logical_index, Qt.Orientation.Horizontal, Qt.ItemDataRole.DisplayRole
-        )
-        align = model.headerData(
-            logical_index, Qt.Orientation.Horizontal, Qt.ItemDataRole.TextAlignmentRole
-        )
-        text_rect = rect.adjusted(
-            pad_left(logical_index), 0, -CELL_PADDING_H, -HEADER_BORDER
-        )
-        font = header_font()
-        painter.setFont(font)
-        painter.setPen(text_color(self.palette, HEADER_STYLE))
-        painter.drawText(
-            text_rect,
-            align,
-            QFontMetrics(font).elidedText(
-                title, Qt.TextElideMode.ElideRight, text_rect.width()
-            ),
+        paint_column_title(
+            painter, rect, logical_index, self._columns[logical_index], self.palette
         )
         painter.restore()
 
@@ -156,20 +187,20 @@ class _DSTableView(QTableView):
     def __init__(
         self,
         model: QAbstractItemModel,
-        delegate: QStyledItemDelegate,
+        columns: list[DSTableColumn],
         palette: DSPalette,
         row_height: int,
     ) -> None:
         super().__init__()
         self.palette = palette
+        self._sectioned = False
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.viewport().setAutoFillBackground(False)
         self.viewport().setAttribute(Qt.WidgetAttribute.WA_OpaquePaintEvent, True)
         # Visível, o cabeçalho vertical mede até 200 linhas já no setModel.
         self.verticalHeader().hide()
         self.setModel(model)
-        self.setHorizontalHeader(_DSHeader(palette, self))
-        self.setItemDelegate(delegate)
+        self.setHorizontalHeader(_DSHeader(columns, palette, self))
         self.verticalHeader().setDefaultSectionSize(row_height)
         self.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
         self.setShowGrid(False)
@@ -187,6 +218,14 @@ class _DSTableView(QTableView):
         self.viewport().update()
         if isinstance(self.verticalScrollBar(), DSScrollBar):
             self._style_scroll_bar()
+
+    def set_sectioned(self, sectioned: bool) -> None:
+        """Com seções, a view fica transparente: o cartão de cada uma é pintado pela tabela, atrás."""
+        self._sectioned = sectioned
+        self.viewport().setAttribute(
+            Qt.WidgetAttribute.WA_OpaquePaintEvent, not sectioned
+        )
+        self.viewport().update()
 
     def enable_scroll(self, enabled: bool) -> None:
         """Liga a rolagem vertical; a barra do DS só é criada na primeira vez."""
@@ -212,9 +251,10 @@ class _DSTableView(QTableView):
 
     @override
     def paintEvent(self, event: QPaintEvent) -> None:
-        painter = QPainter(self.viewport())
-        painter.fillRect(event.rect(), self.palette.surface)
-        painter.end()
+        if not self._sectioned:
+            painter = QPainter(self.viewport())
+            painter.fillRect(event.rect(), self.palette.surface)
+            painter.end()
         super().paintEvent(event)
 
     @override

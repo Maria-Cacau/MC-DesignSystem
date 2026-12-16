@@ -1,14 +1,15 @@
 """Modelo de dados da tabela."""
 
-from collections.abc import Hashable
+from collections.abc import Hashable, Sequence
 
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, Qt
 
 from mc_designsystem.tokens import DSStatusType
 
-from ..cell import DSCell
-from ..types import DSTableColumn, DSTableRow
+from ..cell import DSCell, DSSectionCell
+from ..types import DSTableBand, DSTableColumn, DSTableRow, DSTableSection
 from .metrics import ALIGN_V, HEADER_STYLE
+from .sections import _DSLine, _DSSectionLines
 
 
 class _DSTableModel(QAbstractTableModel):
@@ -21,17 +22,65 @@ class _DSTableModel(QAbstractTableModel):
         self._rows: list[list] = []
         self._positions: dict[Hashable, int] = {}
         self._highlights: list[DSStatusType | None] = []
+        self._sections: tuple[DSTableSection | DSTableBand, ...] = ()
+        self.section_cell: DSCell = DSSectionCell()
+        self.lines: _DSSectionLines | None = None
+
+    @property
+    def sections(self) -> tuple[DSTableSection | DSTableBand, ...]:
+        return self._sections
+
+    @property
+    def items(self) -> Sequence[int]:
+        """Linhas da view que mostram dados; as outras são cabeçalhos de seção."""
+        return range(len(self._rows)) if self.lines is None else self.lines.items
+
+    def is_item(self, row: int) -> bool:
+        return self.lines is None or self.lines.is_item(row)
+
+    def is_titles(self, row: int) -> bool:
+        """Se a linha repete os títulos das colunas dentro de uma seção."""
+        return self.lines is not None and self.lines.kinds[row] is _DSLine.TITLES
+
+    def item_position(self, row: int) -> int:
+        """Posição da linha entre as de dados."""
+        return row if self.lines is None else self.lines.position_of(row)
 
     @property
     def rows(self) -> list[list]:
-        return self._rows
+        """Valores das linhas de dados."""
+        return [self._rows[row] for row in self.items]
 
     def value(self, row: int, column: int):
-        """Valor da célula; uma linha com menos valores que colunas devolve `None`."""
+        """Valor da célula; devolve `None` num cabeçalho e onde a linha tem menos valores que colunas."""
         values = self._rows[row]
         return values[column] if column < len(values) else None
 
+    def values(self, row: int) -> list:
+        """Valores da linha; vazio num cabeçalho."""
+        return self._rows[row]
+
+    def section_at(self, row: int) -> DSTableSection | DSTableBand:
+        """Seção ou faixa a que a linha pertence."""
+        return self._sections[self.lines.block[row]]
+
     def set_rows(self, rows: list) -> None:
+        """Troca o conteúdo por linhas, sem seções."""
+        self._reset(rows, (), None)
+
+    def set_sections(
+        self, sections: Sequence[DSTableSection | DSTableBand], titles: bool
+    ) -> None:
+        """Troca o conteúdo por seções; com `titles`, cada uma repete os títulos das colunas."""
+        rows = [row for section in sections for row in getattr(section, "rows", ())]
+        self._reset(rows, tuple(sections), _DSSectionLines(sections, titles))
+
+    def _reset(
+        self,
+        rows: Sequence,
+        sections: tuple[DSTableSection | DSTableBand, ...],
+        lines: _DSSectionLines | None,
+    ) -> None:
         keys = [row.key if isinstance(row, DSTableRow) else None for row in rows]
         positions = {
             position if key is None else key: position
@@ -41,19 +90,24 @@ class _DSTableModel(QAbstractTableModel):
             raise ValueError("Duplicate row keys")
         self.beginResetModel()
         self._positions = positions
-        self._rows = [
-            list(row.values if isinstance(row, DSTableRow) else row) for row in rows
-        ]
-        self._highlights = [
-            row.highlight if isinstance(row, DSTableRow) else None for row in rows
-        ]
+        self._sections = sections
+        self.lines = lines
+        count = len(rows) if lines is None else len(lines.kinds)
+        self._rows = [[]] * count
+        self._highlights = [None] * count
+        for position, row in zip(self.items, rows, strict=True):
+            if isinstance(row, DSTableRow):
+                self._highlights[position] = row.highlight
+            self._rows[position] = list(
+                row.values if isinstance(row, DSTableRow) else row
+            )
         self.endResetModel()
 
-    def position_of(self, key: Hashable) -> int:
-        """Posição da linha de chave `key`."""
+    def row_of(self, key: Hashable) -> int:
+        """Linha da view com a chave `key`."""
         if key not in self._positions:
             raise ValueError(f"Unknown row: {key!r}")
-        return self._positions[key]
+        return self.items[self._positions[key]]
 
     def update_row(self, position: int, row: tuple | list | DSTableRow) -> None:
         """Troca os valores da linha; só um `DSTableRow` troca também o destaque."""
@@ -100,7 +154,13 @@ class _DSTableModel(QAbstractTableModel):
         # A pintura não passa por aqui: o texto serve ao leitor de tela e à automação.
         if role != Qt.ItemDataRole.DisplayRole:
             return None
-        cell = self._cells[index.column()]
-        return (
-            "" if cell is None else cell.text(self.value(index.row(), index.column()))
-        )
+        row, column = index.row(), index.column()
+        if not self.is_item(row):
+            return self._header_text(row, column)
+        cell = self._cells[column]
+        return "" if cell is None else cell.text(self.value(row, column))
+
+    def _header_text(self, row: int, column: int) -> str:
+        if self.is_titles(row):
+            return self.headerData(column, Qt.Orientation.Horizontal)
+        return self.section_cell.text(self.section_at(row)) if column == 0 else ""
