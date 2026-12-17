@@ -39,6 +39,11 @@
 - Border can be forced on or off
 - Border follows the palette border color
 - Set border none returns to the default rule
+- Corner is pill by default
+- Square corner fills the corner pixel
+- Rounded corner clears only the corner pixel
+- Set radius takes a free value and repaints
+- Set corner returns to a level
 """
 
 import pytest
@@ -49,6 +54,8 @@ from PyQt6.QtWidgets import QHBoxLayout, QWidget
 from mc_designsystem.components import DSBadge, DSBadgeSize
 from mc_designsystem.tokens import (
     TYPOGRAPHY,
+    LAYOUT,
+    DSCorner,
     DSPalette,
     DSStatusType,
 )
@@ -452,3 +459,54 @@ class TestBadgeBorder:
         badge.set_border(None)
         # Then
         assert badge.has_border
+
+    def test_corner_is_pill_by_default(self, make):
+        # When
+        badge = make("Novo")
+        # Then
+        assert badge.radius == LAYOUT.radiusPill
+
+    def test_square_corner_fills_the_corner_pixel(self, make):
+        # Given
+        badge = make("3", status=DSStatusType.ERROR, dot=False, corner=DSCorner.SQUARE)
+        badge.resize(40, 20)
+        # When
+        image = badge.grab().toImage()
+        # Then
+        assert badge.radius == 0
+        assert image.pixelColor(0, 0) == badge.palette.tint
+
+    def test_rounded_corner_clears_only_the_corner_pixel(self, make):
+        # Given
+        badge = make("3", status=DSStatusType.ERROR, dot=False, corner=DSCorner.ROUNDED)
+        badge.resize(40, 20)
+        # When
+        image = badge.grab().toImage()
+        # Then
+        assert image.pixelColor(0, 0) != badge.palette.tint
+        assert image.pixelColor(4, 1) == badge.palette.tint
+        assert image.pixelColor(0, 10) == badge.palette.tint
+
+    def test_set_radius_takes_a_free_value_and_repaints(self, make, monkeypatch):
+        # Given
+        badge = make("3", status=DSStatusType.ERROR, dot=False, corner=DSCorner.SQUARE)
+        badge.resize(40, 20)
+        updates = []
+        monkeypatch.setattr(badge, "update", lambda: updates.append(True))
+        # When
+        badge.set_radius(LAYOUT.radius8)
+        image = badge.grab().toImage()
+        # Then
+        assert badge.radius == LAYOUT.radius8
+        assert updates
+        assert image.pixelColor(1, 1) != badge.palette.tint
+        assert image.pixelColor(8, 1) == badge.palette.tint
+
+    def test_set_corner_returns_to_a_level(self, make):
+        # Given
+        badge = make("3")
+        badge.set_radius(LAYOUT.radius8)
+        # When
+        badge.set_corner(DSCorner.SQUARE)
+        # Then
+        assert badge.radius == 0

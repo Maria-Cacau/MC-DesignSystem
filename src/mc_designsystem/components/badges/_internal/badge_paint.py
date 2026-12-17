@@ -43,10 +43,14 @@ def ds_paint_badge(
     border: QColor | None,
     dot: bool,
     size: DSBadgeSize,
+    radius: int = LAYOUT.radiusPill,
 ) -> None:
-    """Desenha o badge em `rect`; num espaço mais estreito que `ds_badge_size`, o texto é cortado."""
+    """Desenha o badge em `rect`; num espaço mais estreito que `ds_badge_size`, o texto é cortado.
+
+    O raio dos cantos é `radius`, limitado à metade da altura.
+    """
     natural = ds_badge_size(text, dot, size, border is not None)
-    radius = min(rect.height(), natural.height()) // 2
+    radius = min(radius, min(rect.height(), natural.height()) // 2)
     inset = size.padding_h + (0 if border is None else _BORDER)
     font = size.font.to_qfont()
     painter.save()
