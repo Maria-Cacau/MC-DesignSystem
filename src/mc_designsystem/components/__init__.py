@@ -38,6 +38,7 @@ from .inputs import (
 from .label import DSLabel
 from .navigation import DSNavGroup, DSNavItem, DSSidebar
 from .palette import DSPalette, DSPaletteable
+from ..shared import DSRoundable
 from .scroll import DSScrollArea, DSScrollBar, ds_scrollbar_setup, ds_scrollbar_style
 from .selectors import DSSegmented, DSSelectorBase, DSTabs
 from .status_bar import DSStatusBar

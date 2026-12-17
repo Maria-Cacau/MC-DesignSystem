@@ -2,30 +2,20 @@
 
 from typing import override
 
-from PyQt6.QtCore import QPointF, Qt
-from PyQt6.QtGui import QColor, QFontMetricsF, QPainter, QPalette
-from PyQt6.QtWidgets import QFrame, QHBoxLayout, QLabel
+from PyQt6.QtCore import QSize
+from PyQt6.QtGui import QColor, QPainter
+from PyQt6.QtWidgets import QFrame
 
 from mc_designsystem.helpers import DSIdentifiable
-from mc_designsystem.tokens import LAYOUT, DSPalette, DSStatusType, qss_color
+from mc_designsystem.tokens import DSCorner, DSPalette, DSStatusType
 
-from ..indicators.circle import DSCircle
 from ..palette import DSPaletteable
+from ...shared import DSRoundable
+from ._internal.badge_paint import ds_badge_size, ds_paint_badge
 from .types import DSBadgeSize
 
-_GAP = LAYOUT.space4
 
-
-class _DSCapCenteredLabel(QLabel):
-    def paintEvent(self, event) -> None:  # noqa: ARG002  # assinatura do Qt
-        painter = QPainter(self)
-        painter.setFont(self.font())
-        painter.setPen(self.palette().color(QPalette.ColorRole.WindowText))
-        baseline = (self.height() + QFontMetricsF(self.font()).capHeight()) / 2
-        painter.drawText(QPointF(0, baseline), self.text())
-
-
-class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
+class DSBadge(DSPaletteable, DSRoundable, DSIdentifiable, QFrame):
     """Etiqueta em pílula com texto e dot opcional.
 
     A paleta vem, nesta precedência, de `palette`, de `status.palette`, de `DSPalette.from_accent(accent)`
@@ -49,10 +39,13 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
     Args:
         border: Liga ou desliga a borda em qualquer variante, na cor `border_subtle` da paleta; `None`
             deixa só o badge neutro com borda.
+        corner: Arredondamento dos cantos; `PILL` por padrão. Para outro raio, `set_radius`.
 
     ```python
     badge = DSBadge("Entregue", status=DSStatusType.SUCCESS)
     badge.set_status(DSStatusType.WARNING)
+    tag = DSBadge("3", dot=False, corner=DSCorner.SQUARE)
+    tag.set_radius(LAYOUT.radius8)
     ```
     """
 
@@ -67,6 +60,7 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
         parent=None,
         *,
         border: bool | None = None,
+        corner: DSCorner = DSCorner.PILL,
         identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
@@ -75,27 +69,11 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
         self._accent = accent
         self._custom_palette = palette is not None
         self._setup_palette(palette or self._derived_palette())
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-
-        self._label = _DSCapCenteredLabel()
+        self._setup_corner(corner)
         self._size = size
-        self._label.setFont(size.font.to_qfont())
-
-        layout = QHBoxLayout(self)
-        layout.setContentsMargins(
-            size.padding_h, size.padding_v, size.padding_h, size.padding_v
-        )
-        layout.setSpacing(_GAP)
-
-        self._dot = DSCircle(size.dot_size, self.palette.on_tint)
-
-        layout.addWidget(self._dot)
-        layout.addWidget(self._label, 0, Qt.AlignmentFlag.AlignVCenter)
-
-        self._radius = -1
-        self._label.setText(text)
-        self._dot.setVisible(dot)
-        self._apply_palette()
+        self._dot = dot
+        self._text = ""
+        self.set_text(text)
         self._init_identifier(identifier)
 
     @property
@@ -106,7 +84,7 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
     @property
     def text(self) -> str:
         """Texto exibido."""
-        return self._label.text()
+        return self._text
 
     @property
     def status(self) -> DSStatusType | None:
@@ -121,11 +99,14 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
     @property
     def dot(self) -> bool:
         """Se o dot está visível."""
-        return not self._dot.isHidden()
+        return self._dot
 
     def set_text(self, text: str) -> None:
-        """Atualiza o texto."""
-        self._label.setText(text)
+        """Atualiza o texto e, se ele não foi trocado por `setAccessibleName`, o nome acessível."""
+        if self.accessibleName() == self._text:
+            self.setAccessibleName(text)
+        self._text = text
+        self._refresh()
 
     @property
     def has_border(self) -> bool:
@@ -135,7 +116,7 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
     def set_border(self, border: bool | None) -> None:
         """Liga (`True`) ou desliga (`False`) a borda; `None` volta à regra padrão (só no neutro)."""
         self._border = border
-        self._apply_container_style()
+        self._refresh()
 
     def set_status(self, status: DSStatusType | None) -> None:
         """Define o status e recalcula a paleta, se ela não foi informada; `None` remove o status."""
@@ -149,7 +130,8 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
 
     def set_dot(self, dot: bool) -> None:
         """Mostra ou oculta o dot."""
-        self._dot.setVisible(dot)
+        self._dot = dot
+        self._refresh()
 
     @override
     def set_palette(self, palette: DSPalette | None) -> None:
@@ -169,38 +151,41 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
         self._apply_palette()
 
     def _apply_palette(self) -> None:
-        self._apply_container_style()
-        self._dot.set_color(self.palette.on_tint)
-        self._label.setStyleSheet(
-            f"color: {qss_color(self.palette.on_tint)}; background: transparent;"
-        )
+        self._refresh()
 
     @override
-    def resizeEvent(self, event) -> None:
-        super().resizeEvent(event)
-        if self._pill_radius() != self._radius:
-            self._apply_container_style()
+    def _apply_radius(self) -> None:
+        self.update()
 
-    # Antes do primeiro layout a altura ainda é a padrão do QWidget (480).
-    def _pill_radius(self) -> int:
-        return min(self.height(), self.sizeHint().height()) // 2
+    def _refresh(self) -> None:
+        self.updateGeometry()
+        self.update()
 
-    # O Qt ignora border-radius maior que metade do widget, então o pill
-    # exige o raio exato (metade da altura) em vez de um valor "infinito".
-    def _apply_container_style(self) -> None:
-        self._radius = self._pill_radius()
-        background = self.palette.surface if self._is_neutral() else self.palette.tint
-        border = (
-            f"1px solid {qss_color(self.palette.border_subtle)}"
-            if self.has_border
-            else "none"
-        )
-        self.setStyleSheet(
-            "DSBadge {"
-            f"  background-color: {qss_color(background)};"
-            f"  border-radius: {self._radius}px;"
-            f"  border: {border};"
-            "}"
+    @override
+    def sizeHint(self) -> QSize:
+        return ds_badge_size(self._text, self._dot, self._size, self.has_border)
+
+    @override
+    def minimumSizeHint(self) -> QSize:
+        return self.sizeHint()
+
+    def _background(self) -> QColor:
+        return self.palette.surface if self._is_neutral() else self.palette.tint
+
+    @override
+    def paintEvent(self, event) -> None:  # assinatura do Qt
+        painter = QPainter(self)
+        painter.setLayoutDirection(self.layoutDirection())
+        ds_paint_badge(
+            painter,
+            self.rect(),
+            self._text,
+            self._background(),
+            self.palette.on_tint,
+            self.palette.border_subtle if self.has_border else None,
+            self._dot,
+            self._size,
+            self._radius,
         )
 
     def _is_neutral(self) -> bool:
