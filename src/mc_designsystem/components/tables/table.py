@@ -8,7 +8,6 @@ from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
 from mc_designsystem.helpers import (
     DSIdentifierPart,
-    DSStyleRole,
     ds_apply_part_name,
     ds_unique_segments,
 )
@@ -115,46 +114,23 @@ class DSTable(DSContainer):
         self._view = _DSTableView(self._model, self._delegate, self.palette)
         self._view.entered.connect(self._on_hover)
         self._view.left.connect(lambda: self._on_hover(QModelIndex()))
-
-        self._header_slot = _DSSlot(
-            DSStyleRole.TABLE_HEADER_SLOT, "border-bottom", self.palette
-        )
-        self._header_band = _DSBand(
-            self._columns, self.palette, 0, HEADER_BORDER, DSPaletteRole.BORDER_SUBTLE
-        )
-        self._footer_band = _DSBand(
-            self._columns, self.palette, FOOTER_BORDER, 0, DSPaletteRole.BORDER
-        )
-        self._footer_slot = _DSSlot(
-            DSStyleRole.TABLE_FOOTER_SLOT, "border-top", self.palette
-        )
+        self._header_slot: _DSSlot | None = None
+        self._header_band: _DSBand | None = None
+        self._footer_band: _DSBand | None = None
+        self._footer_slot: _DSSlot | None = None
+        self._lazy: _DSLazyCells | None = None
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.setSpacing(0)
-        for part in (
-            self._header_slot,
-            self._header_band,
-            self._view,
-            self._footer_band,
-            self._footer_slot,
-        ):
-            layout.addWidget(part)
+        layout.addWidget(self._view)
 
         self._cells = _DSTableCells(self._view, self._model, self._columns)
-        self._lazy = _DSLazyCells(
-            self, self._view, self._model, self._cells, lambda: self.identifier
-        )
         self._sizing = _DSTableSizing(
-            self._columns,
-            self._model,
-            self._view,
-            self._cells,
-            self._lazy,
-            (self._header_band, self._footer_band),
+            self._columns, self._model, self._view, self._cells
         )
 
-        self._view.resized.connect(self._sizing.apply_widths)
+        self._view.resized.connect(self._sizing.follow_resize)
         self._view.horizontalHeader().sectionResized.connect(self._sizing.sync_bands)
         self._sizing.apply_height()
         self._init_identifier(identifier)
@@ -166,8 +142,11 @@ class DSTable(DSContainer):
         self._model.set_rows(rows)
         self._delegate.hover_row = -1
         self._cells.reset()
-        self._lazy.measure_hints()
-        self._cells.fill(self._model.rows, self._lazy.factories)
+        if self._lazy is not None:
+            self._lazy.measure_hints()
+        self._cells.fill(
+            self._model.rows, () if self._lazy is None else self._lazy.factories
+        )
         self._cells.name_badge_cells(self._identifier)
         self._cells.name_widget_cells(self._identifier)
         self._sizing.refresh_content_widths()
@@ -180,6 +159,11 @@ class DSTable(DSContainer):
         position = self._column_position(column)
         if self._columns[position].kind is not DSCellKind.WIDGET:
             raise ValueError(f"Column {column!r} is not a WIDGET column")
+        if self._lazy is None:
+            self._lazy = _DSLazyCells(
+                self, self._view, self._model, self._cells, lambda: self.identifier
+            )
+            self._sizing.lazy = self._lazy
         self._cells.drop_column(position)
         self._lazy.set_factory(position, factory)
         self._lazy.measure_hints()
@@ -251,19 +235,32 @@ class DSTable(DSContainer):
 
         Ao trocar ou remover, o widget anterior é solto da tabela mas não é destruído: quem o criou continua dono dele.
         """
-        return self._header_slot.widget
+        return None if self._header_slot is None else self._header_slot.widget
 
     @custom_header.setter
     def custom_header(self, widget: QWidget | None) -> None:
+        if self._header_slot is None:
+            if widget is None:
+                return
+            self._header_slot = _DSSlot(True, self.palette)
+            self._insert_part(self._header_slot, 0, DSIdentifierPart.CUSTOM_HEADER)
         self._header_slot.set_widget(widget)
 
     @property
     def header_row(self) -> tuple | None:
         """Faixa de células acima do cabeçalho de colunas, ou `None`."""
-        return self._header_band.cells
+        return None if self._header_band is None else self._header_band.cells
 
     @header_row.setter
     def header_row(self, cells: tuple | None) -> None:
+        if self._header_band is None:
+            if cells is None:
+                return
+            self._header_band = self._new_band(
+                0, HEADER_BORDER, DSPaletteRole.BORDER_SUBTLE
+            )
+            position = self.layout().indexOf(self._view)
+            self._insert_part(self._header_band, position, DSIdentifierPart.HEADER_ROW)
         self._header_band.set_cells(cells)
         self._sizing.refresh_content_widths()
         self._sizing.apply_widths()
@@ -271,10 +268,16 @@ class DSTable(DSContainer):
     @property
     def footer_row(self) -> tuple | None:
         """Faixa de células de rodapé abaixo das linhas, ou `None`."""
-        return self._footer_band.cells
+        return None if self._footer_band is None else self._footer_band.cells
 
     @footer_row.setter
     def footer_row(self, cells: tuple | None) -> None:
+        if self._footer_band is None:
+            if cells is None:
+                return
+            self._footer_band = self._new_band(FOOTER_BORDER, 0, DSPaletteRole.BORDER)
+            position = self.layout().indexOf(self._view) + 1
+            self._insert_part(self._footer_band, position, DSIdentifierPart.FOOTER_ROW)
         self._footer_band.set_cells(cells)
         self._sizing.refresh_content_widths()
         self._sizing.apply_widths()
@@ -285,10 +288,15 @@ class DSTable(DSContainer):
 
         Ao trocar ou remover, o widget anterior é solto da tabela mas não é destruído: quem o criou continua dono dele.
         """
-        return self._footer_slot.widget
+        return None if self._footer_slot is None else self._footer_slot.widget
 
     @custom_footer.setter
     def custom_footer(self, widget: QWidget | None) -> None:
+        if self._footer_slot is None:
+            if widget is None:
+                return
+            self._footer_slot = _DSSlot(False, self.palette)
+            self._insert_part(self._footer_slot, -1, DSIdentifierPart.CUSTOM_FOOTER)
         self._footer_slot.set_widget(widget)
 
     @property
@@ -349,11 +357,23 @@ class DSTable(DSContainer):
             (DSIdentifierPart.CUSTOM_HEADER, self._header_slot),
             (DSIdentifierPart.CUSTOM_FOOTER, self._footer_slot),
         ):
-            ds_apply_part_name(widget, identifier, part)
+            if widget is not None:
+                ds_apply_part_name(widget, identifier, part)
         self._cells.name_badge_cells(identifier)
         self._cells.name_widget_cells(identifier)
 
     # ── Interno ──────────────────────────────────────────────────────────────
+
+    def _new_band(self, top: int, bottom: int, role: DSPaletteRole) -> _DSBand:
+        band = _DSBand(self._columns, self.palette, top, bottom, role)
+        self._sizing.bands.append(band)
+        return band
+
+    def _insert_part(
+        self, part: QWidget, position: int, name: DSIdentifierPart
+    ) -> None:
+        ds_apply_part_name(part, self.identifier, name)
+        self.layout().insertWidget(position, part)
 
     def _apply_palette(self) -> None:
         super()._apply_palette()
@@ -361,15 +381,21 @@ class DSTable(DSContainer):
         self._model.palette = palette
         self._delegate.palette = palette
         self._view.apply_palette(palette)
-        for band in (self._header_band, self._footer_band):
-            band.palette = palette
-            band.update()
-        for slot in (self._header_slot, self._footer_slot):
-            slot.apply_palette(palette)
-        self._view.viewport().update()
+        for part in (
+            self._header_slot,
+            self._header_band,
+            self._footer_band,
+            self._footer_slot,
+        ):
+            if part is not None:
+                part.palette = palette
+                part.update()
 
     def _on_hover(self, index: QModelIndex) -> None:
         row = index.row() if index.isValid() else -1
-        if row != self._delegate.hover_row:
+        previous = self._delegate.hover_row
+        if row != previous:
             self._delegate.hover_row = row
-            self._view.viewport().update()
+            for changed in (previous, row):
+                if changed >= 0:
+                    self._view.update_row(changed)
