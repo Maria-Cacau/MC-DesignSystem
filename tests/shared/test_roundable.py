@@ -1,4 +1,4 @@
-"""Scenarios of DSRoundable (components/roundable.py):
+"""Scenarios of DSRoundable (shared/roundable.py):
 
 - Setup corner stores the level radius
 - Set corner stores the level radius and runs the hook once

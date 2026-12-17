@@ -10,7 +10,7 @@ from mc_designsystem.helpers import DSIdentifiable
 from mc_designsystem.tokens import DSCorner, DSPalette, DSStatusType
 
 from ..palette import DSPaletteable
-from ..roundable import DSRoundable
+from ...shared import DSRoundable
 from ._internal.badge_paint import ds_badge_palette, ds_badge_size, ds_paint_badge
 from .types import DSBadgeSize
 

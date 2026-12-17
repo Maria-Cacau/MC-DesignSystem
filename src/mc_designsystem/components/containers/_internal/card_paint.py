@@ -7,7 +7,7 @@ from PyQt6.QtGui import QColor, QPainter, QPainterPath, QRegion
 
 from mc_designsystem.tokens import LAYOUT
 
-from ..._internal.box_paint import ds_paint_box
+from ....shared.box_paint import ds_paint_box
 
 _RADIUS = LAYOUT.radius8
 
