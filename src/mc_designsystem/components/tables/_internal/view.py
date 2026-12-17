@@ -2,7 +2,7 @@
 
 from typing import override
 
-from PyQt6.QtCore import QAbstractItemModel, QModelIndex, QRect, QSize, Qt, pyqtSignal
+from PyQt6.QtCore import QAbstractItemModel, QModelIndex, QRect, Qt, pyqtSignal
 from PyQt6.QtGui import QFontMetrics, QPainter, QPaintEvent, QResizeEvent
 from PyQt6.QtWidgets import (
     QFrame,
@@ -18,34 +18,37 @@ from mc_designsystem.components.scroll.scroll_bar import (
 )
 from mc_designsystem.tokens import DSPalette
 
+from ..cell import DSCell, DSCellOption
 from ..types import DSTableColumn
 from .metrics import (
     CELL_PADDING_H,
     HEADER_BORDER,
     HEADER_STYLE,
     ROW_BORDER,
-    WRAP,
     header_font,
     header_height,
     pad_left,
-    row_height,
     text_color,
 )
+from .model import _DSTableModel
 
 
 class _DSRowDelegate(QStyledItemDelegate):
-    """Pinta fundo de destaque, de hover ou da zebra (linhas pares, a partir da segunda) por linha, separador inferior e texto com o padding do moodboard."""
+    """Pinta o fundo da linha (destaque, hover ou zebra), o separador e chama a célula da coluna."""
 
     def __init__(
-        self, columns: list[DSTableColumn], palette: DSPalette, parent=None
+        self,
+        model: _DSTableModel,
+        columns: list[DSTableColumn],
+        cells: list[DSCell | None],
+        palette: DSPalette,
     ) -> None:
-        super().__init__(parent)
+        super().__init__()
         self.hover_row = -1
         self.palette = palette
+        self._model = model
         self._columns = columns
-
-    def sizeHint(self, option, index) -> QSize:  # noqa: ARG002  # assinatura do Qt
-        return QSize(0, row_height())
+        self._cells = cells
 
     def updateEditorGeometry(self, editor, option, index) -> None:  # noqa: ARG002, N802  # assinatura do Qt
         # O padrão encolhe o editor pela margem de texto do estilo (6px no Windows); o padding da
@@ -54,37 +57,30 @@ class _DSRowDelegate(QStyledItemDelegate):
 
     def paint(self, painter: QPainter, option, index: QModelIndex) -> None:
         rect = option.rect
-        model = index.model()
+        row, column = index.row(), index.column()
+        hovered = row == self.hover_row
         painter.save()
-        highlight = index.data(Qt.ItemDataRole.BackgroundRole)
+        highlight = self._model.highlight_at(row, column)
         if highlight is not None:
-            painter.fillRect(rect, highlight)
-        elif index.row() == self.hover_row:
+            painter.fillRect(rect, highlight.background)
+        elif hovered:
             painter.fillRect(rect, self.palette.surface_hover)
-        elif index.row() % 2:
+        elif row % 2:
             painter.fillRect(rect, self.palette.canvas)
-        if index.row() < model.rowCount() - 1:
+        if row < self._model.rowCount() - 1:
             painter.fillRect(
                 QRect(rect.left(), rect.bottom(), rect.width(), ROW_BORDER),
                 self.palette.border_subtle,
             )
-
-        text = index.data(Qt.ItemDataRole.DisplayRole)
-        if text:
-            font = index.data(Qt.ItemDataRole.FontRole)
-            text_rect = rect.adjusted(
-                pad_left(index.column()), 0, -CELL_PADDING_H, -ROW_BORDER
+        cell = self._cells[column]
+        value = self._model.value(row, column)
+        if cell is not None and value is not None:
+            cell.paint(
+                painter,
+                rect.adjusted(pad_left(column), 0, -CELL_PADDING_H, -ROW_BORDER),
+                value,
+                DSCellOption(self.palette, self._columns[column].align, hovered),
             )
-            painter.setFont(font)
-            painter.setPen(index.data(Qt.ItemDataRole.ForegroundRole))
-            align = index.data(Qt.ItemDataRole.TextAlignmentRole)
-            if self._columns[index.column()].wrap:
-                painter.drawText(text_rect, align | int(WRAP), text)
-            else:
-                elided = QFontMetrics(font).elidedText(
-                    text, Qt.TextElideMode.ElideRight, text_rect.width()
-                )
-                painter.drawText(text_rect, align, elided)
         painter.restore()
 
 
@@ -162,6 +158,7 @@ class _DSTableView(QTableView):
         model: QAbstractItemModel,
         delegate: QStyledItemDelegate,
         palette: DSPalette,
+        row_height: int,
     ) -> None:
         super().__init__()
         self.palette = palette
@@ -173,7 +170,7 @@ class _DSTableView(QTableView):
         self.setModel(model)
         self.setHorizontalHeader(_DSHeader(palette, self))
         self.setItemDelegate(delegate)
-        self.verticalHeader().setDefaultSectionSize(row_height())
+        self.verticalHeader().setDefaultSectionSize(row_height)
         self.verticalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Fixed)
         self.setShowGrid(False)
         self.setSelectionMode(QTableView.SelectionMode.NoSelection)

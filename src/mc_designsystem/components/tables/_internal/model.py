@@ -1,27 +1,45 @@
 """Modelo de dados da tabela."""
 
+from collections.abc import Hashable
+
 from PyQt6.QtCore import QAbstractTableModel, QModelIndex, Qt
 
-from mc_designsystem.tokens import DSPalette, DSStatusType
+from mc_designsystem.tokens import DSStatusType
 
-from ..types import DSCellKind, DSTableColumn, DSTableRow
-from .metrics import ALIGN_V, HEADER_STYLE, cell_text, column_style, text_color
+from ..cell import DSCell
+from ..types import DSTableColumn, DSTableRow
+from .metrics import ALIGN_V, HEADER_STYLE
 
 
 class _DSTableModel(QAbstractTableModel):
-    def __init__(self, columns: list[DSTableColumn], palette: DSPalette) -> None:
+    def __init__(
+        self, columns: list[DSTableColumn], cells: list[DSCell | None]
+    ) -> None:
         super().__init__()
         self._columns = columns
-        self.palette = palette
+        self._cells = cells
         self._rows: list[list] = []
+        self._keys: list[Hashable | None] = []
+        self._positions: dict[Hashable, int] = {}
         self._highlights: list[DSStatusType | None] = []
 
     @property
     def rows(self) -> list[list]:
         return self._rows
 
+    def value(self, row: int, column: int):
+        """Valor da célula; uma linha com menos valores que colunas devolve `None`."""
+        values = self._rows[row]
+        return values[column] if column < len(values) else None
+
     def set_rows(self, rows: list) -> None:
+        keys = [row.key if isinstance(row, DSTableRow) else None for row in rows]
+        positions = {key: i for i, key in enumerate(keys) if key is not None}
+        if len(positions) != len(keys) - keys.count(None):
+            raise ValueError("Duplicate row keys")
         self.beginResetModel()
+        self._keys = keys
+        self._positions = positions
         self._rows = [
             list(row.values if isinstance(row, DSTableRow) else row) for row in rows
         ]
@@ -29,6 +47,25 @@ class _DSTableModel(QAbstractTableModel):
             row.highlight if isinstance(row, DSTableRow) else None for row in rows
         ]
         self.endResetModel()
+
+    def position_of(self, key: Hashable) -> int:
+        """Posição da linha de chave `key`; a linha sem chave é achada pela própria posição."""
+        if key in self._positions:
+            return self._positions[key]
+        is_position = isinstance(key, int) and 0 <= key < len(self._keys)
+        if is_position and self._keys[key] is None:
+            return key
+        raise ValueError(f"Unknown row: {key!r}")
+
+    def update_row(self, position: int, row: tuple | list | DSTableRow) -> None:
+        """Troca os valores da linha; só um `DSTableRow` troca também o destaque."""
+        if isinstance(row, DSTableRow):
+            self._highlights[position] = row.highlight
+            row = row.values
+        self._rows[position] = list(row)
+        self.dataChanged.emit(
+            self.index(position, 0), self.index(position, self.columnCount() - 1)
+        )
 
     def set_row_highlight(self, row: int, status: DSStatusType | None) -> None:
         self._highlights[row] = status
@@ -62,27 +99,9 @@ class _DSTableModel(QAbstractTableModel):
         return None
 
     def data(self, index: QModelIndex, role: int = Qt.ItemDataRole.DisplayRole):
-        column = self._columns[index.column()]
-        value = (
-            self._rows[index.row()][index.column()]
-            if index.column() < len(self._rows[index.row()])
-            else None
-        )
-        match role:
-            case Qt.ItemDataRole.DisplayRole:
-                # Badge e widget são widgets de célula: o texto não pode ser pintado também pelo delegate.
-                return (
-                    ""
-                    if column.kind in (DSCellKind.BADGE, DSCellKind.WIDGET)
-                    else cell_text(value)
-                )
-            case Qt.ItemDataRole.TextAlignmentRole:
-                return int(column.align | ALIGN_V)
-            case Qt.ItemDataRole.FontRole:
-                return column_style(column).text_style.token.to_qfont()
-            case Qt.ItemDataRole.ForegroundRole:
-                return text_color(self.palette, column_style(column).text_style)
-            case Qt.ItemDataRole.BackgroundRole:
-                status = self.highlight_at(index.row(), index.column())
-                return None if status is None else status.background
-        return None
+        # A pintura não passa por aqui: o texto serve ao leitor de tela e à automação.
+        if role != Qt.ItemDataRole.DisplayRole:
+            return None
+        cell = self._cells[index.column()]
+        value = self.value(index.row(), index.column())
+        return "" if cell is None or value is None else cell.text(value)
