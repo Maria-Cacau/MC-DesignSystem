@@ -10,7 +10,7 @@ from typing import TYPE_CHECKING
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 
-from mc_designsystem.tokens import DSLabelStyle, DSStatusType
+from mc_designsystem.tokens import DSCorner, DSLabelStyle, DSStatusType
 
 if TYPE_CHECKING:
     from .cell import DSCell
@@ -53,12 +53,13 @@ class DSTableCell:
 
 @dataclass(frozen=True)
 class DSTableBadge:
-    """Valor de célula em coluna BADGE: os mesmos parâmetros de conteúdo e cor do `DSBadge`."""
+    """Valor de célula em coluna BADGE: os mesmos parâmetros de conteúdo, cor e cantos do `DSBadge`."""
 
     text: str
     status: DSStatusType | None = None
     accent: QColor | None = None
     dot: bool = True
+    corner: DSCorner = DSCorner.PILL
 
 
 @dataclass(frozen=True)

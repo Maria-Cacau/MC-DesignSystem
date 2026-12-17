@@ -7,14 +7,15 @@ from PyQt6.QtGui import QColor, QPainter
 from PyQt6.QtWidgets import QFrame
 
 from mc_designsystem.helpers import DSIdentifiable
-from mc_designsystem.tokens import DSPalette, DSStatusType
+from mc_designsystem.tokens import DSCorner, DSPalette, DSStatusType
 
 from ..palette import DSPaletteable
+from ..roundable import DSRoundable
 from ._internal.badge_paint import ds_badge_palette, ds_badge_size, ds_paint_badge
 from .types import DSBadgeSize
 
 
-class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
+class DSBadge(DSPaletteable, DSRoundable, DSIdentifiable, QFrame):
     """Etiqueta em pílula com texto e dot opcional.
 
     A paleta vem, nesta precedência, de `palette`, de `status.palette`, de `DSPalette.from_accent(accent)`
@@ -38,10 +39,13 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
     Args:
         border: Liga ou desliga a borda em qualquer variante, na cor `border_subtle` da paleta; `None`
             deixa só o badge neutro com borda.
+        corner: Arredondamento dos cantos; `PILL` por padrão. Para outro raio, `set_radius`.
 
     ```python
     badge = DSBadge("Entregue", status=DSStatusType.SUCCESS)
     badge.set_status(DSStatusType.WARNING)
+    tag = DSBadge("3", dot=False, corner=DSCorner.SQUARE)
+    tag.set_radius(LAYOUT.radius8)
     ```
     """
 
@@ -56,6 +60,7 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
         parent=None,
         *,
         border: bool | None = None,
+        corner: DSCorner = DSCorner.PILL,
         identifier: str | None = None,
     ) -> None:
         super().__init__(parent)
@@ -64,6 +69,7 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
         self._accent = accent
         self._custom_palette = palette is not None
         self._setup_palette(palette or self._derived_palette())
+        self._setup_corner(corner)
         self._size = size
         self._dot = dot
         self._text = ""
@@ -143,6 +149,10 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
     def _apply_palette(self) -> None:
         self._refresh()
 
+    @override
+    def _apply_radius(self) -> None:
+        self.update()
+
     def _refresh(self) -> None:
         self.updateGeometry()
         self.update()
@@ -171,6 +181,7 @@ class DSBadge(DSPaletteable, DSIdentifiable, QFrame):
             self.palette.border_subtle if self.has_border else None,
             self._dot,
             self._size,
+            self._radius,
         )
 
     def _is_neutral(self) -> bool:

@@ -1,6 +1,7 @@
 """Tokens de design: cores, tipografia, ícones, layout, sombras e paleta por papel."""
 
 from ._colors import COLORS, DSColorTokens, qss_color, with_alpha
+from ._corner import DSCorner
 from ._fonts import DSFontFamily, DSFontFamilyToken, load_fonts
 from ._icons import DSIcon, DSIconSize, DSIconStyle
 from ._layout import LAYOUT, DSLayoutTokens
@@ -15,6 +16,7 @@ __all__ = [
     "LAYOUT",
     "TYPOGRAPHY",
     "DSColorTokens",
+    "DSCorner",
     "DSFontFamily",
     "DSFontFamilyToken",
     "DSIcon",

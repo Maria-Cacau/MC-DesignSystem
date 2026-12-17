@@ -163,6 +163,7 @@ class DSBadgeCell(DSCell):
             palette.border_subtle if neutral else None,
             value.dot,
             DSBadgeSize.MD,
+            value.corner.radius,
         )
 
     @staticmethod

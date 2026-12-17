@@ -5,7 +5,7 @@
 - Text cell cuts the text that does not fit
 - Text cell with wrap is taller in a narrow width
 - Badge cell gives the badge text and ignores other values
-- Badge cell paints with the same arguments as DSBadge
+- Badge cell paints with the same arguments as DSBadge, corner included
 """
 
 import pytest
@@ -21,7 +21,7 @@ from mc_designsystem.components import (
 )
 from mc_designsystem.components.badges import badge as badge_module
 from mc_designsystem.components.tables import cell as cell_module
-from mc_designsystem.tokens import DSLabelStyle, DSPalette, DSStatusType
+from mc_designsystem.tokens import DSCorner, DSLabelStyle, DSPalette, DSStatusType
 from tests.support.pixels import ink_bounds
 from tests.support.values import BLUE
 
@@ -94,8 +94,9 @@ class TestBadgeCell:
             DSTableBadge("Pago", DSStatusType.SUCCESS),
             DSTableBadge("Pago", accent=BLUE),
             DSTableBadge("Pago", dot=False),
+            DSTableBadge("Pago", DSStatusType.SUCCESS, corner=DSCorner.SQUARE),
         ],
-        ids=["status", "accent", "neutral"],
+        ids=["status", "accent", "neutral", "square"],
     )
     def test_badge_cell_paints_with_the_same_arguments_as_the_badge(
         self, qtbot, monkeypatch, value
@@ -108,7 +109,9 @@ class TestBadgeCell:
                 "ds_paint_badge",
                 lambda painter, *args: calls.append(args),
             )
-        badge = DSBadge(value.text, value.status, value.accent, value.dot)
+        badge = DSBadge(
+            value.text, value.status, value.accent, value.dot, corner=value.corner
+        )
         qtbot.addWidget(badge)
         size = badge.sizeHint()
         badge.resize(size)
