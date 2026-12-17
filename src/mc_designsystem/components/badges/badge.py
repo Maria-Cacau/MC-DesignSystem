@@ -9,8 +9,8 @@ from PyQt6.QtWidgets import QFrame
 from mc_designsystem.helpers import DSIdentifiable
 from mc_designsystem.tokens import DSCorner, DSPalette, DSStatusType
 
-from ..palette import DSPaletteable
 from ...shared import DSRoundable
+from ..palette import DSPaletteable
 from ._internal.badge_paint import ds_badge_size, ds_paint_badge
 from .types import DSBadgeSize
 
