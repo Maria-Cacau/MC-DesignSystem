@@ -53,8 +53,8 @@ from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
 from mc_designsystem.components import DSBadge, DSBadgeSize
 from mc_designsystem.tokens import (
-    TYPOGRAPHY,
     LAYOUT,
+    TYPOGRAPHY,
     DSCorner,
     DSPalette,
     DSStatusType,
