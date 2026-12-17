@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Hashable
+from collections.abc import Hashable, Sequence
 from dataclasses import dataclass
 from enum import Enum
 from typing import TYPE_CHECKING
@@ -72,6 +72,30 @@ class DSTableRow:
     values: tuple | list
     highlight: DSStatusType | None = None
     key: Hashable | None = None
+
+
+@dataclass(frozen=True)
+class DSTableSection:
+    """Seção do `DSTable`: um cartão com cabeçalho e as próprias linhas.
+
+    `subtitle` aceita um texto ou um `DSTableBadge`; `trailing` fica à direita do cabeçalho.
+    """
+
+    key: Hashable
+    title: str
+    rows: Sequence[tuple | list | DSTableRow]
+    subtitle: str | DSTableBadge | None = None
+    trailing: str | None = None
+
+
+@dataclass(frozen=True)
+class DSTableBand:
+    """Faixa entre seções do `DSTable`: o mesmo cabeçalho, sem linhas e sem sombra."""
+
+    key: Hashable
+    title: str
+    subtitle: str | DSTableBadge | None = None
+    trailing: str | None = None
 
 
 @dataclass

@@ -21,6 +21,7 @@ from .metrics import (
     text_width,
 )
 from .model import _DSTableModel
+from .sections import _DSLine
 from .view import _DSTableView
 
 _DEFAULT_FIXED_HEIGHT = 240
@@ -85,10 +86,27 @@ class _DSTableSizing:
 
     def _fit_view_height(self) -> None:
         if self.height_mode is DSSizeMode.FIT:
-            header = header_height() if self.show_header else 0
+            plain = self._model.lines is None
+            header = header_height() if self.show_header and plain else 0
             self._view.setFixedHeight(header + self._view.verticalHeader().length())
         else:
             self._view.setFixedHeight(self.fixed_height)
+
+    def apply_section_heights(self) -> None:
+        """Altura dos cabeçalhos de seção, as linhas fora do padrão numa tabela com seções."""
+        lines = self._model.lines
+        if lines is None:
+            return
+        vertical = self._view.verticalHeader()
+        vertical.setUpdatesEnabled(False)
+        size = self._model.section_cell.size
+        for block, section in enumerate(self._model.sections):
+            row = lines.first[block]
+            height = lines.header_height(block, size(section).height())
+            vertical.resizeSection(row, height)
+            if row < lines.last[block] and lines.kinds[row + 1] is _DSLine.TITLES:
+                vertical.resizeSection(row + 1, header_height())
+        vertical.setUpdatesEnabled(True)
 
     def _apply_row_heights(self, rows: Iterable[int] | None = None) -> None:
         """Altura das `rows`, ou de todas, quando ela depende do valor: a do widget ou a do texto quebrado."""
@@ -107,7 +125,7 @@ class _DSTableSizing:
         vertical.setUpdatesEnabled(False)
         widths = self.column_widths()
         base = vertical.defaultSectionSize()
-        for r in range(self._model.rowCount()) if rows is None else rows:
+        for r in self._model.items if rows is None else rows:
             height = base
             for i in widget_columns:
                 hint = self._widget_hint(r, i)
@@ -157,8 +175,8 @@ class _DSTableSizing:
         value = self._model.value(row, position)
         return 0 if value is None else cell.size(value).width()
 
-    def follow_row(self, row: int) -> None:
-        """Ajusta larguras e alturas depois que os valores de uma linha mudaram."""
+    def follow_row(self, row: int) -> bool:
+        """Ajusta as medidas depois que os valores de uma linha mudaram; devolve se algo foi refeito."""
         wider = False
         for i in self._automatic:
             width = self._content_width(row, i)
@@ -172,6 +190,9 @@ class _DSTableSizing:
             self._fit_view_height()
             if self.lazy is not None:
                 self.lazy.sync()
+        else:
+            return False
+        return True
 
     @property
     def _has_variable_height(self) -> bool:
@@ -185,7 +206,7 @@ class _DSTableSizing:
         widths = [0] * len(self._columns)
         for i in self._automatic:
             widths[i] = max(
-                (self._content_width(r, i) for r in range(self._model.rowCount())),
+                (self._content_width(r, i) for r in self._model.items),
                 default=0,
             )
         self._widen_for_bands(widths)

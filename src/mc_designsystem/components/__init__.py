@@ -47,11 +47,14 @@ from .tables import (
     DSCell,
     DSCellKind,
     DSCellOption,
+    DSSectionCell,
     DSTable,
     DSTableBadge,
+    DSTableBand,
     DSTableCell,
     DSTableColumn,
     DSTableRow,
+    DSTableSection,
     DSTextCell,
 )
 from .types import DSOption, DSSizeMode
