@@ -41,7 +41,7 @@ select = [
     "D",       # docstring no estilo google
 ]
 ignore = [
-    "I",       # a ordem dos imports é do isort, que o CI só roda nas branches epic/** (o repo não tem develop); o formato dele difere do ruff
+    "I",       # a ordem dos imports é do code-standardize (ruff, no PR para a main e nas epic/**), não da trava do PR
     "E501",    # tamanho de linha
     "RUF002",  # travessão e afins na docstring
     "D105",    # método mágico sem docstring
@@ -50,6 +50,9 @@ ignore = [
 
 # PLR2004 (número solto) fica fora: o ruff não tem lista de valores permitidos (só de tipos), e num
 # sistema de design quase todo número é medida de componente (largura, raio, espaçamento).
+
+[lint.isort]
+known-first-party = ["mc_designsystem"]
 
 [lint.pydocstyle]
 convention = "google"
