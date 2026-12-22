@@ -55,7 +55,7 @@ só, o `pr` (em rascunho nada roda; passar para pronto inicia a execução), e o
 | `Site` | Monta o site de documentação, sem publicar, para revisão |
 | `Evidence` | Evidência aprovada, ou a label `no-evidence` |
 | `Result` | Verde só se os jobs acima passaram |
-| `Self-update` | Depois do `Result`, mergeia sozinho um PR do Kings Agent que só mexe em `.github/`; não é obrigatório |
+| `Self-update` | Depois do `Result`, mergeia sozinho um PR do Kings Agent que só mexe em `.github/` e não pede release; não é obrigatório |
 | `actions-flow-diff` | Comenta no PR o desenho dos workflows que ele muda; não é obrigatório |
 
 Fora do `pr`, o `recheck` (nunca obrigatório) reexecuta só o título ou a evidência quando uma edição do PR muda o veredito, e o `pre-merge` reexecuta a `Evidence` dos PRs abertos quando o Notion avisa que uma EVD mudou.
