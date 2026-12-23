@@ -1,32 +1,36 @@
 # MC-DesignSystem
 
 [![Version](https://img.shields.io/pypi/v/mc-designsystem?label=version&color=orange)](https://pypi.org/project/mc-designsystem/)
-![Language](https://img.shields.io/badge/language-Python_3.13-blue?logo=python)
-![Framework](https://img.shields.io/badge/framework-PyQt6-red)
-[![License](https://img.shields.io/badge/license-CC--BY--NC--4.0-brightgreen)](https://github.com/Maria-Cacau/MC-DesignSystem/blob/main/LICENSE)
+![Python](https://img.shields.io/badge/python-3.13+-blue?logo=python)
+![PyQt6](https://img.shields.io/badge/PyQt6-41CD52?logo=qt&logoColor=white)
+[![License](https://img.shields.io/badge/license-CC%20BY--NC%204.0-brightgreen)](https://github.com/Maria-Cacau/MC-DesignSystem/blob/main/LICENSE)
 
-Design system of the Maria Cacau desktop app: PyQt6 components and tokens, published as the Python
-package [`mc-designsystem`](https://pypi.org/project/mc-designsystem/).
+Design system do app da Maria Cacau: componentes PyQt6 prontos, com as cores, as fontes e os ícones da marca.
 
-**[Documentation site](https://maria-cacau.github.io/MC-DesignSystem/)** — every component with images, animations, when to use it and the code of
-each variation, in Portuguese.
+<p align="center">
+  <img width="48%" src="https://raw.githubusercontent.com/Maria-Cacau/MC-DesignSystem/main/tests/snapshots/ds_table/kinds-filled.png" alt="Tabela de pedidos fictícios, com o status de cada um"/>
+  <img width="48%" src="https://raw.githubusercontent.com/Maria-Cacau/MC-DesignSystem/main/tests/snapshots/ds_dialog/formulario-default.png" alt="Diálogo com dois campos de texto e os botões Conectar e Cancelar"/>
+</p>
 
-#### Index
+<details>
+<summary>Índice</summary>
 
-- [Install](#install)
-- [Quick usage](#quick-usage)
-- [Components available](#components-available)
-- [Colors](#colors)
-- [Coming from 1.x](#coming-from-1x)
-- [Development](#development)
+- [Instalar](#instalar)
+- [Uso rápido](#uso-rápido)
+- [Componentes](#componentes)
+- [Documentação](#documentação)
 
-## Install
+</details>
+
+## Instalar
+
+Precisa do Python 3.13 ou mais novo.
 
 ```bash
 pip install mc-designsystem
 ```
 
-## Quick usage
+## Uso rápido
 
 ```python
 from PyQt6.QtWidgets import QApplication, QVBoxLayout, QWidget
@@ -35,7 +39,7 @@ from mc_designsystem.components import DSButton, DSStatusBar, DSTextInput
 from mc_designsystem.tokens import DSStatusType, load_fonts
 
 app = QApplication([])
-load_fonts()  # once, after the QApplication: registers the icon font
+load_fonts()  # uma vez, depois da QApplication: registra a fonte de ícones
 
 name = DSTextInput(label="Cliente", placeholder="Nome completo")
 save = DSButton("Salvar")
@@ -50,48 +54,40 @@ window.show()
 app.exec()
 ```
 
-## Components available
+Os textos usam fontes do Windows (Segoe UI Variable e Cascadia Code). Em outro sistema, a aparência muda um pouco.
 
-Components come from `mc_designsystem.components`; tokens (`DSStatusType`, `load_fonts`) come from `mc_designsystem.tokens`.
+## Componentes
 
-| Group | Components |
+| Grupo | Componentes |
 |---|---|
-| Actions | `DSButton`, `DSSegmented`, `DSTabs` |
-| Inputs | `DSTextInput`, `DSAreaInput`, `DSDateInput`, `DSSelectInput`, `DSCheckbox`, `DSInputGroup` |
-| Feedback | `DSNotice`, `DSBadge`, `DSProgressBar`, `DSStatusBar`, `DSDialog`, `DSEmptyState` |
-| Data | `DSTable`, `DSDetailList`, `DSStatCard`, `DSBarChart` |
-| Navigation | `DSSidebar` |
-| Structure | `DSContainer`, `DSSectionHeader`, `DSScrollArea`, `DSScrollBar`, `DSLabel` |
-| Images | `DSImage`, `DSIconLabel`, `DSAvatar`, `DSAvatarProfile`, `DSCircle` |
+| [Ações](https://maria-cacau.github.io/MC-DesignSystem/componentes/#acoes) | `DSButton`, `DSSegmented`, `DSTabs` |
+| [Entradas](https://maria-cacau.github.io/MC-DesignSystem/componentes/#entradas) | `DSTextInput`, `DSAreaInput`, `DSDateInput`, `DSSelectInput`, `DSCheckbox`, `DSInputGroup` |
+| [Feedback](https://maria-cacau.github.io/MC-DesignSystem/componentes/#feedback) | `DSNotice`, `DSBadge`, `DSProgressBar`, `DSStatusBar`, `DSDialog`, `DSEmptyState` |
+| [Dados](https://maria-cacau.github.io/MC-DesignSystem/componentes/#dados) | `DSTable`, `DSDetailList`, `DSStatCard` |
+| [Gráficos](https://maria-cacau.github.io/MC-DesignSystem/componentes/#graficos) | `DSBarChart` |
+| [Navegação](https://maria-cacau.github.io/MC-DesignSystem/componentes/#navegacao) | `DSSidebar` |
+| [Estrutura](https://maria-cacau.github.io/MC-DesignSystem/componentes/#estrutura) | `DSContainer`, `DSSectionHeader`, `DSScrollArea`, `DSScrollBar`, `DSLabel` |
+| [Imagens](https://maria-cacau.github.io/MC-DesignSystem/componentes/#imagens) | `DSImage`, `DSIconLabel`, `DSAvatar`, `DSAvatarProfile`, `DSCircle` |
 
-Every component takes `identifier=`, which names it and its parts for automated tests.
+## Documentação
 
-Text uses two Windows system fonts, Segoe UI Variable and Cascadia Code; only the icon font is bundled, and `load_fonts()` registers it, so call it once after creating the `QApplication`.
+- [Site](https://maria-cacau.github.io/MC-DesignSystem/): cada componente com imagens, código e quando usar
+- [Cores](https://maria-cacau.github.io/MC-DesignSystem/fundamentos/cores/): como trocar a paleta de um componente
+- [Wiki](https://github.com/Maria-Cacau/MC-DesignSystem/wiki): regras de código e decisões
+- [Como contribuir](https://github.com/Maria-Cacau/MC-DesignSystem/blob/main/CONTRIBUTING.md): testes, snapshots e
+  release
 
-## Colors
+## Autor
 
-Components read their colors from a `DSPalette` — to change them, pass another palette instead of
-styling the widget.
-
-```python
-from PyQt6.QtGui import QColor
-
-from mc_designsystem.components import DSButton
-from mc_designsystem.tokens import DSPalette
-
-green = DSPalette(fill=QColor("#2F7D4F"), fill_hover=QColor("#256340"))
-confirm = DSButton("Confirmar", palette=green)
-```
-
-## Coming from 1.x
-
-**The whole API changed in 2.0.0**: there is no compatibility layer, so an app on 1.x keeps its
-version pinned until its screens are migrated.
-
-## Development
-
-| Where | What it has |
-|---|---|
-| [`CONTRIBUTING.md`](https://github.com/Maria-Cacau/MC-DesignSystem/blob/main/CONTRIBUTING.md) | Branches, pull requests, tests, snapshots and release |
-| [Documentation site](https://maria-cacau.github.io/MC-DesignSystem/) | Components, API, foundations, rules and decisions |
-| [`Maria-Cacau-Actions`](https://github.com/Maria-Cacau/Maria-Cacau-Actions) | CI and release workflows |
+<table>
+    <tr>
+        <td align="center">
+            <a href="https://github.com/Gui25Reis">
+                <img src="https://avatars1.githubusercontent.com/u/48360732" width="100px;" alt="Foto do Gui Reis no GitHub"/><br>
+                <sub>
+                    <b>Gui Reis</b>
+                </sub>
+            </a>
+        </td>
+    </tr>
+</table>
