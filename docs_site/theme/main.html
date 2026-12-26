@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+
+{#- A line under the title that points an AI to the text of the page: tools that turn a page into
+    text drop its head, where the theme already links it. -#}
+{% block content %}
+  {% set body %}{% include "partials/content.html" %}{% endset %}
+  {% set line %}<p class="mc-ai">Lendo com uma IA? <a href="{{ page.markdown_url | url }}">Esta página em Markdown</a> · <a href="{{ 'llms-full.txt' | url }}">Todas as páginas em um arquivo</a></p>{% endset %}
+  {{ body | replace("</h1>", "</h1>" ~ line) }}
+{% endblock %}
