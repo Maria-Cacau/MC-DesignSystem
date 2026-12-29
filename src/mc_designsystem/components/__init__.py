@@ -43,15 +43,12 @@ from .scroll import DSScrollArea, DSScrollBar, ds_scrollbar_setup, ds_scrollbar_
 from .selectors import DSSegmented, DSSelectorBase, DSTabs
 from .status_bar import DSStatusBar
 from .tables import (
-    DSBadgeCell,
-    DSCell,
     DSCellKind,
-    DSCellOption,
     DSTable,
     DSTableBadge,
     DSTableCell,
     DSTableColumn,
     DSTableRow,
-    DSTextCell,
+    DSViewCell,
 )
 from .types import DSOption, DSSizeMode

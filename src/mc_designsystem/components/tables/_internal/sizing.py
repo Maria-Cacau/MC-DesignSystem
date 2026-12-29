@@ -5,7 +5,6 @@ from collections.abc import Iterable
 from PyQt6.QtCore import QSize
 
 from ...types import DSSizeMode
-from ..cell import DSCell, DSTextCell
 from ..types import DSCellKind, DSTableColumn
 from .bands import _DSBand
 from .cells import _DSTableCells
@@ -21,6 +20,7 @@ from .metrics import (
     text_width,
 )
 from .model import _DSTableModel
+from .painted_cells import DSCell, DSTextCell
 from .view import _DSTableView
 
 _DEFAULT_FIXED_HEIGHT = 240

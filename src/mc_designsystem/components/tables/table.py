@@ -17,18 +17,19 @@ from ..containers import DSContainer, DSContainerStyle
 from ..types import DSSizeMode
 from ._internal.bands import _DSBand, _DSSlot
 from ._internal.cells import _DSTableCells
+from ._internal.column_cell import column_cell
 from ._internal.lazy_cells import _DSLazyCells
 from ._internal.metrics import (
     FOOTER_BORDER,
     HEADER_BORDER,
     cell_text,
-    column_cell,
     column_key,
     row_height,
 )
 from ._internal.model import _DSTableModel
 from ._internal.sizing import _DSTableSizing
 from ._internal.view import _DSRowDelegate, _DSTableView
+from ._internal.view_cells import _DSLiveCell
 from .types import DSCellKind, DSTableColumn, DSTableRow
 
 
@@ -58,7 +59,8 @@ class DSTable(DSContainer):
     Em FIT a tabela cresce até mostrar todas as linhas (a página rola); em FIXED a
     altura trava em `fixed_height` e as linhas rolam dentro da tabela.
     As células de texto e de badge são desenhadas, e só nas linhas visíveis: o total de linhas quase
-    não pesa. Para outro desenho, crie um `DSCell` e coloque em `DSTableColumn.cell`.
+    não pesa. Para outra célula, entregue uma view sua com `DSViewCell` em
+    `DSTableColumn.cell`; ela também só é desenhada nas linhas visíveis.
     `update_row` troca uma linha só.
     Colunas WIDGET colocam o widget recebido em cada célula, alinhado por `align` e com o padding
     da célula: a tabela assume a posse dele e o descarta quando `set_rows` roda de novo. A coluna
@@ -119,7 +121,8 @@ class DSTable(DSContainer):
             raise ValueError("A WIDGET column does not take a cell")
         self._columns = [replace(column) for column in columns]
 
-        renderers = [column_cell(column) for column in self._columns]
+        self._renderers = [column_cell(column) for column in self._columns]
+        renderers = self._renderers
 
         self._model = _DSTableModel(self._columns, renderers)
         self._delegate = _DSRowDelegate(
@@ -128,6 +131,16 @@ class DSTable(DSContainer):
         self._view = _DSTableView(
             self._model, self._delegate, self.palette, row_height(renderers)
         )
+        # Antes do hover: esconder a view real faz o Qt avisar que o mouse saiu, o que apagaria o destaque.
+        if any(column.cell is not None for column in self._columns):
+            _DSLiveCell(
+                self,
+                self._view,
+                self._model,
+                self._delegate,
+                self._columns,
+                lambda: self.identifier,
+            )
         self._view.entered.connect(self._on_hover)
         self._view.left.connect(lambda: self._on_hover(QModelIndex()))
         self._header_slot: _DSSlot | None = None
@@ -398,7 +411,7 @@ class DSTable(DSContainer):
         column = self._columns[position] if position < len(self._columns) else None
         if column is None or column.cell is None or value is None:
             return cell_text(value)
-        return column.cell.text(value)
+        return self._renderers[position].text(value)
 
     def _new_band(self, top: int, bottom: int, role: DSPaletteRole) -> _DSBand:
         band = _DSBand(self._columns, self.palette, top, bottom, role)

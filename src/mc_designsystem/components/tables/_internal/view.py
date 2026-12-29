@@ -18,19 +18,20 @@ from mc_designsystem.components.scroll.scroll_bar import (
 )
 from mc_designsystem.tokens import DSPalette
 
-from ..cell import DSCell, DSCellOption
 from ..types import DSTableColumn
 from .metrics import (
     CELL_PADDING_H,
     HEADER_BORDER,
     HEADER_STYLE,
     ROW_BORDER,
+    cell_content_rect,
     header_font,
     header_height,
     pad_left,
     text_color,
 )
 from .model import _DSTableModel
+from .painted_cells import DSCell, DSCellOption
 
 
 class _DSRowDelegate(QStyledItemDelegate):
@@ -45,6 +46,7 @@ class _DSRowDelegate(QStyledItemDelegate):
     ) -> None:
         super().__init__()
         self.hover_row = -1
+        self.live_cell: tuple[int, int] | None = None
         self.palette = palette
         self._model = model
         self._columns = columns
@@ -74,10 +76,11 @@ class _DSRowDelegate(QStyledItemDelegate):
             )
         cell = self._cells[column]
         value = self._model.value(row, column)
-        if cell is not None and value is not None:
+        covered = (row, column) == self.live_cell
+        if cell is not None and value is not None and not covered:
             cell.paint(
                 painter,
-                rect.adjusted(pad_left(column), 0, -CELL_PADDING_H, -ROW_BORDER),
+                cell_content_rect(rect, column),
                 value,
                 DSCellOption(self.palette, self._columns[column].align, hovered),
             )

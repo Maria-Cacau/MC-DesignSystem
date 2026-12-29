@@ -6,9 +6,9 @@ from PyQt6.QtCore import QAbstractTableModel, QModelIndex, Qt
 
 from mc_designsystem.tokens import DSStatusType
 
-from ..cell import DSCell
 from ..types import DSTableColumn, DSTableRow
 from .metrics import ALIGN_V, HEADER_STYLE
+from .painted_cells import DSCell
 
 
 class _DSTableModel(QAbstractTableModel):

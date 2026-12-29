@@ -2,18 +2,16 @@
 
 from __future__ import annotations
 
-from collections.abc import Hashable
+from collections.abc import Callable, Hashable
 from dataclasses import dataclass
 from enum import Enum
-from typing import TYPE_CHECKING
+from typing import Any
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
+from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.tokens import DSCorner, DSLabelStyle, DSStatusType
-
-if TYPE_CHECKING:
-    from .cell import DSCell
 
 
 class DSCellKind(Enum):
@@ -74,6 +72,50 @@ class DSTableRow:
     key: Hashable | None = None
 
 
+@dataclass(frozen=True)
+class DSViewCell[View: QWidget]:
+    """Célula feita com uma view do app: um widget comum, com o layout e os componentes que precisar.
+
+    A tabela não cria uma view por linha: desenha a mesma em cada linha visível e põe uma de verdade só na
+    célula sob o mouse, para botão, hover e tooltip funcionarem. Por isso `bind` precisa preencher tudo o
+    que muda de uma linha para outra, e a view não deve guardar nada além do valor recebido. A view ocupa
+    a célula inteira, sem o padding, e a altura dela vale para todas as linhas. Um valor `None` deixa a
+    célula vazia, sem chamar `bind`.
+
+    Quando evitar:
+        - Para um campo em que se digita ou um controle que precisa do Tab: use uma coluna `WIDGET`.
+
+    Args:
+        view: Cria a view; a própria classe serve.
+        bind: Preenche a view com o valor da linha.
+        text: Texto do valor em `DSTable.to_text` e no leitor de tela; sem ele, `str(valor)`.
+
+    ```python
+    class ContactView(QWidget):
+        def __init__(self) -> None:
+            super().__init__()
+            self.name = DSLabel("", DSLabelStyle.body_strong)
+            self.phone = DSLabel("", DSLabelStyle.caption_muted)
+            layout = QVBoxLayout(self)
+            layout.setContentsMargins(0, 0, 0, 0)
+            layout.setSpacing(0)
+            layout.addWidget(self.name)
+            layout.addWidget(self.phone)
+
+        def bind(self, contact: Contact) -> None:
+            self.name.setText(contact.name)
+            self.phone.setText(contact.phone)
+
+
+    DSTableColumn("Cliente", stretch=True, cell=DSViewCell(ContactView, ContactView.bind))
+    ```
+    """
+
+    view: Callable[[], View]
+    bind: Callable[[View, Any], None]
+    text: Callable[[Any], str] | None = None
+
+
 @dataclass
 class DSTableColumn:
     """Descrição de uma coluna. Sem `width` e sem `stretch` a largura é automática.
@@ -89,8 +131,8 @@ class DSTableColumn:
     `key` identifica a coluna para localizar células (`DSTable.cell_rect`) e nomeá-las no identificador
     da tabela; sem ela vale a posição da coluna, que muda se as colunas forem reordenadas.
 
-    `cell` troca o desenho das células do corpo por um `DSCell` do app; com ela, `kind`, `style` e `wrap`
-    não valem para o corpo.
+    `cell` põe nas células do corpo uma view do app; com ela, `kind`, `style`, `wrap` e `align` não valem
+    para o corpo.
     """
 
     title: str
@@ -104,4 +146,4 @@ class DSTableColumn:
     highlight: DSStatusType | None = None
     key: Hashable | None = None
     style: DSLabelStyle | None = None
-    cell: DSCell | None = None
+    cell: DSViewCell | None = None

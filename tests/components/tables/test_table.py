@@ -56,10 +56,23 @@ TestTableUpdateRow:
 TestTableCustomCell:
 - None leaves the custom cell empty
 - Custom cell paints and gives its text
+- Cell without a text function gives the value as text
 - Widget column does not take a cell
 - Only the visible rows are painted
 - Taller cell grows every row
 - Automatic column follows the cell size
+- One view paints every row
+- Two columns with the same cell do not share the view
+
+TestTableLiveCell:
+- Hover puts the real view over the cell
+- Button of the hovered row receives the click
+- Row highlight follows the mouse over the real view
+- The real view moves between rows
+- The covered cell is not painted
+- The real view hides on leave, scroll, resize, another column, an empty cell and new rows
+- Update row refreshes the real view
+- The real view looks like the painted one
 
 TestTableColumnStyle:
 - Column style overrides the kind style
@@ -130,8 +143,8 @@ from PyQt6.QtWidgets import (
 )
 
 from mc_designsystem.components import (
-    DSCell,
     DSCellKind,
+    DSLabel,
     DSPalette,
     DSSizeMode,
     DSTable,
@@ -139,9 +152,10 @@ from mc_designsystem.components import (
     DSTableCell,
     DSTableColumn,
     DSTableRow,
-    DSTextCell,
+    DSViewCell,
 )
 from mc_designsystem.components.tables._internal import metrics
+from mc_designsystem.components.tables._internal.painted_cells import DSTextCell
 from mc_designsystem.tokens import DSLabelStyle, DSStatusType
 from tests.mocks import CallbackRecorderMock, SizedWidgetStub
 from tests.support.identifiers import TABLE_COLUMNS, identified_table, table_rows
@@ -157,22 +171,40 @@ class _TextMarginStyle(QProxyStyle):
         return rect
 
 
-class CellSpy(DSCell):
-    """Cell that records the values it paints."""
+class CellSpy:
+    """Gives a cell whose view records the values it paints and the buttons clicked."""
 
     WIDTH = 150
 
-    def __init__(self) -> None:
+    def __init__(self, height: int = 10) -> None:
+        self.height = height
+        self.views = []
         self.painted = []
+        self.clicked = []
+        self.cell = DSViewCell(self._view, _SpyView.bind, text=lambda v: f"<{v}>")
 
-    def text(self, value) -> str:
-        return f"<{value}>"
+    def _view(self) -> QWidget:
+        view = _SpyView(self)
+        self.views.append(view)
+        return view
 
-    def size(self, value) -> QSize:
-        return QSize(self.WIDTH, 10)
 
-    def paint(self, painter, box, value, option) -> None:
-        self.painted.append(value)
+class _SpyView(QWidget):
+    def __init__(self, spy: CellSpy) -> None:
+        super().__init__()
+        self.spy = spy
+        self.value = None
+        self.button = QPushButton("Go", self)
+        self.button.clicked.connect(lambda: spy.clicked.append(self.value))
+
+    def bind(self, value) -> None:
+        self.value = value
+
+    def sizeHint(self) -> QSize:
+        return QSize(CellSpy.WIDTH, self.spy.height)
+
+    def paintEvent(self, event) -> None:
+        self.spy.painted.append(self.value)
 
 
 def columns():
@@ -185,8 +217,8 @@ def rows(count=6):
 
 @pytest.fixture
 def make(qtbot):
-    def build(cols=None, data=None, show=True):
-        table = DSTable(cols or columns())
+    def build(cols=None, data=None, show=True, identifier=None):
+        table = DSTable(cols or columns(), identifier=identifier)
         qtbot.addWidget(table)
         if data is not None:
             table.set_rows(data)
@@ -647,18 +679,18 @@ class TestTableUpdateRow:
 
     def test_update_row_repaints_only_its_cells(self, make, qtbot):
         # Given
-        cell = CellSpy()
+        spy = CellSpy()
         table = make(
-            [DSTableColumn("A", width=200, cell=cell)], [(i,) for i in range(6)]
+            [DSTableColumn("A", width=200, cell=spy.cell)], [(i,) for i in range(6)]
         )
-        qtbot.waitUntil(lambda: bool(cell.painted))
+        qtbot.waitUntil(lambda: bool(spy.painted))
         QApplication.processEvents()
-        cell.painted.clear()
+        spy.painted.clear()
         # When
         table.update_row(3, ("new",))
-        qtbot.waitUntil(lambda: bool(cell.painted))
+        qtbot.waitUntil(lambda: bool(spy.painted))
         # Then
-        assert cell.painted == ["new"]
+        assert spy.painted == ["new"]
 
     def test_wider_value_widens_the_automatic_column(self, make):
         # Given
@@ -715,13 +747,14 @@ class TestTableUpdateRow:
 class TestTableCustomCell:
     def test_none_leaves_the_custom_cell_empty(self, make):
         # Given
-        class PercentCell(DSTextCell):
-            def text(self, value):
-                return f"{value:.0f}%"
-
+        percent = DSViewCell(
+            QLabel,
+            bind=lambda view, value: view.setNum(value),
+            text=lambda value: f"{value:.0f}%",
+        )
         # When
         table = make(
-            [DSTableColumn("A"), DSTableColumn("B", cell=PercentCell())],
+            [DSTableColumn("A"), DSTableColumn("B", cell=percent)],
             [("a", 10), ("b", None)],
         )
         # Then
@@ -730,12 +763,12 @@ class TestTableCustomCell:
 
     def test_custom_cell_paints_and_gives_its_text(self, make, qtbot):
         # Given
-        cell = CellSpy()
+        spy = CellSpy()
         # When
-        table = make([DSTableColumn("A", cell=cell)], [(1,), (2,)])
-        qtbot.waitUntil(lambda: bool(cell.painted))
+        table = make([DSTableColumn("A", cell=spy.cell)], [(1,), (2,)])
+        qtbot.waitUntil(lambda: bool(spy.painted))
         # Then
-        assert sorted(set(cell.painted)) == [1, 2]
+        assert sorted(set(spy.painted)) == [1, 2]
         assert table.to_text() == "A\n<1>\n<2>"
         index = table._model.index(0, 0)
         assert table._model.data(index, Qt.ItemDataRole.DisplayRole) == "<1>"
@@ -743,28 +776,27 @@ class TestTableCustomCell:
     def test_widget_column_does_not_take_a_cell(self):
         # When / Then
         with pytest.raises(ValueError, match="WIDGET"):
-            DSTable([DSTableColumn("A", DSCellKind.WIDGET, cell=CellSpy())])
+            DSTable([DSTableColumn("A", DSCellKind.WIDGET, cell=CellSpy().cell)])
 
     def test_only_the_visible_rows_are_painted(self, make, qtbot):
         # Given
-        cell = CellSpy()
-        table = make([DSTableColumn("A", width=200, cell=cell)], show=False)
+        spy = CellSpy()
+        table = make([DSTableColumn("A", width=200, cell=spy.cell)], show=False)
         table.height_mode = DSSizeMode.FIXED
         table.fixed_height = 200
         table.set_rows([(i,) for i in range(5000)])
         # When
         table.resize(300, 250)
         table.show()
-        qtbot.waitUntil(lambda: bool(cell.painted))
+        qtbot.waitUntil(lambda: bool(spy.painted))
         # Then
-        assert max(cell.painted) < 10
+        assert max(spy.painted) < 10
 
     def test_taller_cell_grows_every_row(self, make):
         # Given
-        cell = CellSpy()
-        cell.height = 60
+        spy = CellSpy(height=60)
         # When
-        table = make([DSTableColumn("A", cell=cell)], [(1,), (2,)])
+        table = make([DSTableColumn("A", cell=spy.cell)], [(1,), (2,)])
         # Then
         expected = 60 + 2 * metrics.CELL_PADDING_V + metrics.ROW_BORDER
         assert [table._view.rowHeight(row) for row in (0, 1)] == [expected] * 2
@@ -772,11 +804,159 @@ class TestTableCustomCell:
     def test_automatic_column_follows_the_cell_size(self, make):
         # When
         table = make(
-            [DSTableColumn("A", cell=CellSpy()), DSTableColumn("B", stretch=True)],
+            [DSTableColumn("A", cell=CellSpy().cell), DSTableColumn("B", stretch=True)],
             [(1, "x")],
         )
         # Then
         assert table.column_widths()[0] >= CellSpy.WIDTH
+
+    def test_cell_without_a_text_function_gives_the_value_as_text(self, make):
+        # When
+        table = make(
+            [DSTableColumn("A", cell=DSViewCell(QLabel, QLabel.setNum))], [(7,)]
+        )
+        # Then
+        assert table.to_text() == "A\n7"
+
+    def test_one_view_paints_every_row(self, make, qtbot):
+        # Given
+        spy = CellSpy()
+        # When
+        make([DSTableColumn("A", cell=spy.cell)], [(i,) for i in range(6)])
+        qtbot.waitUntil(lambda: set(spy.painted) == set(range(6)))
+        # Then
+        assert len(spy.views) == 1
+
+    def test_two_columns_with_the_same_cell_do_not_share_the_view(self, make):
+        # Given
+        spy = CellSpy()
+        # When
+        make(
+            [DSTableColumn("A", cell=spy.cell), DSTableColumn("B", cell=spy.cell)],
+            [(1, 2)],
+        )
+        # Then
+        assert len(spy.views) == 2
+
+
+class TestTableLiveCell:
+    @staticmethod
+    def hover(table, row, column=0):
+        table._view.entered.emit(table._model.index(row, column))
+
+    @pytest.fixture
+    def spied(self, make):
+        spy = CellSpy()
+        table = make(
+            [DSTableColumn("A", key="a", cell=spy.cell), DSTableColumn("B")],
+            [("one", "x"), ("two", "y"), (None, "z")],
+            identifier="orders",
+        )
+        return table, spy
+
+    def test_hover_puts_the_real_view_over_the_cell(self, spied):
+        # Given
+        table, spy = spied
+        # When
+        self.hover(table, 1)
+        # Then
+        live = spy.views[-1]
+        assert live.isVisible()
+        assert live.value == "two"
+        assert live.geometry() == metrics.cell_content_rect(table.cell_rect(1, "a"), 0)
+        assert live.objectName() == "orders.cell.1.a"
+
+    def test_button_of_the_hovered_row_receives_the_click(self, spied, qtbot):
+        # Given
+        table, spy = spied
+        self.hover(table, 0)
+        self.hover(table, 1)
+        # When
+        qtbot.mouseClick(spy.views[-1].button, Qt.MouseButton.LeftButton)
+        # Then
+        assert spy.clicked == ["two"]
+
+    def test_row_highlight_follows_the_mouse_over_the_real_view(self, spied):
+        # Given
+        table, _ = spied
+        viewport, window = table._view.viewport(), table.windowHandle()
+        # When / Then
+        for row in (0, 1):
+            center = table.cell_rect(row, "a").center()
+            QTest.mouseMove(window, viewport.mapTo(table, center))
+            QApplication.processEvents()
+            assert table._delegate.hover_row == row
+            assert table._delegate.live_cell == (row, 0)
+
+    def test_the_real_view_moves_between_rows(self, spied):
+        # Given
+        table, spy = spied
+        # When
+        self.hover(table, 0)
+        self.hover(table, 1)
+        # Then
+        assert len(spy.views) == 2
+
+    def test_the_covered_cell_is_not_painted(self, spied, qtbot):
+        # Given
+        table, spy = spied
+        self.hover(table, 1)
+        QApplication.processEvents()
+        painting = spy.views[0]
+        painting.bind("untouched")
+        # When
+        table._view.update_row(1)
+        QApplication.processEvents()
+        # Then
+        assert painting.value == "untouched"
+
+    @pytest.mark.parametrize(
+        "leave",
+        [
+            lambda table: table._view.left.emit(),
+            lambda table: table._view.scrolled.emit(),
+            lambda table: table.resize(table.width() + 50, table.height()),
+            lambda table: table._view.entered.emit(table._model.index(1, 1)),
+            lambda table: table._view.entered.emit(table._model.index(2, 0)),
+            lambda table: table.set_rows([("new", "x")]),
+            lambda table: table.update_row(1, (None, "y")),
+        ],
+        ids=["left", "scroll", "resize", "other-column", "empty", "rows", "emptied"],
+    )
+    def test_the_real_view_hides(self, spied, leave):
+        # Given
+        table, spy = spied
+        self.hover(table, 1)
+        # When
+        leave(table)
+        QApplication.processEvents()
+        # Then
+        assert not spy.views[-1].isVisible()
+        assert table._delegate.live_cell is None
+
+    def test_update_row_refreshes_the_real_view(self, spied):
+        # Given
+        table, spy = spied
+        self.hover(table, 1)
+        # When
+        table.update_row(1, ("changed", "y"))
+        # Then
+        assert spy.views[-1].isVisible()
+        assert spy.views[-1].value == "changed"
+
+    def test_the_real_view_looks_like_the_painted_one(self, make):
+        # Given
+        def bind(view, value):
+            view.setText(value)
+
+        cell = DSViewCell(lambda: DSLabel("", DSLabelStyle.body_strong), bind)
+        table = make([DSTableColumn("A", cell=cell)], [("one",), ("two",)])
+        before = table.grab().toImage()
+        # When
+        self.hover(table, 0)
+        # Then
+        table._delegate.hover_row = -1
+        assert table.grab().toImage() == before
 
 
 class TestTableColumnStyle:

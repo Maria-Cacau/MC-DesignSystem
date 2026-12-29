@@ -1,4 +1,4 @@
-"""Células do `DSTable`: como o valor de uma coluna vira texto, se mede e se desenha."""
+"""Células desenhadas: como o valor de uma coluna vira texto, se mede e se pinta."""
 
 import math
 from dataclasses import dataclass
@@ -10,13 +10,13 @@ from PyQt6.QtGui import QFont, QFontMetrics, QFontMetricsF, QPainter
 
 from mc_designsystem.tokens import DSLabelStyle, DSPalette
 
-from ..badges import DSBadgeSize
-from ..badges._internal.badge_paint import (
+from ...badges import DSBadgeSize
+from ...badges._internal.badge_paint import (
     ds_badge_palette,
     ds_badge_size,
     ds_paint_badge,
 )
-from .types import DSTableBadge
+from ..types import DSTableBadge
 
 _WRAP = int(Qt.TextFlag.TextWordWrap)
 _UNBOUNDED = 100_000
@@ -43,31 +43,12 @@ class DSCellOption:
 
 
 class DSCell:
-    """Tipo de célula de uma coluna do `DSTable`. Uma instância serve a coluna inteira.
+    """Desenho das células de uma coluna. Uma instância serve a coluna inteira.
 
-    A célula não é um widget: a tabela chama `paint` só para as linhas visíveis, com o valor da linha.
-    Por isso ela não guarda nada de uma linha. Para criar uma, herde e coloque em `DSTableColumn.cell`.
-    Um valor `None` deixa a célula vazia, sem passar por ela.
+    Não é um widget: a tabela chama `paint` só para as linhas visíveis, com o valor da linha, então ela
+    não guarda nada de uma linha. Um valor `None` deixa a célula vazia, sem passar por ela.
 
     `height` é a altura do conteúdo, sem o padding; `None` é a altura de uma linha de texto.
-
-    ```python
-    class ProgressCell(DSCell):
-        def text(self, value: int) -> str:
-            return f"{value}%"
-
-        def size(self, value: int) -> QSize:
-            return QSize(120, 4)
-
-        def paint(self, painter, box, value, option) -> None:
-            track = option.place(box, QSize(box.width(), 4))
-            painter.fillRect(track, option.palette.border_subtle)
-            track.setWidth(track.width() * value // 100)
-            painter.fillRect(track, option.palette.fill)
-
-
-    DSTableColumn("Pago", width=160, cell=ProgressCell())
-    ```
     """
 
     height: int | None = None
