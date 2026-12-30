@@ -4,7 +4,7 @@ from PyQt6.QtCore import QSize
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QHBoxLayout, QWidget
 
-from mc_designsystem.components import DSButton, DSImage, DSNotice
+from mc_designsystem.components import DSButton, DSImage, DSNotice, DSNoticeLink
 from mc_designsystem.components.buttons.types import DSButtonType
 from mc_designsystem.tokens import DSIcon, DSStatusType
 from tests.support.story import DSStory, DSStoryState
@@ -32,6 +32,24 @@ def _warning(trailing: QWidget | None) -> DSNotice:
         trailing=trailing,
     )
     notice.setFixedWidth(680)
+    return notice
+
+
+def _links(**kwargs) -> DSNotice:
+    notice = DSNotice(
+        "Preencha os campos obrigatórios antes de enviar o pedido.",
+        image=DSImage.from_icon(DSIcon.WARNING),
+        status=DSStatusType.ERROR,
+        links=[
+            DSNoticeLink("name", "Nome do cliente"),
+            DSNoticeLink("phone", "Telefone"),
+            DSNoticeLink("date", "Data de entrega"),
+            DSNoticeLink("document", "CPF/CNPJ"),
+            DSNoticeLink("payment", "Forma de pagamento"),
+        ],
+        **kwargs,
+    )
+    notice.setFixedWidth(300)
     return notice
 
 
@@ -76,5 +94,13 @@ STORIES = [
         _DEFAULT,
         lambda: _warning(_button_row()),
         QSize(700, 80),
+    ),
+    DSStory(DSNotice, "links", _DEFAULT, lambda: _links(), QSize(340, 164)),
+    DSStory(
+        DSNotice,
+        "links-icon-first-line",
+        _DEFAULT,
+        lambda: _links(icon_on_first_line=True),
+        QSize(340, 164),
     ),
 ]

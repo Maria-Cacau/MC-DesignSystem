@@ -2,8 +2,8 @@
 
 from PyQt6.QtCore import QSize
 
-from mc_designsystem.components import DSLabel
-from mc_designsystem.tokens import DSLabelStyle, DSPalette
+from mc_designsystem.components import DSImage, DSLabel
+from mc_designsystem.tokens import DSIcon, DSLabelStyle, DSPalette
 from tests.support.story import DSPendingStory, DSStory, DSStoryState
 
 COMPONENT = DSLabel
@@ -37,7 +37,14 @@ def _label(style: DSLabelStyle) -> DSLabel:
     return label
 
 
+def _icon_label() -> DSLabel:
+    label = DSLabel(_TEXT, image=DSImage.from_icon(DSIcon.INFO))
+    label.setFixedWidth(340)
+    return label
+
+
 STORIES = [
+    DSStory(DSLabel, "icon", DSStoryState.DEFAULT, _icon_label, _SIZE),
     *(
         DSStory(
             DSLabel,

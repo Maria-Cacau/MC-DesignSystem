@@ -21,6 +21,7 @@ CATALOG: dict[str, dict[str, str]] = {
         "DSStatusBar": "Barra de status",
         "DSDialog": "Diálogo",
         "DSEmptyState": "Estado vazio",
+        "DSLoading": "Carregamento",
     },
     "Dados": {
         "DSTable": "Tabela",
@@ -31,6 +32,7 @@ CATALOG: dict[str, dict[str, str]] = {
     "Navegação": {"DSSidebar": "Barra lateral"},
     "Estrutura": {
         "DSContainer": "Container",
+        "DSCollapsibleCard": "Card recolhível",
         "DSSectionHeader": "Cabeçalho de seção",
         "DSScrollArea": "Área de rolagem",
         "DSScrollBar": "Barra de rolagem",

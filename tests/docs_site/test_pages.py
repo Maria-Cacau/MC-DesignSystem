@@ -7,7 +7,7 @@
 - A component without images still gets its pages
 - Every link and image of the pages exists
 - Every token shows up in the foundations
-- The whole site builds without warnings
+- The whole site builds without warnings, with its text files
 """
 
 import dataclasses
@@ -134,7 +134,11 @@ class TestBuild:
         # Given
         pytest.importorskip("zensical")
         (tmp_path / "_Sidebar.md").write_text("**Regras**\n- [[Testes]]\n")
-        (tmp_path / "Testes.md").write_text("# Testes\n")
+        (tmp_path / "Testes.md").write_text("# Testes\n\nComo testar.\n")
         monkeypatch.setenv("DOCS_WIKI", str(tmp_path))
         # When / Then
         assert docs_site.main() == 0
+        site = docs_site._BUILD / "site"
+        assert "Como testar." in (site / "llms-full.txt").read_text(encoding="utf-8")
+        colors = (site / "fundamentos/cores/index.md").read_text(encoding="utf-8")
+        assert "- `bg_canvas`: " in colors

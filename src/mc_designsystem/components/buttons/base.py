@@ -4,7 +4,7 @@ from functools import cache
 from math import floor
 
 from PyQt6.QtCore import QPointF, QRectF, QSizeF, Qt
-from PyQt6.QtGui import QColor, QFontMetrics, QImage, QPainter
+from PyQt6.QtGui import QColor, QFont, QFontMetrics, QImage, QPainter
 
 from mc_designsystem.helpers import DSHoverable, DSIdentifiable
 from mc_designsystem.tokens import DSIcon, DSIconSize, DSPalette, DSTypographyToken
@@ -44,7 +44,7 @@ class DSButtonBase(DSPaletteable, DSIdentifiable, DSHoverable):
     `_init_button_base` no construtor, antes de `_init_identifier`, e o lista antes da classe Qt
     nas bases. Cada botão pinta o próprio fundo e chama `_paint_content` para o conteúdo;
     `_content_color` é o gancho em que a subclasse escolhe a cor do texto e do ícone para cada
-    `DSButtonVisualState`.
+    `DSButtonVisualState`, e `_text_font`, o da fonte com que o texto é desenhado.
     """
 
     _ICON_TEXT_GAP = 6
@@ -79,13 +79,16 @@ class DSButtonBase(DSPaletteable, DSIdentifiable, DSHoverable):
     def _content_color(self, state: DSButtonVisualState) -> QColor:
         raise NotImplementedError
 
+    def _text_font(self) -> QFont:
+        return self._content_font
+
     def _paint_content(
         self, painter: QPainter, rect: QRectF, image: DSImage | None = None
     ) -> None:
         color = self._content_color(self.visual_state())
         painter.save()
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
-        painter.setFont(self._content_font)
+        painter.setFont(self._text_font())
         painter.setPen(color)
         metrics = QFontMetrics(self._content_font)
         if image is None:

@@ -17,6 +17,7 @@ from mc_designsystem.components import (
     DSCellKind,
     DSCheckbox,
     DSCircle,
+    DSCollapsibleCard,
     DSContainer,
     DSDateInput,
     DSDetailList,
@@ -30,6 +31,7 @@ from mc_designsystem.components import (
     DSImage,
     DSInputGroup,
     DSLabel,
+    DSLoading,
     DSNavGroup,
     DSNavItem,
     DSNotice,
@@ -49,6 +51,7 @@ from mc_designsystem.components import (
     DSTextInput,
 )
 from mc_designsystem.tokens import DSIcon, DSIconSize
+from tests.support.images import loading_animation
 from tests.support.options import A, B, C
 
 ICON = DSImage.from_icon(DSIcon.CHECK)
@@ -102,6 +105,9 @@ FACTORIES: dict[type[QWidget], Callable[[str], QWidget]] = {
     DSProgressBar: lambda i: DSProgressBar(35, identifier=i),
     DSDetailList: lambda i: DSDetailList([DSDetailRow("A", "1")], identifier=i),
     DSContainer: lambda i: DSContainer(identifier=i),
+    DSCollapsibleCard: lambda i: DSCollapsibleCard(
+        "Client", QLabel("Name"), identifier=i
+    ),
     DSScrollArea: lambda i: DSScrollArea(QWidget(), identifier=i),
     DSScrollBar: lambda i: DSScrollBar(Qt.Orientation.Vertical, identifier=i),
     DSDateInput: lambda i: DSDateInput("Date", identifier=i),
@@ -114,6 +120,7 @@ FACTORIES: dict[type[QWidget], Callable[[str], QWidget]] = {
         [DSTextInput("Name")], [DSButton("Go")], identifier=i
     ),
     DSLabel: lambda i: DSLabel("Hello", identifier=i),
+    DSLoading: lambda i: DSLoading(loading_animation(), text="Wait", identifier=i),
     DSNotice: lambda i: DSNotice(
         "Saved", image=ICON, trailing=QLabel("Go"), identifier=i
     ),
