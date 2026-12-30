@@ -9,6 +9,7 @@ from tests.mocks.callback_recorder import CallbackRecorderMock
 from tests.mocks.font_database import FontDatabaseMock
 from tests.mocks.hoverable_host import HoverableHostSpy
 from tests.mocks.identifiable_host import IdentifiableHostMock
+from tests.mocks.inset_bevel_style import InsetBevelStyleMock
 from tests.mocks.loading_handler import LoadingHandlerMock, LoadingHandlerSpy
 from tests.mocks.method_spy import MethodSpy
 from tests.mocks.selectable_host import SelectableHostMock
@@ -25,6 +26,7 @@ __all__ = [
     "FontDatabaseMock",
     "HoverableHostSpy",
     "IdentifiableHostMock",
+    "InsetBevelStyleMock",
     "LoadingHandlerMock",
     "LoadingHandlerSpy",
     "MethodSpy",

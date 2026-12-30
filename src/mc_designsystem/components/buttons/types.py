@@ -4,12 +4,16 @@ from enum import Enum
 
 
 class DSButtonType(Enum):
-    """Aparência do botão: define altura, cores e largura mínima."""
+    """Aparência do botão: define altura, cores e largura mínima.
+
+    `TEXT` é só o texto (e o ícone, se houver), sem fundo, borda, respiro nem largura mínima.
+    """
 
     PRIMARY = "primary"
     SECONDARY = "secondary"
     DESTRUCTIVE = "destructive"
     ICON = "icon"
+    TEXT = "text"
 
     @property
     def height(self) -> int:
@@ -21,6 +25,8 @@ class DSButtonType(Enum):
                 return 30
             case DSButtonType.ICON:
                 return 30  # quadrado: height == width
+            case DSButtonType.TEXT:
+                return 20
 
     @property
     def is_square(self) -> bool:
@@ -33,6 +39,8 @@ class DSButtonType(Enum):
         match self:
             case DSButtonType.ICON:
                 return self.height
+            case DSButtonType.TEXT:
+                return None
             case _:
                 return 120  # mínimo recomendado pra botões de comando (Fluent/WinUI3)
 
@@ -41,7 +49,8 @@ class DSButtonWidth(Enum):
     """Regra de largura do botão.
 
     `DEFAULT` respeita a largura mínima do `DSButtonType`; `AUTO` ajusta a largura ao texto, com um
-    piso menor — o modo para botões lado a lado, como a faixa de um diálogo.
+    piso menor — o modo para botões lado a lado, como a faixa de um diálogo. `DSButtonType.TEXT`
+    ignora os dois: a largura dele é sempre a do conteúdo.
     """
 
     DEFAULT = "default"
