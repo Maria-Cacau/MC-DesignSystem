@@ -22,6 +22,7 @@
 - Single line label with image elides inside the space left, and again when the image changes
 - Image is painted before the text: left, centered and right alignment, wrapped or not
 - Image stays on the first line of a wrapped text
+- Icon is painted at its own size, and a non square pixmap is centered in its space
 - Icon takes the text color (role or override), keeps its own color and vertical offset
 - Image that fails to load keeps its space and the text
 
@@ -32,6 +33,7 @@ from dataclasses import replace
 
 import pytest
 from PyQt6.QtCore import QMargins, Qt
+from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
 from mc_designsystem.components import DSImage, DSLabel
@@ -454,6 +456,41 @@ class TestLabelImage:
         label.resize(300, 40)
         # Then
         assert ink_bounds(label.grab().toImage().copy(0, 0, 13, 40), is_expected)
+
+    def test_icon_takes_the_color_of_the_style_role(self, make):
+        # Given
+        palette = replace(DSPalette(), text=BLUE, text_muted=RED)
+        image = DSImage.from_icon(DSIcon.CHECK)
+        label = make("Total", DSLabelStyle.caption, image=image, palette=palette)
+        label.show()
+        # When
+        label.resize(300, 40)
+        # Then
+        assert ink_bounds(label.grab().toImage().copy(0, 0, 13, 40), is_red)
+
+    def test_icon_is_painted_at_its_own_size(self, make):
+        # Given
+        label = make("Total", image=DSImage.from_icon(DSIcon.CHECK, 36, RED))
+        label.show()
+        # When
+        label.resize(300, 48)
+        # Then
+        left, _, right, _ = bounds(label, is_red)
+        assert right - left + 1 > 18
+
+    def test_non_square_pixmap_is_centered_in_its_space(self, make):
+        # Given
+        pixmap = QPixmap(40, 20)
+        pixmap.fill(RED)
+        label = make("Total", image=DSImage.from_pixmap(pixmap))
+        label.show()
+        # When
+        label.resize(300, 40)
+        # Then
+        left, top, right, bottom = bounds(label, is_red)
+        assert (left, right) == (0, 12)
+        assert 16 <= top <= 17
+        assert 22 <= bottom <= 23
 
     def test_icon_takes_the_color_override(self, make):
         # Given
