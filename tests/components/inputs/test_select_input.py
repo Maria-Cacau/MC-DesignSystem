@@ -49,6 +49,7 @@ TestSelectInputSearch:
 - Limit setters update properties and completer
 - Leaving for another field, by Tab or mouse, clears text that was not chosen; the list and other windows do not
 - Leaving keeps the chosen option among equal names
+- Leaving with the whole name typed chooses it, whatever the case and accents
 - Search, CTA and footer ignore accents
 - Close popup closes the search list
 - Browse lists every option
@@ -649,16 +650,81 @@ class TestSelectInputSearch:
         # Then
         assert names == [name]
 
-    def test_existing_name_without_accents_offers_no_cta(self, searching, type_text):
+    @pytest.mark.parametrize("typed", ["pao ", "Páo "])
+    def test_existing_name_with_other_accents_offers_no_cta(
+        self, searching, type_text, typed
+    ):
         # Given
         searching.set_options([DSOption("p", "Pão de mel")])
         searching.set_ctas([DSSelectCTA("add", add_label)])
         searching.set_footer(echo)
         # When
-        names = type_text("pao ")
+        names = type_text(typed)
         # Then
         assert names == ["Pão de mel"]
-        assert footer_of(searching).text() == "[pao ] 1"
+        assert footer_of(searching).text() == f"[{typed}] 1"
+
+    def test_missing_name_with_accents_offers_the_cta(self, searching, type_text):
+        # Given
+        searching.set_ctas([DSSelectCTA("add", add_label)])
+        # When
+        type_text("Maçã")
+        # Then
+        assert row_label(searching) == "Adicionar <Maçã>"
+
+    @pytest.mark.parametrize("typed", ["Pão de mel", "PÃO DE MEL", "pao de mel"])
+    @pytest.mark.parametrize("chosen", [None, "p"])
+    def test_leaving_with_the_whole_name_typed_chooses_it(
+        self, searching, type_text, picked, chosen, typed
+    ):
+        # Given
+        searching.set_options([DSOption("x", "Bombom"), DSOption("p", "Pão de mel")])
+        searching.set_current(chosen)
+        picked.clear()
+        type_text(typed)
+        # When
+        focus_out(searching)
+        # Then
+        assert searching.current_key == "p"
+        assert searching._combo.lineEdit().text() == "Pão de mel"
+        assert picked == ([] if chosen else ["p"])
+
+    @pytest.mark.parametrize(
+        ("typed", "chosen", "expected"),
+        [
+            ("Cocó", "a", "b"),
+            ("Coco", "b", "a"),
+            ("COCO", "b", "b"),
+            ("COCO", None, "a"),
+        ],
+        ids=["same-spelling", "same-spelling-first", "chosen", "first"],
+    )
+    def test_leaving_with_names_that_differ_only_in_accents(
+        self, searching, type_text, typed, chosen, expected
+    ):
+        # Given
+        searching.set_options([DSOption("a", "Coco"), DSOption("b", "Cocó")])
+        searching.set_current(chosen)
+        type_text(typed)
+        # When
+        focus_out(searching)
+        # Then
+        assert searching.current_key == expected
+
+    def test_tab_with_the_list_open_leaves_the_field(self, searching, type_text, qtbot):
+        # Given
+        other = QLineEdit()
+        searching.host.layout().addWidget(other)
+        other.show()
+        type_text("tab")
+        # Sem gerenciador de janelas, a lista fica com a ativação que seria da janela.
+        searching.host.activateWindow()
+        # When
+        qtbot.keyClick(searching.popup_view(), Qt.Key.Key_Tab)
+        # Then
+        assert other.hasFocus()
+        assert not searching.popup_view().isVisible()
+        assert searching._combo.lineEdit().text() == ""
 
     def test_close_popup_closes_the_search_list(self, searching, type_text):
         # Given

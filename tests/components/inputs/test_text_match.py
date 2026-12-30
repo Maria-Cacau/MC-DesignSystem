@@ -23,6 +23,7 @@ class TestFold:
             ("İstanbul", "istanbul"),
             ("Straße", "strasse"),
             ("R$ 12,50", "r$ 12,50"),
+            ("\u00b4", "\u00b4"),
         ],
     )
     def test_case_and_accents_are_dropped(self, text, folded):
