@@ -90,6 +90,8 @@ class DSLabel(DSImageable, DSPaletteable, DSIdentifiable, QLabel):
     def setText(self, text: str) -> None:
         self._full_text = text
         self._update_text()
+        if self.image is not None:
+            self.updateGeometry()
 
     # O espaço da imagem entra na margem esquerda, para o próprio `QLabel` contá-lo nos tamanhos e
     # na quebra de linha; quem usa continua lendo e definindo só as margens que pediu.
@@ -127,6 +129,7 @@ class DSLabel(DSImageable, DSPaletteable, DSIdentifiable, QLabel):
         self._image_margin = QMargins(space, 0, 0, 0)
         self.setContentsMargins(margins)
         self._update_text()
+        self.updateGeometry()
         self.update()
 
     def _image_size(self) -> int:
@@ -138,12 +141,12 @@ class DSLabel(DSImageable, DSPaletteable, DSIdentifiable, QLabel):
         margins = self.contentsMargins()
         return self._image_size() + margins.top() + margins.bottom()
 
+    def _display_text(self) -> str:
+        uppercase = self._style.text_style.uppercase
+        return self._full_text.upper() if uppercase else self._full_text
+
     def _update_text(self) -> None:
-        text = (
-            self._full_text.upper()
-            if self._style.text_style.uppercase
-            else self._full_text
-        )
+        text = self._display_text()
         if self._number_of_lines != 1:
             # TODO: analisar texto com número de linhas configurado — hoje quebra
             # sem limite de linhas e sem "…" na última.
@@ -197,7 +200,15 @@ class DSLabel(DSImageable, DSPaletteable, DSIdentifiable, QLabel):
 
     @override
     def sizeHint(self) -> QSize:
-        return super().sizeHint().expandedTo(QSize(0, self._image_height()))
+        hint = super().sizeHint()
+        if self.image is None:
+            return hint
+        if self._number_of_lines == 1:
+            # O texto do `QLabel` pode já estar cortado, e a medida dele manteria o corte.
+            margins = super().contentsMargins()
+            text = self.fontMetrics().horizontalAdvance(self._display_text()) + 1
+            hint.setWidth(margins.left() + text + margins.right())
+        return hint.expandedTo(QSize(0, self._image_height()))
 
     @override
     def heightForWidth(self, width: int) -> int:

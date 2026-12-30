@@ -308,7 +308,7 @@ class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
 
     def set_help_text(self, text: str | None) -> None:
         """Define o texto de ajuda; `None` ou vazio o remove."""
-        self._help_text = text
+        self._help_text = text or None
         self._update_message()
 
     @property
