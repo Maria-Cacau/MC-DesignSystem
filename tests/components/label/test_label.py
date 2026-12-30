@@ -25,6 +25,7 @@
 - Icon is painted at its own size, and a non square pixmap is centered in its space
 - Icon takes the text color (role or override), keeps its own color and vertical offset
 - Image is loaded once, however many times the label is painted
+- Icon cleared after being set is no longer painted
 - Image that fails to load keeps its space and the text
 
 Left out: exact pixels of the glyphs (snapshots) and the text layout done by Qt itself.
@@ -531,6 +532,15 @@ class TestLabelImage:
             label.grab()
         # Then
         assert len(loads) == 1
+
+    def test_icon_cleared_after_being_set_is_no_longer_painted(self, make):
+        # Given
+        icon = DSImage.from_icon(DSIcon.CHECK, color=RED)
+        label = make("Total", image=icon)
+        # When
+        icon.clear()
+        # Then
+        assert bounds(label, is_red) is None
 
     def test_image_that_fails_to_load_keeps_its_space_and_the_text(
         self, make, tmp_path
