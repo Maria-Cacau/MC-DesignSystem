@@ -2,8 +2,8 @@
 
 from PyQt6.QtCore import QSize
 
-from mc_designsystem.components import DSAreaInput
-from mc_designsystem.tokens import DSStatusType
+from mc_designsystem.components import DSAreaInput, DSImage
+from mc_designsystem.tokens import DSIcon, DSStatusType
 from tests.support.interactions import focus
 from tests.support.story import DSPendingStory, DSStory, DSStoryState
 
@@ -42,6 +42,28 @@ def _disabled() -> DSAreaInput:
     return field
 
 
+def _help_text() -> DSAreaInput:
+    field = _area(text=_NOTES)
+    field.set_help_text("Aparece no comprovante do pedido.")
+    return field
+
+
+def _error_icon() -> DSAreaInput:
+    field = _area(text=_NOTES)
+    field.set_status(
+        DSStatusType.ERROR,
+        "Revise este campo.",
+        DSImage.from_icon(DSIcon.WARNING),
+    )
+    return field
+
+
+def _read_only() -> DSAreaInput:
+    field = _area(text=_NOTES)
+    field.set_read_only(True)
+    return field
+
+
 STORIES = [
     DSStory(
         DSAreaInput,
@@ -63,6 +85,9 @@ STORIES = [
     ),
     DSStory(DSAreaInput, "error-message", DSStoryState.ERROR, _error, _ERROR_SIZE),
     DSStory(DSAreaInput, "filled", DSStoryState.DISABLED, _disabled, _SIZE),
+    DSStory(DSAreaInput, "help-text", DSStoryState.FILLED, _help_text, _ERROR_SIZE),
+    DSStory(DSAreaInput, "error-icon", DSStoryState.ERROR, _error_icon, _ERROR_SIZE),
+    DSStory(DSAreaInput, "read-only", DSStoryState.FILLED, _read_only, _SIZE),
 ]
 
 PENDING = [

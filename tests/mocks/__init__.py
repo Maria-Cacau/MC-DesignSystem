@@ -11,6 +11,7 @@ from tests.mocks.hoverable_host import HoverableHostSpy
 from tests.mocks.identifiable_host import IdentifiableHostMock
 from tests.mocks.loading_handler import LoadingHandlerMock, LoadingHandlerSpy
 from tests.mocks.method_spy import MethodSpy
+from tests.mocks.read_only_host import ReadOnlyHostSpy
 from tests.mocks.selectable_host import SelectableHostMock
 from tests.mocks.signal_recorder import SignalRecorderMock
 from tests.mocks.sized_widget import SizedWidgetStub
@@ -29,6 +30,7 @@ __all__ = [
     "LoadingHandlerSpy",
     "MethodSpy",
     "ReadAssetSpy",
+    "ReadOnlyHostSpy",
     "SelectableHostMock",
     "SignalRecorderMock",
     "SizedWidgetStub",
