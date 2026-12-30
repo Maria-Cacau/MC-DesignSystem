@@ -1486,6 +1486,8 @@ class TestSelectInputManyCTAs:
         searching.set_current("bm1")
         picked = SignalRecorderMock(searching.current_changed)
         line = searching._combo.lineEdit()
+        # The field only listens to the highlighted row after a real focus in.
+        line.clearFocus()
         line.setFocus()
         searching.open_popup()
         popup = searching.popup_view()
