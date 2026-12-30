@@ -17,7 +17,6 @@
 - Set focus goes to the editor
 """
 
-from tests.support.text_color import text_color
 from dataclasses import FrozenInstanceError
 
 import pytest
@@ -33,6 +32,7 @@ from mc_designsystem.components import (
     DSTextInput,
 )
 from mc_designsystem.tokens import COLORS, DSStatusType
+from tests.support.text_color import text_color
 
 
 @pytest.fixture
