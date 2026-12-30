@@ -7,6 +7,7 @@ TestSearchDelegateMatch:
 - Nothing is bold when browsing or when only the code matches
 
 TestSearchDelegateTrailing:
+- A trailing wider than half of the row is cut, and the name stays
 - Trailing is drawn whole at the end of the row, after the name
 - No trailing draws only the name
 - Trailing and name colors follow whether the option is enabled
@@ -129,6 +130,8 @@ class TestSearchDelegateMatch:
             ("Bombom trufado", "BOMBOM", ["Bombom", " trufado"], "Bombom"),
             ("Caixa Presente", "presente", ["Caixa ", "Presente"], "Presente"),
             ("SÃO PAULO", "são", ["SÃO", " PAULO"], "SÃO"),
+            ("İİİ Bombom", "bombom", ["İİİ ", "Bombom"], "Bombom"),
+            ("Kit (4) Bombom", "(4)", ["Kit ", "(4)", " Bombom"], "(4)"),
         ],
     )
     def test_matched_excerpt_is_bold(self, make, name, typed, parts, excerpt):
@@ -179,6 +182,18 @@ class TestSearchDelegateTrailing:
             QFontMetricsF(end.font).horizontalAdvance(trailing), abs=1
         )
         assert name.rect.right() <= end.rect.left() - 8
+
+    def test_trailing_never_takes_more_than_half_of_the_row(self, make):
+        # Given
+        select = make([DSOption("a", "Tablete", trailing="R$ 12,50 " * 12)])
+        # When
+        painter = paint(select)
+        # Then
+        end, name = painter.texts
+        assert end.text.endswith("…")
+        assert end.rect.width() <= 140
+        assert end.rect.right() == 290
+        assert name.text == "Tablete"
 
     @pytest.mark.parametrize("trailing", [None, ""])
     def test_no_trailing_draws_only_the_name(self, make, trailing):

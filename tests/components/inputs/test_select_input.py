@@ -71,6 +71,8 @@ TestSelectInputFooter:
 - Footer text is plain text
 - Footer follows the palette
 - Set options refreshes the footer of an open list
+- The list shrinks to keep the footer on the screen, with at least one row
+- Set options while typing keeps the text, and callbacks already see the selection
 - Set options does not open a closed list
 
 TestSelectInputEmptyAction:
@@ -85,7 +87,8 @@ TestSelectInputEmptyAction:
 - No extra row once there are results again
 - Click, Return and Enter emit the stripped text once, close the list, consume the key and keep field and selection
 - Picking an option or closing with Escape does not emit
-- Removing the action leaves the list without it
+- Removing the action leaves the list without it, also when it is on screen
+- An empty label offers nothing
 - Set options refreshes the action of an open list
 
 TestSelectInputIcon:
@@ -954,6 +957,50 @@ class TestSelectInputFooter:
         assert footer_of(searching).text() == "[tab] 2"
         assert shown(searching) == ["Mini tabletinho no card", "Tablete 100g"]
 
+    @pytest.mark.parametrize("room", [150, 20])
+    def test_footer_stays_on_the_screen_when_the_list_does_not_fit(
+        self, searching, type_text, qtbot, room
+    ):
+        # Given
+        screen = searching.screen().availableGeometry()
+        searching.set_options(MANY)
+        searching.set_footer(echo)
+        host = searching.host
+        bottom = searching.mapTo(host, searching.rect().bottomLeft()).y()
+        host.move(host.x(), screen.bottom() - bottom - room)
+        # When
+        type_text("item")
+        # Then
+        popup = searching.popup_view()
+        footer = footer_of(searching)
+        row = searching.option_rect(0).height()
+        assert popup.viewport().height() >= row
+        assert popup.viewport().geometry().bottom() < footer.geometry().top()
+        if room == 150:
+            end = footer.mapToGlobal(footer.rect().bottomLeft()).y()
+            assert end <= screen.bottom()
+            # When
+            popup.scrollToBottom()
+            # Then
+            last = popup.model().index(popup.model().rowCount() - 1, 0)
+            assert popup.viewport().rect().contains(popup.visualRect(last))
+
+    def test_set_options_while_typing_keeps_the_text_and_the_selection(
+        self, searching, type_text, picked
+    ):
+        # Given
+        searching.set_current("bm1")
+        seen = []
+        type_text("tab")
+        searching.set_footer(lambda text, count: seen.append(searching.current_key))
+        # When
+        searching.set_options(PRODUCTS)
+        # Then
+        assert searching._combo.lineEdit().text() == "tab"
+        assert searching.current_key == "bm1"
+        assert set(seen) == {"bm1"}
+        assert picked == ["bm1"]
+
     def test_set_options_does_not_open_a_closed_list(self, searching):
         # Given
         searching.set_footer(echo)
@@ -1141,6 +1188,30 @@ class TestSelectInputEmptyAction:
         # When
         searching.set_empty_action(None)
         names = type_text("yyy")
+        qtbot.keyClick(searching._combo.lineEdit(), Qt.Key.Key_Return)
+        # Then
+        assert names == []
+        assert requested == []
+
+    def test_action_removed_while_shown_is_no_longer_offered(
+        self, searching, type_text, requested, qtbot
+    ):
+        # Given
+        type_text("zzz")
+        popup = searching.popup_view()
+        # When
+        searching.set_empty_action(None)
+        qtbot.keyClick(popup, Qt.Key.Key_Return)
+        # Then
+        assert not popup.isVisible()
+        assert requested == []
+
+    def test_empty_label_offers_nothing(self, searching, type_text, qtbot):
+        # Given
+        searching.set_empty_action(lambda text: "")
+        requested = SignalRecorderMock(searching.empty_action_triggered)
+        # When
+        names = type_text("zzz")
         qtbot.keyClick(searching._combo.lineEdit(), Qt.Key.Key_Return)
         # Then
         assert names == []
