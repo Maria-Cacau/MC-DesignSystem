@@ -56,6 +56,10 @@ class DSLabel(DSImageable, DSPaletteable, DSIdentifiable, QLabel):
     ```
     """
 
+    # O espaço da imagem entra na margem esquerda, para o próprio `QLabel` contá-lo nos tamanhos e
+    # na quebra de linha; quem usa continua lendo e definindo só as margens que pediu.
+    _image_margin = QMargins()
+
     def __init__(
         self,
         text: str,
@@ -73,6 +77,7 @@ class DSLabel(DSImageable, DSPaletteable, DSIdentifiable, QLabel):
         self._style = style
         self._number_of_lines = number_of_lines
         self._init_imageable(None)
+        self._sized_image: DSImage | None = None
         self.setWordWrap(number_of_lines != 1)
 
         self.color: QColor | None = None
@@ -93,10 +98,6 @@ class DSLabel(DSImageable, DSPaletteable, DSIdentifiable, QLabel):
         self._update_text()
         if self.image is not None:
             self.updateGeometry()
-
-    # O espaço da imagem entra na margem esquerda, para o próprio `QLabel` contá-lo nos tamanhos e
-    # na quebra de linha; quem usa continua lendo e definindo só as margens que pediu.
-    _image_margin = QMargins()
 
     @override
     def setContentsMargins(self, *margins) -> None:
@@ -128,6 +129,12 @@ class DSLabel(DSImageable, DSPaletteable, DSIdentifiable, QLabel):
         margins = self.contentsMargins()
         space = 0 if self.image is None else self._image_size() + LAYOUT.space4
         self._image_margin = QMargins(space, 0, 0, 0)
+        # Reduzida uma vez só: `sized` devolve uma imagem nova, que recarregaria a cada pintura.
+        self._sized_image = (
+            self.image.sized(self._image_size(), self._image_size())
+            if self.image is not None and not self.image.is_icon
+            else None
+        )
         self.setContentsMargins(margins)
         self._update_text()
         self.update()
@@ -185,13 +192,13 @@ class DSLabel(DSImageable, DSPaletteable, DSIdentifiable, QLabel):
 
     def _paint_image(self, painter: QPainter, rect: QRectF) -> None:
         size = self._image_size()
-        color = self.color or self.palette.color(self._style.text_style.role)
-        image = self.image.resolved(size, color)
-        if image.is_icon:
+        if self._sized_image is None:
+            color = self.color or self.palette.color(self._style.text_style.role)
+            image = self.image.resolved(size, color)
             rect.translate(0, image.icon_offset_y)
             paint_icon(painter, rect, image.icon_glyph, size, image.icon_color)
             return
-        pixmap = image.sized(size, size).pixmap
+        pixmap = self._sized_image.pixmap
         if pixmap is not None:
             half = pixmap.deviceIndependentSize() / 2
             painter.drawPixmap(
