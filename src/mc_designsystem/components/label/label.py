@@ -129,7 +129,6 @@ class DSLabel(DSImageable, DSPaletteable, DSIdentifiable, QLabel):
         self._image_margin = QMargins(space, 0, 0, 0)
         self.setContentsMargins(margins)
         self._update_text()
-        self.updateGeometry()
         self.update()
 
     def _image_size(self) -> int:
