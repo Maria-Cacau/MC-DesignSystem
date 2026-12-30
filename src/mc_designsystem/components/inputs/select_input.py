@@ -530,8 +530,8 @@ class DSSelectInput(DSInputBase):
             line.setText(self._typed)
         else:
             self._typed = line.text()
-        self._prepare_suggestions(term)
         self._completer.setCompletionPrefix(term)
+        self._prepare_suggestions(term)
         self._completer.complete()
 
     def _popup_position(self) -> QPoint:
