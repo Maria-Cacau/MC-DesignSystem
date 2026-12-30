@@ -80,10 +80,6 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
         - O texto precisa dizer o problema sozinho: a cor e o ícone só reforçam.
         - O primeiro Tab entra na lista de links; os seguintes passam um a um, e Enter abre.
 
-    Args:
-        links: Links sob o texto; chaves repetidas levantam `ValueError`.
-        icon_on_first_line: Alinha o ícone à primeira linha do texto.
-
     ```python
     notice = DSNotice(
         "Não foi possível salvar.",
