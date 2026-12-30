@@ -214,6 +214,10 @@ class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
     def _apply_palette(self) -> None:
         self._apply_style()
 
+    def _border_color(self) -> QColor:
+        """Cor da borda; a subclasse a troca para sinalizar um estado sem mexer na sombra."""
+        return self.palette.border_subtle
+
     def _background(self) -> QColor:
         match self._style:
             case DSContainerStyle.PLAIN:
@@ -233,7 +237,7 @@ class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
 
     @override
     def paintEvent(self, event: QPaintEvent) -> None:
-        border = self.palette.border_subtle if self._bordered else None
+        border = self._border_color() if self._bordered else None
         ds_paint_card(QPainter(self), self.rect(), self._background(), border)
 
     # ── Sombra ───────────────────────────────────────────────────────────────

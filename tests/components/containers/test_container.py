@@ -14,6 +14,7 @@
 - Container border is toggled
 - Container style background
 - Container follows palette
+- Container border takes the palette border color
 - Identifier names the root
 - Set identifier none clears the name
 """
@@ -206,6 +207,13 @@ class TestContainerShadow:
         # Then
         order = [child for child in host.children() if child.isWidgetType()]
         assert order == [sibling, container._backdrop, container]
+
+    def test_container_border_takes_the_palette_border_color(self, add):
+        # When
+        container = add(DSContainer(palette=replace(DSPalette(), border_subtle=BLUE)))
+        container.resize(80, 60)
+        # Then
+        assert color_at(container, 40, 0) == BLUE
 
 
 class TestContainerIdentifier:

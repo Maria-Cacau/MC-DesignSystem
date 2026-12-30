@@ -12,6 +12,7 @@ from PyQt6.QtWidgets import QApplication
 
 from tests.support.snapshot import font_report
 
+from . import llms
 from .component_pages import without_images, write_components
 from .foundation_pages import write_foundations
 from .wiki import clone, write_wiki
@@ -22,6 +23,8 @@ _BUILD = _REPO / "build" / "docs-site"
 _QUICK_USAGE = "<!-- README: quick usage -->"
 _LOCAL_WIKI = "DOCS_WIKI"
 _ATTEMPTS = 4
+_SITE_URL = "https://maria-cacau.github.io/MC-DesignSystem/"
+_REPO_URL = "https://github.com/Maria-Cacau/MC-DesignSystem"
 
 
 def _wiki() -> Path:
@@ -37,7 +40,7 @@ def _home() -> str:
     return page.replace(_QUICK_USAGE, example)
 
 
-def _config(navigation: list) -> dict:
+def _config(navigation: list, root: Path) -> dict:
     python_options = {
         "docstring_style": "google",
         "show_root_heading": True,
@@ -51,9 +54,10 @@ def _config(navigation: list) -> dict:
     return {
         "site_name": "MC Design System",
         "site_description": "Componentes PyQt6 da Maria Cacau",
-        "site_url": "https://maria-cacau.github.io/MC-DesignSystem/",
-        "repo_url": "https://github.com/Maria-Cacau/MC-DesignSystem",
+        "site_url": _SITE_URL,
+        "repo_url": _REPO_URL,
         "theme": {
+            "custom_dir": "theme",
             "language": "pt-BR",
             "font": False,
             "features": [
@@ -68,7 +72,11 @@ def _config(navigation: list) -> dict:
             "palette": {"scheme": "default", "primary": "custom", "accent": "custom"},
         },
         "extra_css": ["assets/mc.css"],
-        "plugins": ["search", {"mkdocstrings": {"handlers": {"python": handler}}}],
+        "plugins": [
+            "search",
+            {"mkdocstrings": {"handlers": {"python": handler}}},
+            llms.plugin(navigation, root, _SITE_URL, _REPO_URL),
+        ],
         "markdown_extensions": [
             "attr_list",
             "md_in_html",
@@ -136,6 +144,9 @@ def main() -> int:
     (root / "assets").mkdir(parents=True)
     (root / "index.md").write_text(_home(), encoding="utf-8")
     shutil.copy(_HERE / "theme" / "mc.css", root / "assets")
+    # Só o template: o que está na pasta do tema vai para o site.
+    (_BUILD / "theme").mkdir()
+    shutil.copy(_HERE / "theme" / "main.html", _BUILD / "theme")
     navigation = [
         {"Início": "index.md"},
         {"Fundamentos": write_foundations(root)},
@@ -145,9 +156,15 @@ def main() -> int:
     app.processEvents()
     config = _BUILD / "mkdocs.yml"
     config.write_text(
-        json.dumps(_config(navigation), ensure_ascii=False, indent=2), encoding="utf-8"
+        json.dumps(_config(navigation, root), ensure_ascii=False, indent=2),
+        encoding="utf-8",
     )
-    return _build(config, root, _BUILD / "site")
+    site = _BUILD / "site"
+    if code := _build(config, root, site):
+        return code
+    if missing := llms.broken(navigation, site, _SITE_URL):
+        sys.exit(f"Pages missing from the text of the site: {', '.join(missing)}")
+    return 0
 
 
 if __name__ == "__main__":

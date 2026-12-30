@@ -42,13 +42,25 @@ class DSTextColorable:
         if not text or self._is_rich or self._text_color is None:
             super().paintEvent(event)
             return
-        flags = QStyle.visualAlignment(self.layoutDirection(), self.alignment()).value
-        if self.wordWrap():
-            flags |= Qt.TextFlag.TextWordWrap.value
         painter = QPainter(self)
         painter.setPen(self._text_color)
-        painter.drawText(self.contentsRect(), flags, text)
+        painter.drawText(self.contentsRect(), self._text_flags(), text)
         painter.end()
+
+    def _text_flags(self) -> int:
+        alignment = QStyle.visualAlignment(self.layoutDirection(), self.alignment())
+        if not self.wordWrap():
+            return alignment.value
+        flags = alignment.value | Qt.TextFlag.TextWordWrap.value
+        rect = self.contentsRect()
+        height = self.fontMetrics().boundingRect(rect, flags, self.text()).height()
+        if height <= rect.height():
+            return flags
+        # Sem altura para todas as linhas, o começo do texto é o que precisa aparecer.
+        top = (
+            alignment & ~Qt.AlignmentFlag.AlignVertical_Mask
+        ) | Qt.AlignmentFlag.AlignTop
+        return top.value | Qt.TextFlag.TextWordWrap.value
 
 
 class DSColoredLabel(DSTextColorable, QLabel):

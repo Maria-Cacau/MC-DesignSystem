@@ -21,10 +21,12 @@ class DSOption:
     """Opção de um componente de seleção, identificada por `key`.
 
     Igualdade e hash usam apenas a `key`. `text` é o rótulo exibido e `enabled=False` bloqueia a
-    escolha. Hoje só o select mostra `code`: junto ao texto, e ele também entra na busca.
+    escolha. Hoje só o select mostra `code`: junto ao texto, e ele também entra na busca. `trailing`
+    aparece no fim da linha, só na lista de busca do select, e não entra na busca.
     """
 
     key: Hashable
     text: str = field(compare=False)
     enabled: bool = field(default=True, compare=False)
     code: str | None = field(default=None, compare=False)
+    trailing: str | None = field(default=None, compare=False)

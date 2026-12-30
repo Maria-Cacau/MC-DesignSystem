@@ -42,7 +42,3 @@ packages = ["src/mc_designsystem"]
 testpaths = ["tests"]
 addopts = "--import-mode=importlib"
 pythonpath = ["."]
-
-[tool.isort]
-profile = "black"
-known_first_party = ["mc_designsystem"]

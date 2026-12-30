@@ -6,9 +6,11 @@
 - Plain text uses no stylesheet
 - Rich text takes the color
 - Going back to plain text removes the stylesheet
+- Text with more lines than fit shows its beginning
 """
 
 import pytest
+from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QLabel, QVBoxLayout, QWidget
 
 from mc_designsystem.shared import DSTextColorable
@@ -71,6 +73,24 @@ class TestTextColor:
         # Then
         assert label.styleSheet() == ""
         assert _center(label) == RED
+
+    @pytest.mark.parametrize(
+        "vertical",
+        [Qt.AlignmentFlag.AlignVCenter, Qt.AlignmentFlag.AlignBottom],
+        ids=["center", "bottom"],
+    )
+    def test_text_with_more_lines_than_fit_shows_its_beginning(self, add, vertical):
+        # Given
+        cut, top = (add(ColorLabel("um dois tres quatro cinco")) for _ in range(2))
+        for label in (cut, top):
+            label.setWordWrap(True)
+            label._set_text_color(RED)
+            label.resize(40, 30)
+        top.setAlignment(Qt.AlignmentFlag.AlignTop)
+        # When
+        cut.setAlignment(vertical)
+        # Then
+        assert cut.grab().toImage() == top.grab().toImage()
 
 
 def _center(label: QLabel):
