@@ -8,14 +8,14 @@ from mc_designsystem.helpers import (
     DSIdentifiable,
     DSStyleRole,
     ds_set_style_role,
-    ds_style_selector,
 )
-from mc_designsystem.tokens import DSIcon, DSIconSize, qss_color
+from mc_designsystem.shared import DSTextColorable
+from mc_designsystem.tokens import DSIcon, DSIconSize
 
 from ._icon_paint import glyph, icon_font
 
 
-class DSIconLabel(DSIdentifiable, QLabel):
+class DSIconLabel(DSIdentifiable, DSTextColorable, QLabel):
     """Rótulo quadrado que mostra um `DSIcon` como glifo da fonte mc-icons.
 
     Se a fonte não estiver carregada, mostra um glifo provisório no lugar.
@@ -63,6 +63,4 @@ class DSIconLabel(DSIdentifiable, QLabel):
 
     def set_color(self, color: QColor) -> None:
         """Troca a cor do glifo."""
-        self.setStyleSheet(
-            f"{ds_style_selector(DSStyleRole.ICON_LABEL)} {{ color: {qss_color(color)}; }}"
-        )
+        self._set_text_color(color)

@@ -7,14 +7,15 @@ from PyQt6.QtGui import QColor, QResizeEvent
 from PyQt6.QtWidgets import QLabel
 
 from mc_designsystem.helpers import DSIdentifiable
-from mc_designsystem.tokens import DSLabelStyle, DSPalette, qss_color
+from mc_designsystem.shared import DSTextColorable
+from mc_designsystem.tokens import DSLabelStyle, DSPalette
 
 from ..palette import DSPaletteable
 
 _DEFAULT_ALIGNMENT = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 
 
-class DSLabel(DSPaletteable, DSIdentifiable, QLabel):
+class DSLabel(DSPaletteable, DSIdentifiable, DSTextColorable, QLabel):
     """Rótulo de texto com tipografia e cor definidas por um `DSLabelStyle`.
 
     A cor sai do papel do estilo na paleta; atribuir `color` a sobrescreve (chame `set_palette` ou
@@ -89,7 +90,7 @@ class DSLabel(DSPaletteable, DSIdentifiable, QLabel):
 
     def _apply_color(self) -> None:
         color = self.color or self.palette.color(self._style.text_style.role)
-        self.setStyleSheet(f"color: {qss_color(color)};")
+        self._set_text_color(color)
 
     def _update_text(self) -> None:
         text = (
