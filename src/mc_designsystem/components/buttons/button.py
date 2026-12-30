@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import override
 
-from PyQt6.QtCore import QPoint, QRectF, QSize, Qt
+from PyQt6.QtCore import QPoint, QRect, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import (
     QWIDGETSIZE_MAX,
@@ -193,7 +193,9 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
     def hitButton(self, pos: QPoint) -> bool:
         # O estilo do macOS recua a área de clique da borda nativa, que o TEXT não tem.
         if self._type is DSButtonType.TEXT:
-            return self.rect().contains(pos)
+            content = QRect(QPoint(), self.sizeHint())
+            content.moveCenter(self.rect().center())
+            return content.contains(pos)
         return super().hitButton(pos)
 
     @override
