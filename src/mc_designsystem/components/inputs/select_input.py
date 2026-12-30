@@ -455,7 +455,7 @@ class DSSelectInput(DSInputBase):
         line.textEdited.connect(self._on_text_edited)
         self._paint_placeholder()
 
-        completer = _DSCompleter(self._search_model, combo)
+        completer = _DSCompleter(self._search_model, lambda: self._typed, combo)
         completer.setFilterMode(Qt.MatchFlag.MatchContains)
         completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
