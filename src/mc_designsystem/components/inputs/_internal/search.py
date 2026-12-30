@@ -208,78 +208,91 @@ class _DSSearchDelegate(QStyledItemDelegate):
     def _paint_option(
         self, painter: QPainter, inner: QRect, index: QModelIndex, enabled: bool
     ) -> None:
-        code = index.data(CODE_ROLE)
-        x = inner.left()
-        if code:
-            painter.setFont(self._code_font)
-            painter.setPen(self._palette.text_subtle)
-            width = QFontMetrics(self._code_font).horizontalAdvance(code)
-            painter.drawText(
-                QRect(x, inner.top(), width, inner.height()),
-                Qt.AlignmentFlag.AlignVCenter,
-                code,
-            )
-            x += width + _GAP
-
         name = index.data(Qt.ItemDataRole.DisplayRole)
+        code = index.data(CODE_ROLE)
+        trailing = index.data(TRAILING_ROLE)
+        match = self._find_match(name)
+        area = QRect(inner)
+        if code:
+            area.setLeft(self._paint_code(painter, inner, code) + _GAP)
+        if trailing:
+            left = self._paint_trailing(painter, inner, trailing, enabled)
+            area.setWidth(left - _GAP - area.left())
+            name, match = self._fit_name(name, match, area.width())
+        else:
+            area.setWidth(area.width() - 1)
+        painter.setPen(self._palette.text if enabled else self._palette.text_subtle)
+        self._paint_name(painter, area, name, match)
+
+    def _paint_code(self, painter: QPainter, inner: QRect, code: str) -> int:
+        """Pinta o código no começo da linha e devolve onde ele termina."""
+        width = QFontMetrics(self._code_font).horizontalAdvance(code)
+        painter.setFont(self._code_font)
+        painter.setPen(self._palette.text_subtle)
+        painter.drawText(
+            QRect(inner.left(), inner.top(), width, inner.height()),
+            Qt.AlignmentFlag.AlignVCenter,
+            code,
+        )
+        return inner.left() + width
+
+    def _paint_trailing(
+        self, painter: QPainter, inner: QRect, text: str, enabled: bool
+    ) -> int:
+        """Pinta o texto do fim da linha, em até metade dela, e devolve onde ele começa."""
+        metrics = QFontMetrics(self._name_font)
+        text = metrics.elidedText(text, Qt.TextElideMode.ElideRight, inner.width() // 2)
+        width = metrics.horizontalAdvance(text)
+        left = inner.left() + inner.width() - width
+        painter.setFont(self._name_font)
+        painter.setPen(
+            self._palette.text_muted if enabled else self._palette.text_subtle
+        )
+        painter.drawText(
+            QRect(left, inner.top(), width, inner.height()),
+            Qt.AlignmentFlag.AlignVCenter,
+            text,
+        )
+        return left
+
+    def _find_match(self, name: str) -> tuple[int, int]:
+        """Início e fim do trecho que casa com a busca; iguais quando nada casa."""
         needle = self._completer.completionPrefix()
         # Busca no próprio nome: `lower()` pode mudar o tamanho do texto e deslocar o trecho.
-        found = re.search(re.escape(needle), name, re.IGNORECASE) if needle else None
-        start, end = found.span() if found else (-1, -1)
-        right = inner.right()
+        found = re.search(re.escape(needle), name, re.IGNORECASE)
+        return found.span() if found else (0, 0)
 
-        trailing = index.data(TRAILING_ROLE)
-        if trailing:
-            metrics = QFontMetrics(self._name_font)
-            trailing = metrics.elidedText(
-                trailing, Qt.TextElideMode.ElideRight, inner.width() // 2
-            )
-            right = inner.x() + inner.width() - metrics.horizontalAdvance(trailing)
-            painter.setFont(self._name_font)
-            painter.setPen(
-                self._palette.text_muted if enabled else self._palette.text_subtle
-            )
-            painter.drawText(
-                QRect(
-                    right,
-                    inner.top(),
-                    inner.x() + inner.width() - right,
-                    inner.height(),
-                ),
-                Qt.AlignmentFlag.AlignVCenter,
-                trailing,
-            )
-            right -= _GAP
-            # O trecho em negrito é mais largo: desconta a diferença antes de cortar o nome.
-            extra = 0
-            if start >= 0:
-                match = name[start:end]
-                extra = QFontMetrics(self._match_font).horizontalAdvance(
-                    match
-                ) - metrics.horizontalAdvance(match)
-            elided = metrics.elidedText(
-                name, Qt.TextElideMode.ElideRight, right - x - extra
-            )
-            if elided != name:
-                visible = len(elided) - 1
-                start, end = min(start, visible), min(end, visible)
-                name = elided
+    def _fit_name(
+        self, name: str, match: tuple[int, int], width: int
+    ) -> tuple[str, tuple[int, int]]:
+        """Corta o nome na largura e ajusta o trecho em negrito ao que sobrou."""
+        start, end = match
+        bold = name[start:end]
+        metrics = QFontMetrics(self._name_font)
+        # O trecho em negrito é mais largo: desconta a diferença antes de cortar o nome.
+        extra = QFontMetrics(self._match_font).horizontalAdvance(
+            bold
+        ) - metrics.horizontalAdvance(bold)
+        elided = metrics.elidedText(name, Qt.TextElideMode.ElideRight, width - extra)
+        if elided == name:
+            return name, match
+        visible = len(elided) - 1
+        return elided, (min(start, visible), min(end, visible))
 
-        segments = (
-            ((name, self._name_font),)
-            if start < 0
-            else (
-                (name[:start], self._name_font),
-                (name[start:end], self._match_font),
-                (name[end:], self._name_font),
-            )
-        )
-        painter.setPen(self._palette.text if enabled else self._palette.text_subtle)
-        left = float(x)
-        for text, font in segments:
+    def _paint_name(
+        self, painter: QPainter, area: QRect, name: str, match: tuple[int, int]
+    ) -> None:
+        start, end = match
+        left = float(area.left())
+        right = area.left() + area.width()
+        for text, font in (
+            (name[:start], self._name_font),
+            (name[start:end], self._match_font),
+            (name[end:], self._name_font),
+        ):
             painter.setFont(font)
             painter.drawText(
-                QRectF(left, inner.top(), right - left, inner.height()),
+                QRectF(left, area.top(), right - left, area.height()),
                 Qt.AlignmentFlag.AlignVCenter,
                 text,
             )
