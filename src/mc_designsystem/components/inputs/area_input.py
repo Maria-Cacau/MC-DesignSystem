@@ -1,5 +1,7 @@
 """Campo de texto de várias linhas do design system."""
 
+from typing import override
+
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QPlainTextEdit, QWidget
 
@@ -125,6 +127,16 @@ class DSAreaInput(_DSReadOnly, DSInputBase):
     def set_text(self, text: str) -> None:
         """Substitui o texto do campo."""
         self._edit.setPlainText(text)
+
+    @override
+    def set_read_only(self, read_only: bool) -> None:
+        super().set_read_only(read_only)
+        if read_only:
+            # O QPlainTextEdit só leitura deixa selecionar apenas com o mouse.
+            self._edit.setTextInteractionFlags(
+                self._edit.textInteractionFlags()
+                | Qt.TextInteractionFlag.TextSelectableByKeyboard
+            )
 
     def set_placeholder(self, placeholder: str) -> None:
         """Troca o texto exibido enquanto o campo está vazio."""
