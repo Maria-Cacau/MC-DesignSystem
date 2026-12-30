@@ -73,6 +73,7 @@ TestSelectInputFooter:
 - Set options refreshes the footer of an open list
 - The list shrinks to keep the footer on the screen, with at least one row
 - Set options while typing keeps text, rows, footer and selection, which callbacks already see
+- A footer that raises does not lose the typed term
 - Options renamed while browsing keep the selection
 - Footer changed while the list is open is applied
 - Set options does not open a closed list
@@ -1017,6 +1018,25 @@ class TestSelectInputFooter:
         assert searching.current_key == "bm1"
         assert set(seen) == {"bm1"}
         assert picked == ["bm1"]
+
+    def test_footer_that_raises_on_set_options_does_not_lose_the_typed_term(
+        self, searching, type_text
+    ):
+        # Given
+        searching.set_current("bm1")
+        names = type_text("tab")
+
+        def fail(text, count):
+            raise RuntimeError("footer")
+
+        searching._footer = fail
+        # When
+        with pytest.raises(RuntimeError, match="footer"):
+            searching.set_options(PRODUCTS)
+        searching.set_footer(echo)
+        # Then
+        assert shown(searching) == names
+        assert footer_of(searching).text().startswith("[tab]")
 
     def test_options_renamed_while_browsing_keep_the_selection(self, searching, picked):
         # Given
