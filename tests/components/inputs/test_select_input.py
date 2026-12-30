@@ -131,7 +131,7 @@ from PyQt6.QtWidgets import (
 
 from mc_designsystem.components import DSInputBase, DSOption, DSSelectInput
 from mc_designsystem.components.inputs import _drop_icon
-from mc_designsystem.components.inputs._search import EMPTY_ROLE
+from mc_designsystem.components.inputs._internal.search import EMPTY_ROLE
 from mc_designsystem.tokens import DSIcon, DSStatusType
 from tests.mocks import SignalRecorderMock
 

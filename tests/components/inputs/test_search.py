@@ -1,4 +1,4 @@
-"""Scenarios of the search rows of DSSelectInput (components/inputs/_search.py):
+"""Scenarios of the search rows of DSSelectInput (components/inputs/_internal/search.py):
 
 TestSearchDelegateMatch:
 - The matched excerpt is bold, in the original case of the name (lower, upper, accented letter),
