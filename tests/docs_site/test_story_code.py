@@ -64,6 +64,7 @@ class TestStoryCode:
     ):
         # Given
         shutil.copy(images._FIXTURES / "logo-icone.png", tmp_path / "foto.png")
+        shutil.copy(images._FIXTURES / "loading.gif", tmp_path / "animacao.gif")
         monkeypatch.chdir(tmp_path)
         code = story_code(story)
         expected, size = _draw(qtbot, story)
@@ -76,8 +77,12 @@ class TestStoryCode:
         assert drawn == expected
 
     @pytest.mark.parametrize("story", _MOVING_WITH_CODE, ids=lambda story: story.id)
-    def test_the_code_draws_the_same_recording_as_the_moving_story(self, qtbot, story):
+    def test_the_code_draws_the_same_recording_as_the_moving_story(
+        self, qtbot, story, tmp_path, monkeypatch
+    ):
         # Given
+        shutil.copy(images._FIXTURES / "loading.gif", tmp_path / "animacao.gif")
+        monkeypatch.chdir(tmp_path)
         _, size = _draw(qtbot, story)
         # When
         drawn = frames(_with_code(story, story_code(story), size))

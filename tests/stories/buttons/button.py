@@ -11,7 +11,7 @@ from mc_designsystem.components import (
     DSImage,
 )
 from mc_designsystem.tokens import DSIcon, DSPalette
-from tests.support.interactions import hover
+from tests.support.interactions import focus, hover
 from tests.support.story import DSMotionStory, DSPendingStory, DSStory, DSStoryState
 
 COMPONENT = DSButton
@@ -72,6 +72,10 @@ def _stories_of(variant: str, button_type: DSButtonType) -> list[DSStory]:
     ]
 
 
+def _press(button: DSButton) -> None:
+    button.setDown(True)
+
+
 def _accent_palette():
     palette = DSPalette.from_accent(QColor("#7C3AED"), on_color=QColor("#FFFFFF"))
     return _build(DSButtonType.PRIMARY, palette=palette)()
@@ -82,6 +86,23 @@ STORIES = [
     *_stories_of("secondary", DSButtonType.SECONDARY),
     *_stories_of("destructive", DSButtonType.DESTRUCTIVE),
     *_stories_of("icon", DSButtonType.ICON),
+    *_stories_of("text", DSButtonType.TEXT),
+    DSStory(
+        DSButton,
+        "text",
+        DSStoryState.PRESSED,
+        _build(DSButtonType.TEXT),
+        _SIZE,
+        interact=_press,
+    ),
+    DSStory(
+        DSButton,
+        "text",
+        DSStoryState.FOCUS,
+        _build(DSButtonType.TEXT),
+        _SIZE,
+        interact=focus,
+    ),
     DSStory(
         DSButton,
         "primary-height-26",
@@ -146,6 +167,6 @@ MOTION = [
 ]
 
 PENDING = [
-    DSPendingStory(DSButton, "all", DSStoryState.PRESSED, "no visual in the component"),
-    DSPendingStory(DSButton, "all", DSStoryState.FOCUS, "no visual in the component"),
+    DSPendingStory(DSButton, "all", state, "no visual of its own outside the text type")
+    for state in (DSStoryState.PRESSED, DSStoryState.FOCUS)
 ]

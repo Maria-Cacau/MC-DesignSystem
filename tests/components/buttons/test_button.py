@@ -55,9 +55,43 @@ TestButtonPainting
 - Text that fits is not elided
 - Auto width grows with the text
 - Elided text keeps the icon
+
+TestButtonText
+- Width is the text, plus the icon and its gap, with no padding
+- A layout does not stretch it beyond the content, in both width modes
+- Set height changes and none restores, keeping the content width
+- Text is drawn whole in the content size
+- Paints no box, even with a manual color
+- Text uses the fill of the palette, or the manual text color
+- Clicks on the edges of the widget emit, whatever bevel the style reports
+- Clicks just outside the widget do nothing
+- The other types keep the click area of the style
+- A forced wider or taller widget only clicks on its content
+- Hover underlines the text and leaving removes it
+- Press by mouse and by space underlines, and release removes it
+- Keyboard focus underlines, other focus reasons do not
+- A restored focus keeps what it was
+- A mouse focus after a keyboard one removes the underline
+- The first focus restored by Qt stays plain
+- A programmatic focus after a keyboard one stays plain
+- Focus makes it the default button of a dialog
+- A custom height is in the size hint and clickable from top to bottom
+- A new text updates the width and the click area
+- Icon only is drawn in the fill color
+- Losing focus removes the underline
+- Disabled never underlines
+- Loading never underlines
+- With an icon only the text is underlined
+- Tab reaches it and space activates it
+- Loading keeps the size and leaving it restores it
+- The other types never underline
+
+Left out: pixel looks (snapshots), the hover surface (TestButtonPainting) and the click,
+disabled and loading behaviour shared by every type (TestButton).
 """
 
 from dataclasses import replace
+from functools import partial
 
 import pytest
 from PyQt6.QtCore import QEvent, QPoint, QPointF, Qt
@@ -68,7 +102,14 @@ from PyQt6.QtGui import (
     QImage,
     QRegion,
 )
-from PyQt6.QtWidgets import QWIDGETSIZE_MAX, QDialog, QSizePolicy, QWidget
+from PyQt6.QtWidgets import (
+    QWIDGETSIZE_MAX,
+    QDialog,
+    QLineEdit,
+    QSizePolicy,
+    QVBoxLayout,
+    QWidget,
+)
 
 from mc_designsystem.components import (
     DSButton,
@@ -80,6 +121,7 @@ from mc_designsystem.components import (
 )
 from mc_designsystem.handlers.loading_handler import DSLoadingHandler
 from mc_designsystem.tokens import COLORS, DSIcon, DSIconSize, DSPalette, DSStatusType
+from tests.mocks import InsetBevelStyleMock, SignalRecorderMock
 from tests.support.pixels import ink_bounds
 from tests.support.values import BLUE, HOVER, RED
 
@@ -96,18 +138,19 @@ def make(qtbot):
 
 class TestButton:
     @pytest.mark.parametrize(
-        ("button_type", "is_square", "min_width"),
+        ("button_type", "height", "is_square", "min_width"),
         [
-            (DSButtonType.PRIMARY, False, 120),
-            (DSButtonType.SECONDARY, False, 120),
-            (DSButtonType.DESTRUCTIVE, False, 120),
-            (DSButtonType.ICON, True, 30),
+            (DSButtonType.PRIMARY, 30, False, 120),
+            (DSButtonType.SECONDARY, 30, False, 120),
+            (DSButtonType.DESTRUCTIVE, 30, False, 120),
+            (DSButtonType.ICON, 30, True, 30),
+            (DSButtonType.TEXT, 20, False, None),
         ],
         ids=lambda v: v.name if isinstance(v, DSButtonType) else None,
     )
-    def test_button_type_properties(self, button_type, is_square, min_width):
+    def test_button_type_properties(self, button_type, height, is_square, min_width):
         # When / Then
-        assert button_type.height == 30
+        assert button_type.height == height
         assert button_type.is_square is is_square
         assert button_type.min_width == min_width
 
@@ -123,8 +166,8 @@ class TestButton:
         # When
         button = make("x", button_type)
         # Then
-        assert button.height() == 30
-        assert button.minimumHeight() == button.maximumHeight() == 30
+        assert button.height() == button_type.height
+        assert button.minimumHeight() == button.maximumHeight() == button_type.height
 
     def test_height_defaults_to_the_type_height(self, make):
         # When
@@ -481,6 +524,7 @@ class TestButtonPainting:
             DSButtonType.SECONDARY: palette.surface_hover,
             DSButtonType.DESTRUCTIVE: DSStatusType.ERROR.palette.tint,
             DSButtonType.ICON: palette.surface_subtle,
+            DSButtonType.TEXT: QColor(Qt.GlobalColor.transparent),
         }[button_type]
         # When / Then
         assert button._surface_colors(state)[0] == hover
@@ -711,3 +755,529 @@ class TestButtonTextElision:
         assert ink_bounds(icon_area, _is_light) is not None
         assert left < _PADDING + DSIconSize.SM
         assert right < 120 - _PADDING
+
+
+LABEL = "Recolher tudo"
+_ICON = 13
+_GAP = 6
+
+
+def _advance(button, text) -> int:
+    return QFontMetrics(button.font()).horizontalAdvance(text)
+
+
+def _enter(button):
+    point = QPointF(1, 1)
+    button.enterEvent(QEnterEvent(point, point, point))
+
+
+def _show_idle(button, qtbot):
+    button.show()
+    button.activateWindow()
+    qtbot.waitUntil(button.isActiveWindow)
+    button.clearFocus()
+    button.leaveEvent(QEvent(QEvent.Type.Leave))
+
+
+def _changed_bounds(before: QImage, after: QImage):
+    changed = QImage(before.size(), QImage.Format.Format_ARGB32)
+    changed.fill(0)
+    for x in range(before.width()):
+        for y in range(before.height()):
+            if before.pixel(x, y) != after.pixel(x, y):
+                changed.setPixelColor(x, y, QColor("white"))
+    return ink_bounds(changed, _is_light)
+
+
+def _assert_underlined(before: QImage, after: QImage, left: int, width: int):
+    bounds = _changed_bounds(before, after)
+    assert bounds is not None
+    first, top, last, bottom = bounds
+    assert first == pytest.approx(left, abs=2)
+    assert last - first + 1 == pytest.approx(width, abs=2)
+    assert bottom - top + 1 <= 2
+    assert top > before.height() / 2
+
+
+def _strongest_color(image: QImage) -> QColor:
+    pixels = (
+        image.pixelColor(x, y)
+        for x in range(image.width())
+        for y in range(image.height())
+    )
+    return max(pixels, key=QColor.alpha)
+
+
+@pytest.fixture
+def text_button(make):
+    def build(text=LABEL, **kwargs):
+        button = make(text, DSButtonType.TEXT, **kwargs)
+        button.adjustSize()
+        return button
+
+    return build
+
+
+@pytest.fixture
+def shown(text_button, qtbot):
+    button = text_button()
+    _show_idle(button, qtbot)
+    return button
+
+
+class TestButtonText:
+    @pytest.mark.parametrize("text", ["Ok", LABEL])
+    def test_width_is_the_text_with_no_padding(self, text_button, text):
+        # When
+        button = text_button(text)
+        # Then
+        assert button.sizeHint().width() == _advance(button, text)
+        assert button.sizeHint().height() == 20
+
+    @pytest.mark.parametrize(
+        ("text", "extra"), [(LABEL, _ICON + _GAP), ("", _ICON)], ids=["text", "only"]
+    )
+    def test_width_adds_the_icon_and_its_gap(self, text_button, text, extra):
+        # When
+        button = text_button(text, image=DSImage.from_icon(DSIcon.SEARCH))
+        # Then
+        assert button.sizeHint().width() == _advance(button, text) + extra
+
+    @pytest.mark.parametrize("width_mode", list(DSButtonWidth), ids=lambda m: m.name)
+    def test_a_layout_does_not_stretch_it(self, add, width_mode):
+        # Given
+        host = add(QWidget())
+        button = DSButton("Ok", DSButtonType.TEXT, width_mode, parent=host)
+        layout = QVBoxLayout(host)
+        layout.addWidget(button)
+        host.resize(400, 200)
+        # When
+        layout.activate()
+        # Then
+        assert button.width() == _advance(button, "Ok")
+        assert button.height() == 20
+
+    @pytest.mark.parametrize("row", [0, 27], ids=["top", "bottom"])
+    def test_custom_height_is_hinted_and_clickable(self, text_button, qtbot, row):
+        # Given
+        button = text_button()
+        # When
+        button.set_height(28)
+        button.adjustSize()
+        # Then
+        assert button.sizeHint().height() == 28
+        with qtbot.waitSignal(button.clicked, timeout=100):
+            qtbot.mouseClick(
+                button,
+                Qt.MouseButton.LeftButton,
+                pos=QPoint(button.width() // 2, row),
+            )
+
+    def test_set_text_updates_the_width_and_the_click_area(self, text_button, qtbot):
+        # Given
+        button = text_button("Ok")
+        # When
+        button.setText("Expandir tudo")
+        button.adjustSize()
+        # Then
+        assert button.width() == _advance(button, "Expandir tudo")
+        with qtbot.waitSignal(button.clicked, timeout=100):
+            qtbot.mouseClick(
+                button,
+                Qt.MouseButton.LeftButton,
+                pos=QPoint(button.width() - 1, 10),
+            )
+
+    def test_set_height_changes_and_none_restores(self, text_button):
+        # Given
+        button = text_button()
+        # When
+        button.set_height(28)
+        button.adjustSize()
+        # Then
+        assert (button.width(), button.height()) == (_advance(button, LABEL), 28)
+        # When
+        button.set_height(None)
+        button.adjustSize()
+        # Then
+        assert (button.width(), button.height()) == (_advance(button, LABEL), 20)
+
+    def test_text_is_drawn_whole_in_the_content_size(self, text_button):
+        # Given
+        button = text_button()
+        # When
+        left, _, right, _ = ink_bounds(render(button), lambda c: c.alpha() > 0)
+        # Then
+        assert right - left + 1 == pytest.approx(_advance(button, LABEL), abs=3)
+
+    @pytest.mark.parametrize("color", [None, RED], ids=["palette", "manual"])
+    def test_paints_no_box(self, text_button, color):
+        # Given
+        button = text_button()
+        button.color = color
+        button.setFixedSize(300, 40)
+        # When
+        image = render(button)
+        # Then
+        for point in ((8, 20), (291, 20), (150, 2), (150, 37)):
+            assert image.pixelColor(*point).alpha() == 0
+
+    @pytest.mark.parametrize(
+        ("fill", "text_color", "expected"),
+        [
+            (BLUE, None, "#2474cf"),
+            (RED, None, "#ff0000"),
+            (BLUE, RED, "#ff0000"),
+        ],
+        ids=["blue-fill", "red-fill", "manual-text"],
+    )
+    def test_text_color(self, text_button, fill, text_color, expected):
+        # Given
+        button = text_button(palette=replace(DSPalette(), fill=fill))
+        button.text_color = text_color
+        # When
+        color = _strongest_color(render(button))
+        # Then
+        expected = QColor(expected)
+        for channel in ("red", "green", "blue"):
+            value = getattr(color, channel)()
+            assert value == pytest.approx(getattr(expected, channel)(), abs=4)
+
+    @pytest.mark.parametrize("fill", [BLUE, RED], ids=["blue", "red"])
+    def test_icon_only_is_drawn_in_the_fill_color(self, text_button, fill):
+        # Given
+        button = text_button(
+            "",
+            image=DSImage.from_icon(DSIcon.SEARCH),
+            palette=replace(DSPalette(), fill=fill),
+        )
+        # When
+        color = _strongest_color(render(button))
+        # Then
+        assert color.alpha() > 200
+        for channel in ("red", "green", "blue"):
+            value = getattr(color, channel)()
+            assert value == pytest.approx(getattr(fill, channel)(), abs=4)
+
+    @pytest.mark.parametrize("edge", ["left", "right", "top", "bottom"])
+    def test_clicks_on_the_edges_emit_whatever_the_bevel(
+        self, text_button, qtbot, edge
+    ):
+        # Given
+        button = text_button()
+        style = InsetBevelStyleMock()
+        button.setStyle(style)
+        clicks = SignalRecorderMock(button.clicked)
+        width, height = button.width(), button.height()
+        point = {
+            "left": QPoint(0, height // 2),
+            "right": QPoint(width - 1, height // 2),
+            "top": QPoint(width // 2, 0),
+            "bottom": QPoint(width // 2, height - 1),
+        }[edge]
+        # When
+        qtbot.mouseClick(button, Qt.MouseButton.LeftButton, pos=point)
+        # Then
+        assert len(clicks) == 1
+
+    @pytest.mark.parametrize("edge", ["left", "right", "top", "bottom"])
+    def test_clicks_just_outside_do_nothing(self, text_button, qtbot, edge):
+        # Given
+        button = text_button()
+        width, height = button.width(), button.height()
+        point = {
+            "left": QPoint(-1, height // 2),
+            "right": QPoint(width, height // 2),
+            "top": QPoint(width // 2, -1),
+            "bottom": QPoint(width // 2, height),
+        }[edge]
+        # When / Then
+        with qtbot.assertNotEmitted(button.clicked):
+            qtbot.mouseClick(button, Qt.MouseButton.LeftButton, pos=point)
+
+    @pytest.mark.parametrize(
+        "button_type",
+        [t for t in DSButtonType if t is not DSButtonType.TEXT],
+        ids=lambda t: t.name,
+    )
+    def test_other_types_keep_the_click_area_of_the_style(
+        self, make, qtbot, button_type
+    ):
+        # Given
+        button = make("x", button_type)
+        button.adjustSize()
+        style = InsetBevelStyleMock()
+        button.setStyle(style)
+        # When / Then
+        with qtbot.assertNotEmitted(button.clicked):
+            qtbot.mouseClick(
+                button, Qt.MouseButton.LeftButton, pos=QPoint(1, button.height() // 2)
+            )
+
+    @pytest.mark.parametrize(
+        ("size", "point"),
+        [((300, 20), QPoint(295, 10)), ((300, 60), QPoint(150, 55))],
+        ids=["wider", "taller"],
+    )
+    def test_a_forced_bigger_widget_only_clicks_on_its_content(
+        self, text_button, qtbot, size, point
+    ):
+        # Given
+        button = text_button()
+        button.setFixedSize(*size)
+        clicks = SignalRecorderMock(button.clicked)
+        # When
+        qtbot.mouseClick(button, Qt.MouseButton.LeftButton, pos=point)
+        # Then
+        assert len(clicks) == 0
+        # When
+        qtbot.mouseClick(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+        # Then
+        assert len(clicks) == 1
+
+    @pytest.mark.parametrize("text", ["Ok", LABEL])
+    def test_hover_underlines_and_leaving_removes_it(self, text_button, text):
+        # Given
+        button = text_button(text)
+        rest = render(button)
+        # When
+        _enter(button)
+        # Then
+        _assert_underlined(rest, render(button), 0, _advance(button, text))
+        # When
+        button.leaveEvent(QEvent(QEvent.Type.Leave))
+        # Then
+        assert render(button) == rest
+
+    def test_mouse_press_underlines_until_release(self, text_button, qtbot):
+        # Given
+        button = text_button()
+        rest = render(button)
+        # When
+        qtbot.mousePress(button, Qt.MouseButton.LeftButton)
+        # Then
+        _assert_underlined(rest, render(button), 0, _advance(button, LABEL))
+        # When
+        qtbot.mouseRelease(button, Qt.MouseButton.LeftButton)
+        # Then
+        assert render(button) == rest
+
+    def test_space_press_underlines(self, text_button, qtbot):
+        # Given
+        button = text_button()
+        rest = render(button)
+        # When
+        qtbot.keyPress(button, Qt.Key.Key_Space)
+        # Then
+        _assert_underlined(rest, render(button), 0, _advance(button, LABEL))
+        qtbot.keyRelease(button, Qt.Key.Key_Space)
+
+    @pytest.mark.parametrize(
+        "reason",
+        [
+            Qt.FocusReason.TabFocusReason,
+            Qt.FocusReason.BacktabFocusReason,
+            Qt.FocusReason.ShortcutFocusReason,
+        ],
+        ids=lambda r: r.name,
+    )
+    def test_keyboard_focus_underlines(self, shown, reason):
+        # Given
+        rest = render(shown)
+        # When
+        shown.setFocus(reason)
+        # Then
+        assert shown.hasFocus()
+        _assert_underlined(rest, render(shown), 0, _advance(shown, LABEL))
+
+    @pytest.mark.parametrize(
+        "reason",
+        [Qt.FocusReason.MouseFocusReason, Qt.FocusReason.OtherFocusReason],
+        ids=lambda r: r.name,
+    )
+    def test_other_focus_does_not_underline(self, shown, reason):
+        # Given
+        rest = render(shown)
+        # When
+        shown.setFocus(reason)
+        # Then
+        assert shown.hasFocus()
+        assert render(shown) == rest
+
+    @pytest.mark.parametrize(
+        "restored",
+        [Qt.FocusReason.ActiveWindowFocusReason, Qt.FocusReason.PopupFocusReason],
+        ids=lambda r: r.name,
+    )
+    def test_restored_keyboard_focus_stays_underlined(self, shown, restored):
+        # Given
+        rest = render(shown)
+        shown.setFocus(Qt.FocusReason.TabFocusReason)
+        shown.clearFocus()
+        # When
+        shown.setFocus(restored)
+        # Then
+        _assert_underlined(rest, render(shown), 0, _advance(shown, LABEL))
+
+    @pytest.mark.parametrize(
+        "restored",
+        [Qt.FocusReason.ActiveWindowFocusReason, Qt.FocusReason.PopupFocusReason],
+        ids=lambda r: r.name,
+    )
+    def test_restored_mouse_focus_stays_plain(self, shown, restored):
+        # Given
+        rest = render(shown)
+        shown.setFocus(Qt.FocusReason.MouseFocusReason)
+        shown.clearFocus()
+        # When
+        shown.setFocus(restored)
+        # Then
+        assert shown.hasFocus()
+        assert render(shown) == rest
+
+    @pytest.mark.parametrize(
+        "reason",
+        [Qt.FocusReason.ActiveWindowFocusReason, Qt.FocusReason.PopupFocusReason],
+        ids=lambda r: r.name,
+    )
+    def test_first_focus_restored_by_qt_stays_plain(self, shown, reason):
+        # Given
+        rest = render(shown)
+        # When
+        shown.setFocus(reason)
+        # Then
+        assert shown.hasFocus()
+        assert render(shown) == rest
+
+    def test_programmatic_focus_after_keyboard_focus_is_plain(self, shown):
+        # Given
+        rest = render(shown)
+        shown.setFocus(Qt.FocusReason.TabFocusReason)
+        shown.clearFocus()
+        # When
+        shown.setFocus()
+        # Then
+        assert shown.hasFocus()
+        assert render(shown) == rest
+
+    def test_focus_makes_it_the_default_button_of_a_dialog(self, add, qtbot):
+        # Given
+        dialog = add(QDialog())
+        button = DSButton(LABEL, DSButtonType.TEXT, parent=dialog)
+        button.setDefault(False)
+        dialog.show()
+        dialog.activateWindow()
+        qtbot.waitUntil(dialog.isActiveWindow)
+        button.clearFocus()
+        button.setDefault(False)
+        # When
+        button.setFocus(Qt.FocusReason.TabFocusReason)
+        # Then
+        assert button.isDefault()
+
+    def test_mouse_focus_after_keyboard_focus_removes_the_underline(self, shown):
+        # Given
+        rest = render(shown)
+        shown.setFocus(Qt.FocusReason.TabFocusReason)
+        shown.clearFocus()
+        # When
+        shown.setFocus(Qt.FocusReason.MouseFocusReason)
+        # Then
+        assert render(shown) == rest
+
+    def test_losing_focus_removes_the_underline(self, shown):
+        # Given
+        rest = render(shown)
+        shown.setFocus(Qt.FocusReason.TabFocusReason)
+        # When
+        shown.clearFocus()
+        # Then
+        assert render(shown) == rest
+
+    @pytest.mark.parametrize("trigger", ["hover", "down"])
+    def test_disabled_never_underlines(self, text_button, trigger):
+        # Given
+        button = text_button()
+        button.setEnabled(False)
+        rest = render(button)
+        # When
+        triggers = {
+            "hover": partial(_enter, button),
+            "down": partial(button.setDown, True),
+        }
+        triggers[trigger]()
+        # Then
+        assert render(button) == rest
+
+    def test_loading_never_underlines(self, text_button):
+        # Given
+        button = text_button()
+        button.update_state(DSButtonState.LOADING)
+        button._on_loading_tick(DSLoadingHandler._SPINNER_FRAMES[0])
+        rest = render(button)
+        # When
+        _enter(button)
+        # Then
+        assert render(button) == rest
+
+    def test_with_an_icon_only_the_text_is_underlined(self, text_button):
+        # Given
+        button = text_button(image=DSImage.from_icon(DSIcon.SEARCH))
+        rest = render(button)
+        # When
+        _enter(button)
+        # Then
+        _assert_underlined(rest, render(button), _ICON + _GAP, _advance(button, LABEL))
+
+    @pytest.mark.parametrize(
+        "button_type",
+        [DSButtonType.PRIMARY, DSButtonType.SECONDARY, DSButtonType.DESTRUCTIVE],
+        ids=lambda t: t.name,
+    )
+    def test_other_types_never_underline(self, make, qtbot, button_type):
+        # Given
+        button = make(LABEL, button_type)
+        _show_idle(button, qtbot)
+        rest = render(button)
+        # When
+        button.setFocus(Qt.FocusReason.TabFocusReason)
+        # Then
+        assert button.hasFocus()
+        assert render(button) == rest
+
+    def test_tab_reaches_it_and_space_activates_it(self, add, qtbot):
+        # Given
+        host = add(QWidget())
+        layout = QVBoxLayout(host)
+        field = QLineEdit()
+        button = DSButton(LABEL, DSButtonType.TEXT)
+        layout.addWidget(field)
+        layout.addWidget(button)
+        host.show()
+        host.activateWindow()
+        qtbot.waitUntil(host.isActiveWindow)
+        field.setFocus()
+        clicks = SignalRecorderMock(button.clicked)
+        # When
+        qtbot.keyClick(field, Qt.Key.Key_Tab)
+        qtbot.keyClick(button, Qt.Key.Key_Space)
+        # Then
+        assert button.hasFocus()
+        assert len(clicks) == 1
+
+    def test_loading_keeps_the_size_and_leaving_restores_it(self, text_button):
+        # Given
+        button = text_button()
+        button.show()
+        content = (_advance(button, LABEL), 20)
+        # When
+        button.update_state(DSButtonState.LOADING)
+        button._on_loading_tick(DSLoadingHandler._SPINNER_FRAMES[0])
+        button.adjustSize()
+        # Then
+        assert (button.width(), button.height()) == content
+        # When
+        button.update_state(DSButtonState.DEFAULT)
+        button.adjustSize()
+        # Then
+        assert (button.width(), button.height()) == content

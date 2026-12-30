@@ -31,6 +31,7 @@ from mc_designsystem.tokens import (
     with_alpha,
 )
 
+from ..images.image import DSImage
 from ..label import DSLabel
 from ..palette import DSPaletteable
 
@@ -58,6 +59,7 @@ class _DSInputFrame(QWidget):
         self._placeholder = placeholder
         self._status: DSStatusType | None = None
         self._focused = False
+        self._read_only = False
 
         self.edit = editor
         self.edit.setParent(self)
@@ -98,6 +100,10 @@ class _DSInputFrame(QWidget):
         self._status = status
         self.update()
 
+    def set_read_only(self, read_only: bool) -> None:
+        self._read_only = read_only
+        self.update()
+
     def sync_focus(self) -> None:
         self._focused = self.edit.hasFocus()
         self.update()
@@ -117,7 +123,8 @@ class _DSInputFrame(QWidget):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         enabled = self.isEnabled()
-        focused = self._focused and enabled
+        editable = enabled and not self._read_only
+        focused = self._focused and editable
 
         if self._status is not None:
             border = self._status.color
@@ -131,7 +138,7 @@ class _DSInputFrame(QWidget):
 
         painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(
-            self._palette.surface if enabled else self._palette.surface_subtle
+            self._palette.surface if editable else self._palette.surface_subtle
         )
         painter.drawRoundedRect(field, _RADIUS, _RADIUS)
 
@@ -155,6 +162,9 @@ class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
     """Base dos campos de entrada: monta rótulo, moldura com foco e status, e mensagem.
 
     As subclasses fornecem o editor em `_create_editor`.
+
+    Abaixo do campo cabe um texto de ajuda (`set_help_text`); a mensagem de `set_status` toma o
+    lugar dele enquanto há status.
 
     Args:
         label: Texto acima do campo; `None` esconde o rótulo e o asterisco.
@@ -180,6 +190,9 @@ class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
         self._setup_palette(palette)
         self._required = required
         self._status: DSStatusType | None = None
+        self._status_message: str | None = None
+        self._status_image: DSImage | None = None
+        self._help_text: str | None = None
 
         self._label = QLabel()
         self._label.setFont(TYPOGRAPHY.label.to_qfont())
@@ -259,7 +272,7 @@ class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
     def _apply_palette(self) -> None:
         self._frame.apply_palette(self.palette, self._editor_qss(self.palette))
         self._apply_label_colors()
-        self._apply_message_color()
+        self._update_message()
 
     def set_label(self, label: str | None) -> None:
         """Define o rótulo; `None` ou vazio o oculta."""
@@ -273,15 +286,30 @@ class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
         self._mark.setVisible(required)
 
     def set_status(
-        self, status: DSStatusType | None, message: str | None = None
+        self,
+        status: DSStatusType | None,
+        message: str | None = None,
+        image: DSImage | None = None,
     ) -> None:
-        """Aplica o status à moldura; a `message` só aparece quando há status."""
+        """Aplica o status à moldura; a `message` só aparece quando há status.
+
+        A `image` acompanha a mensagem, na cor do status.
+        """
         self._status = status
+        self._status_message = message
+        self._status_image = image
         self._frame.set_status(status)
-        self._message.setText(message or "")
-        self._apply_message_color()
-        self._message.setVisible(status is not None and bool(message))
-        self.updateGeometry()
+        self._update_message()
+
+    @property
+    def help_text(self) -> str | None:
+        """Texto de ajuda abaixo do campo; `None` quando não há."""
+        return self._help_text
+
+    def set_help_text(self, text: str | None) -> None:
+        """Define o texto de ajuda; `None` ou vazio o remove."""
+        self._help_text = text or None
+        self._update_message()
 
     @property
     def field_top(self) -> int:
@@ -304,8 +332,18 @@ class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
         ):
             label.setStyleSheet(f"color: {qss_color(color)};")
 
-    def _apply_message_color(self) -> None:
-        if self._status is None:
-            return
-        self._message.color = self._status.color
+    def _update_message(self) -> None:
+        if self._status is not None and self._status_message:
+            text, color, image = (
+                self._status_message,
+                self._status.color,
+                self._status_image,
+            )
+        else:
+            text, color, image = self._help_text, self.palette.text_muted, None
+        self._message.color = color
         self._message.set_palette(self.palette)
+        self._message.set_image(image)
+        self._message.setText(text or "")
+        self._message.setVisible(bool(text))
+        self.updateGeometry()
