@@ -39,6 +39,10 @@ def _disabled() -> DSCollapsibleCard:
     return card
 
 
+def _focus_header(card: DSCollapsibleCard) -> None:
+    focus(card.findChild(QWidget, "client.header"))
+
+
 def _with_icon() -> DSCollapsibleCard:
     icon = DSImage.from_icon(DSIcon.CHECK, color=QColor("#2F7D4F"))
     return _card(image=icon, expanded=False)
@@ -75,9 +79,9 @@ STORIES = [
         DSCollapsibleCard,
         "expanded",
         DSStoryState.FOCUS,
-        lambda: _card(),
+        lambda: _card(identifier="client"),
         _SIZE,
-        interact=focus,
+        interact=_focus_header,
     ),
     DSStory(DSCollapsibleCard, "expanded", DSStoryState.DISABLED, _disabled, _SIZE),
 ]
