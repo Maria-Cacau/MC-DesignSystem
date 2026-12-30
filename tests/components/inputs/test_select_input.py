@@ -62,7 +62,7 @@ TestSelectInputFooter:
 - Footer does not count the row shown when nothing matches, with or without message
 - A long footer wraps
 - The list grows back once the footer is hidden
-- The action row stays visible above the footer
+- The CTA row stays visible above the footer
 - The scrollbar ends above the footer
 - The list height follows set options while open, closing when nothing is left to show
 - Footer returning none or removed hides it and gives the list its height back
@@ -78,21 +78,29 @@ TestSelectInputFooter:
 - Footer changed while the list is open is applied
 - Set options does not open a closed list
 
-TestSelectInputEmptyAction:
-- Action label gets the typed text without surrounding spaces
-- Action never appears with results
-- Action never appears with empty or blank text
+TestSelectInputCTA:
+- CTA label gets the typed text without surrounding spaces
+- A CTA never appears with results
+- A CTA never appears with empty or blank text
 - Spaces around an existing name or code do not offer to create it, in any case
 - A term nobody has is still offered with spaces around it
-- Action replaces the empty message; blank text falls back to the message
+- A CTA replaces the empty message; blank text falls back to the message
 - The empty message is not listed with results
-- Action row follows the typed text
+- CTA row follows the typed text
 - No extra row once there are results again
 - Click, Return and Enter emit the stripped text once, close the list, consume the key and keep field and selection
 - Picking an option or closing with Escape does not emit
-- Removing the action leaves the list without it, also when it is on screen
+- Removing the CTAs leaves the list without it, also when it is on screen
 - An empty label offers nothing, and leaves the message and the footer
-- Set options refreshes the action of an open list
+- Set options refreshes the CTA of an open list
+
+TestSelectInputManyCTAs:
+- Without results every CTA is a visible row, in order
+- With results or browsing, only the always shown one comes, after the options, even with no options
+- Click emits the key of the row; Enter without highlight skips always shown; arrows choose the CTA
+- Triggering while browsing keeps field and selection
+- Always shown keeps the empty message above it
+- CTAs changed while open are applied; an empty label hides only its CTA; repeated keys raise
 
 TestSelectInputIcon:
 - Chevron is the default icon
@@ -129,11 +137,11 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from mc_designsystem.components import DSInputBase, DSOption, DSSelectInput
+from mc_designsystem.components import DSInputBase, DSOption, DSSelectCTA, DSSelectInput
 from mc_designsystem.components.inputs import _drop_icon
 from mc_designsystem.components.inputs._internal.search import EMPTY_ROLE
 from mc_designsystem.tokens import DSIcon, DSStatusType
-from tests.mocks import SignalRecorderMock
+from tests.mocks import CallbackRecorderMock, SignalRecorderMock
 
 OPTIONS = [
     DSOption("a", "A"),
@@ -248,6 +256,12 @@ def add_label(text):
     return f"Adicionar <{text}>"
 
 
+def record_ctas(select):
+    recorder = CallbackRecorderMock()
+    select.cta_triggered.connect(lambda key, text: recorder((key, text)))
+    return recorder
+
+
 def footer_of(select):
     return select.popup_view().findChild(QLabel)
 
@@ -258,8 +272,8 @@ def row_label(select, row=0):
 
 @pytest.fixture
 def requested(searching):
-    searching.set_empty_action(add_label)
-    return SignalRecorderMock(searching.empty_action_triggered)
+    searching.set_ctas([DSSelectCTA("add", add_label)])
+    return record_ctas(searching)
 
 
 @pytest.fixture
@@ -887,10 +901,10 @@ class TestSelectInputFooter:
             rect = popup.visualRect(popup.model().index(row, 0))
             assert popup.viewport().rect().contains(rect)
 
-    def test_action_row_stays_visible_above_the_footer(self, searching, type_text):
+    def test_cta_row_stays_visible_above_the_footer(self, searching, type_text):
         # Given
         searching.set_footer(echo)
-        searching.set_empty_action(add_label)
+        searching.set_ctas([DSSelectCTA("add", add_label)])
         # When
         type_text("zzz")
         # Then
@@ -1076,7 +1090,7 @@ class TestSelectInputFooter:
         assert not searching.popup_view().isVisible()
 
 
-class TestSelectInputEmptyAction:
+class TestSelectInputCTA:
     @pytest.mark.parametrize(
         ("typed", "expected"),
         [
@@ -1104,9 +1118,7 @@ class TestSelectInputEmptyAction:
             ("desativado", ["Tablete desativado"]),
         ],
     )
-    def test_action_never_appears_with_results(
-        self, type_text, requested, typed, names
-    ):
+    def test_cta_never_appears_with_results(self, type_text, requested, typed, names):
         # When / Then
         assert type_text(typed) == names
 
@@ -1123,11 +1135,11 @@ class TestSelectInputEmptyAction:
         assert row_label(searching) == "Nada"
         assert requested == []
 
-    def test_action_never_appears_with_blank_text(self, type_text, requested):
+    def test_cta_never_appears_with_blank_text(self, type_text, requested):
         # When / Then
         assert type_text("     ") == []
 
-    def test_action_never_appears_with_empty_text(self, searching, requested):
+    def test_cta_never_appears_with_empty_text(self, searching, requested):
         # Given
         searching.set_options([])
         # When
@@ -1135,7 +1147,7 @@ class TestSelectInputEmptyAction:
         # Then
         assert shown(searching) == []
 
-    def test_action_replaces_the_empty_message(self, searching, type_text, requested):
+    def test_cta_replaces_the_empty_message(self, searching, type_text, requested):
         # Given
         searching.set_empty_message("Nada")
         # When
@@ -1156,7 +1168,7 @@ class TestSelectInputEmptyAction:
         assert row_label(searching) == "Nada"
         assert requested == []
 
-    def test_action_row_follows_the_typed_text(
+    def test_cta_row_follows_the_typed_text(
         self, searching, type_text, requested, qtbot
     ):
         # Given
@@ -1169,7 +1181,7 @@ class TestSelectInputEmptyAction:
 
     @pytest.mark.parametrize(
         ("setter", "value"),
-        [("set_empty_message", "Nada"), ("set_empty_action", add_label)],
+        [("set_empty_message", "Nada"), ("set_ctas", [DSSelectCTA("add", add_label)])],
     )
     def test_no_extra_row_once_there_are_results_again(
         self, searching, type_text, qtbot, setter, value
@@ -1215,7 +1227,7 @@ class TestSelectInputEmptyAction:
         else:
             qtbot.keyClick(popup, how)
         # Then
-        assert requested == [text]
+        assert requested == [("add", text)]
         assert returned == []
         assert not popup.isVisible()
         assert searching._combo.lineEdit().text() == typed
@@ -1235,7 +1247,7 @@ class TestSelectInputEmptyAction:
         assert searching.current_key == "bm1"
         assert requested == []
 
-    def test_escape_on_the_action_does_not_emit(
+    def test_escape_on_the_cta_does_not_emit(
         self, searching, type_text, requested, qtbot
     ):
         # Given
@@ -1246,27 +1258,27 @@ class TestSelectInputEmptyAction:
         assert not searching.popup_view().isVisible()
         assert requested == []
 
-    def test_removed_action_leaves_the_list_without_it(
+    def test_removed_cta_leaves_the_list_without_it(
         self, searching, type_text, requested, qtbot
     ):
         # Given
         type_text("zzz")
         # When
-        searching.set_empty_action(None)
+        searching.set_ctas([])
         names = type_text("yyy")
         qtbot.keyClick(searching._combo.lineEdit(), Qt.Key.Key_Return)
         # Then
         assert names == []
         assert requested == []
 
-    def test_action_removed_while_shown_is_no_longer_offered(
+    def test_cta_removed_while_shown_is_no_longer_offered(
         self, searching, type_text, requested, qtbot
     ):
         # Given
         type_text("zzz")
         popup = searching.popup_view()
         # When
-        searching.set_empty_action(None)
+        searching.set_ctas([])
         qtbot.keyClick(popup, Qt.Key.Key_Return)
         # Then
         assert not popup.isVisible()
@@ -1277,7 +1289,7 @@ class TestSelectInputEmptyAction:
         self, searching, type_text, label
     ):
         # Given
-        searching.set_empty_action(lambda text: label)
+        searching.set_ctas([DSSelectCTA("add", lambda text: label)])
         searching.set_footer(echo)
         # When
         type_text("zzz")
@@ -1292,8 +1304,8 @@ class TestSelectInputEmptyAction:
 
     def test_empty_label_offers_nothing(self, searching, type_text, qtbot):
         # Given
-        searching.set_empty_action(lambda text: "")
-        requested = SignalRecorderMock(searching.empty_action_triggered)
+        searching.set_ctas([DSSelectCTA("add", lambda text: "")])
+        requested = record_ctas(searching)
         # When
         names = type_text("zzz")
         qtbot.keyClick(searching._combo.lineEdit(), Qt.Key.Key_Return)
@@ -1301,7 +1313,7 @@ class TestSelectInputEmptyAction:
         assert names == []
         assert requested == []
 
-    def test_set_options_removes_the_action_once_there_is_a_match(
+    def test_set_options_removes_the_cta_once_there_is_a_match(
         self, searching, type_text, requested
     ):
         # Given
@@ -1311,7 +1323,7 @@ class TestSelectInputEmptyAction:
         # Then
         assert shown(searching) == ["zzz novo"]
 
-    def test_set_options_brings_the_action_when_the_match_goes_away(
+    def test_set_options_brings_the_cta_when_the_match_goes_away(
         self, searching, type_text, requested
     ):
         # Given
@@ -1321,6 +1333,196 @@ class TestSelectInputEmptyAction:
         # Then
         assert shown(searching) == [None]
         assert row_label(searching) == "Adicionar <trufado>"
+
+
+class TestSelectInputManyCTAs:
+    """Order: "add" and "ask" only without results, "catalog" always."""
+
+    @pytest.fixture
+    def pressed(self, searching):
+        searching.set_ctas(
+            [
+                DSSelectCTA("catalog", "Ver catálogo", always_shown=True),
+                DSSelectCTA("add", add_label),
+                DSSelectCTA("ask", "Pedir ajuda"),
+            ]
+        )
+        return record_ctas(searching)
+
+    @staticmethod
+    def rows(select):
+        model = select.popup_view().model()
+        return [
+            model.index(row, 0).data(EMPTY_ROLE)
+            or model.index(row, 0).data(Qt.ItemDataRole.DisplayRole)
+            for row in range(model.rowCount())
+        ]
+
+    @staticmethod
+    def click(select, qtbot, row):
+        popup = select.popup_view()
+        center = popup.visualRect(popup.model().index(row, 0)).center()
+        qtbot.mouseClick(popup.viewport(), Qt.MouseButton.LeftButton, pos=center)
+
+    def test_every_cta_is_a_visible_row_without_results(
+        self, searching, type_text, pressed
+    ):
+        # When
+        type_text("zzz")
+        # Then
+        assert self.rows(searching) == [
+            "Ver catálogo",
+            "Adicionar <zzz>",
+            "Pedir ajuda",
+        ]
+        popup = searching.popup_view()
+        for row in range(3):
+            rect = popup.visualRect(popup.model().index(row, 0))
+            assert popup.viewport().rect().contains(rect)
+
+    def test_only_always_shown_comes_after_the_results(
+        self, searching, type_text, pressed
+    ):
+        # When
+        type_text("trufado")
+        # Then
+        assert self.rows(searching) == ["Bombom trufado", "Ver catálogo"]
+        # When
+        searching.popup_view().hide()
+        searching._combo.lineEdit().clear()
+        searching.open_popup()
+        # Then
+        assert self.rows(searching)[-1] == "Ver catálogo"
+        assert len(self.rows(searching)) == len(PRODUCTS) + 1
+
+    def test_always_shown_opens_the_list_without_options(self, searching, pressed):
+        # Given
+        searching.set_options([])
+        # When
+        searching.open_popup()
+        # Then
+        assert searching.popup_view().isVisible()
+        assert self.rows(searching) == ["Ver catálogo"]
+
+    @pytest.mark.parametrize("row", [0, 1, 2])
+    def test_click_emits_the_key_of_the_row(
+        self, searching, type_text, pressed, qtbot, row
+    ):
+        # Given
+        type_text("zzz")
+        # When
+        self.click(searching, qtbot, row)
+        # Then
+        assert pressed == [(["catalog", "add", "ask"][row], "zzz")]
+        assert searching._combo.lineEdit().text() == "zzz"
+
+    def test_enter_without_highlight_skips_always_shown(
+        self, searching, type_text, pressed, qtbot
+    ):
+        # Given
+        type_text("zzz")
+        # When
+        qtbot.keyClick(searching.popup_view(), Qt.Key.Key_Return)
+        # Then
+        assert pressed == [("add", "zzz")]
+
+    @pytest.mark.parametrize(("downs", "key"), [(1, "catalog"), (2, "add"), (3, "ask")])
+    def test_arrows_choose_the_cta_that_enter_triggers(
+        self, searching, type_text, pressed, qtbot, downs, key
+    ):
+        # Given
+        type_text("zzz")
+        popup = searching.popup_view()
+        # When
+        for _ in range(downs):
+            qtbot.keyClick(popup, Qt.Key.Key_Down)
+        # Then
+        assert searching._combo.lineEdit().text() == "zzz"
+        # When
+        qtbot.keyClick(popup, Qt.Key.Key_Return)
+        # Then
+        assert pressed == [(key, "zzz")]
+
+    def test_enter_never_triggers_always_shown_on_its_own(
+        self, searching, type_text, qtbot
+    ):
+        # Given
+        searching.set_ctas([DSSelectCTA("catalog", "Ver", always_shown=True)])
+        pressed = record_ctas(searching)
+        type_text("zzz")
+        # When
+        qtbot.keyClick(searching.popup_view(), Qt.Key.Key_Return)
+        # Then
+        assert pressed == []
+
+    @pytest.mark.parametrize("how", ["click", "enter"])
+    def test_cta_while_browsing_keeps_the_selection(
+        self, searching, pressed, qtbot, how
+    ):
+        # Given
+        searching.set_current("bm1")
+        picked = SignalRecorderMock(searching.current_changed)
+        searching.open_popup()
+        popup = searching.popup_view()
+        last = popup.model().rowCount() - 1
+        # When
+        if how == "click":
+            self.click(searching, qtbot, last)
+        else:
+            qtbot.keyClick(popup, Qt.Key.Key_Up)
+            qtbot.keyClick(popup, Qt.Key.Key_Return)
+        # Then
+        assert pressed == [("catalog", "")]
+        assert searching._combo.lineEdit().text() == "Bombom trufado"
+        assert searching.current_key == "bm1"
+        assert picked == []
+
+    def test_always_shown_keeps_the_empty_message_above_it(self, searching, type_text):
+        # Given
+        searching.set_empty_message("Nada")
+        searching.set_ctas([DSSelectCTA("catalog", "Ver", always_shown=True)])
+        # When
+        type_text("zzz")
+        # Then
+        assert self.rows(searching) == ["Nada", "Ver"]
+
+    def test_ctas_changed_while_the_list_is_open(self, searching, type_text, pressed):
+        # Given
+        type_text("zzz")
+        # When
+        searching.set_ctas(searching.ctas[1:2])
+        # Then
+        assert [cta.key for cta in searching.ctas] == ["add"]
+        assert self.rows(searching) == ["Adicionar <zzz>"]
+
+    def test_empty_label_hides_only_its_cta(self, searching, type_text):
+        # Given
+        searching.set_ctas(
+            [DSSelectCTA("a", lambda text: None), DSSelectCTA("b", "Pedir ajuda")]
+        )
+        # When
+        type_text("zzz")
+        # Then
+        assert self.rows(searching) == ["Pedir ajuda"]
+
+    def test_repeated_keys_raise_and_keep_the_previous_ctas(self, searching, pressed):
+        # Given
+        before = searching.ctas
+        # When
+        with pytest.raises(ValueError, match="Duplicate CTA keys"):
+            searching.set_ctas([DSSelectCTA("a", "A"), DSSelectCTA("a", "B")])
+        # Then
+        assert searching.ctas == before
+
+    def test_ctas_set_before_the_search_mode_are_used(self, search_host, qtbot):
+        # Given
+        search_host.set_ctas([DSSelectCTA("a", "A", always_shown=True)])
+        # When
+        search_host.set_searchable(True)
+        search_host.open_popup()
+        # Then
+        assert self.rows(search_host)[-1] == "A"
+        search_host.popup_view().hide()
 
 
 class TestSelectInputIcon:

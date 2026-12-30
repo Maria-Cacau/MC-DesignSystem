@@ -75,5 +75,5 @@ PENDING = [
     DSPendingStory(DSSelectInput, "search", DSStoryState.DEFAULT, "popup"),
     DSPendingStory(DSSelectInput, "with-code", DSStoryState.DEFAULT, "popup"),
     DSPendingStory(DSSelectInput, "trailing-footer", DSStoryState.DEFAULT, "popup"),
-    DSPendingStory(DSSelectInput, "empty-action", DSStoryState.DEFAULT, "popup"),
+    DSPendingStory(DSSelectInput, "ctas", DSStoryState.DEFAULT, "popup"),
 ]

@@ -14,13 +14,14 @@ TestSearchDelegateTrailing:
 - A long name is cut before the trailing, bold excerpt included
 - The ellipsis is drawn once and is never bold
 
-TestSearchDelegateEmptyAction:
-- The label is drawn after the icon of the action, or alone without an image
+TestSearchDelegateCTA:
+- The label is drawn after the icon of the CTA, or alone without an image
 - The icon keeps its own color, else the muted one
 - A pixmap image is drawn at the icon size
 - An image that does not load still draws the label
 - A long label is cut inside the row, with and without icon
-- A new action without image drops the previous one
+- A new CTA without image drops the previous one
+- Each CTA draws its own image, and only the row that Enter triggers is highlighted
 
 Each row is painted by the delegate of the open list on a 300 px wide row, so the content goes from
 10 to 290. Left out, covered by no test since the open list has no snapshot: backgrounds, separators and
@@ -40,7 +41,7 @@ from PyQt6.QtWidgets import (
     QStyleOptionViewItem,
 )
 
-from mc_designsystem.components import DSImage, DSOption, DSSelectInput
+from mc_designsystem.components import DSImage, DSOption, DSSelectCTA, DSSelectInput
 from mc_designsystem.tokens import DSIcon
 from tests.mocks import PainterSpy
 
@@ -75,7 +76,7 @@ def make(add):
             )
         )
         if action is not None:
-            select.set_empty_action(action, image)
+            select.set_ctas([DSSelectCTA("add", action, image)])
         select.show()
         select.set_searchable(True)
         select.open_popup()
@@ -254,7 +255,7 @@ class TestSearchDelegateTrailing:
         assert "…" not in bold(painter)
 
 
-class TestSearchDelegateEmptyAction:
+class TestSearchDelegateCTA:
     @staticmethod
     def build(make, image=None, label=lambda text: f"Adicionar {text}"):
         return make([DSOption("a", "A")], "zzz", label, image)
@@ -323,11 +324,56 @@ class TestSearchDelegateEmptyAction:
         assert label.text.endswith("…")
         assert end_of(label) <= 290
 
-    def test_new_action_without_image_drops_the_previous_one(self, make):
+    def test_new_cta_without_image_drops_the_previous_one(self, make):
         # Given
         select = self.build(make, DSImage.from_icon(DSIcon.PLUS))
-        select.set_empty_action(lambda text: f"Criar {text}")
+        select.set_ctas([DSSelectCTA("add", lambda text: f"Criar {text}")])
         # When
         type_into(select.findChild(QLineEdit), "z")
         # Then
         assert texts(paint(select)) == ["Criar zzzz"]
+
+    def test_each_cta_draws_its_own_image(self, make):
+        # Given
+        select = make([DSOption("a", "A")], "zzz")
+        select.set_ctas(
+            [
+                DSSelectCTA("a", "Um", DSImage.from_icon(DSIcon.PLUS)),
+                DSSelectCTA("b", "Dois"),
+                DSSelectCTA("c", "Três", DSImage.from_icon(DSIcon.SEARCH)),
+            ]
+        )
+        # When
+        type_into(select.findChild(QLineEdit), "z")
+        # Then
+        assert [texts(paint(select, row)) for row in range(3)] == [
+            [DSIcon.PLUS.value, "Um"],
+            ["Dois"],
+            [DSIcon.SEARCH.value, "Três"],
+        ]
+
+    def test_only_the_row_that_enter_triggers_is_highlighted(self, make):
+        # Given
+        select = make([DSOption("a", "A")], "zzz")
+        select.set_ctas([DSSelectCTA("a", "Um"), DSSelectCTA("b", "Dois")])
+        type_into(select.findChild(QLineEdit), "z")
+        # Then
+        assert [self.highlighted(select, row) for row in range(2)] == [True, False]
+        # When
+        view = select.popup_view()
+        view.setCurrentIndex(view.model().index(1, 0))
+        # Then
+        assert not self.highlighted(select, 0)
+        assert self.highlighted(select, 1)
+
+    @staticmethod
+    def highlighted(select, row):
+        view = select.popup_view()
+        option = QStyleOptionViewItem()
+        option.rect = QRect(0, 0, 300, 30)
+        option.state = QStyle.StateFlag.State_Enabled
+        canvas = QImage(300, 30, QImage.Format.Format_ARGB32_Premultiplied)
+        painter = PainterSpy(canvas)
+        view.itemDelegate().paint(painter, option, view.model().index(row, 0))
+        painter.end()
+        return canvas.pixelColor(299, 5) == select.palette.surface_subtle
