@@ -266,26 +266,13 @@ class TestInputBaseHelpText:
         # Then
         assert shown_message(any_field) is None
 
-    def test_removed_with_none_reads_as_none(self, make):
+    @pytest.mark.parametrize("empty", [None, ""], ids=["none", "empty"])
+    def test_removed_help_text_reads_as_none(self, make, empty):
         # Given
         field = make()
         field.set_help_text("Use 11 digits")
         # When
-        field.set_help_text(None)
-        # Then
-        assert field.help_text is None
-
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AssertionError,
-        reason="set_help_text('') removes the text but help_text returns ''",
-    )
-    def test_removed_with_empty_text_reads_as_none(self, make):
-        # Given
-        field = make()
-        field.set_help_text("Use 11 digits")
-        # When
-        field.set_help_text("")
+        field.set_help_text(empty)
         # Then
         assert field.help_text is None
 

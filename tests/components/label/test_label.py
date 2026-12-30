@@ -15,7 +15,9 @@
 - Without image the size is the one of a plain label, also after the image is removed
 - Image adds its size plus the gap to the width, and its height when taller than the text
 - Image asked in the constructor or in the setter is the one exposed
-- Image added to a label already shown in a layout with free space keeps the whole text
+- Label with image shown with free space keeps the whole text when the image is added or the
+  text grows, also in uppercase styles
+- Wrapped label with image is not measured as a single line
 - Margins read and set by the caller do not include the image space
 - Single line label with image elides inside the space left, and again when the image changes
 - Image is painted before the text: left, centered and right alignment, wrapped or not
@@ -141,6 +143,25 @@ def is_blue(color):
 
 def bounds(label, is_ink):
     return ink_bounds(label.grab().toImage(), is_ink)
+
+
+@pytest.fixture
+def shown(add, qtbot):
+    windows = []
+
+    def build(*args, **kwargs):
+        window = add(QWidget())
+        windows.append(window)
+        label = DSLabel(*args, **kwargs)
+        layout = QHBoxLayout(window)
+        layout.addWidget(label)
+        layout.addStretch(1)
+        window.resize(600, 60)
+        window.show()
+        qtbot.wait(10)
+        return label
+
+    return build
 
 
 LONG_TEXT = "uma descricao bem comprida que precisa de varias linhas para caber " * 2
@@ -285,27 +306,62 @@ class TestLabelImage:
         # Then
         assert label.text() == without
 
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AssertionError,
-        reason="set_image on a shown single line label elides it: the size hint comes "
-        "from the text already elided, so the layout never gives it the image space",
+    @pytest.mark.parametrize(
+        ("style", "expected"),
+        [
+            (DSLabelStyle.body, "Total 1.250"),
+            (DSLabelStyle.overline, "TOTAL 1.250"),
+        ],
+        ids=["body", "uppercase"],
     )
-    def test_image_added_to_a_shown_label_keeps_the_whole_text(self, add, image, qtbot):
+    def test_image_added_to_a_shown_label_keeps_the_whole_text(
+        self, shown, image, qtbot, style, expected
+    ):
         # Given
-        window = add(QWidget())
-        label = DSLabel("Total 1.250")
-        layout = QHBoxLayout(window)
-        layout.addWidget(label)
-        layout.addStretch(1)
-        window.resize(400, 60)
-        window.show()
-        qtbot.wait(10)
+        label = shown("Total 1.250", style)
         # When
         label.set_image(image)
         qtbot.wait(10)
         # Then
-        assert label.text() == "Total 1.250"
+        assert label.text() == expected
+
+    @pytest.mark.parametrize(
+        ("style", "expected"),
+        [
+            (DSLabelStyle.body, "total de pedidos 1.250"),
+            (DSLabelStyle.overline, "TOTAL DE PEDIDOS 1.250"),
+        ],
+        ids=["body", "uppercase"],
+    )
+    def test_longer_text_on_a_shown_label_with_image_is_not_cut(
+        self, shown, image, qtbot, style, expected
+    ):
+        # Given
+        label = shown("ab", style, image=image)
+        # When
+        label.setText("total de pedidos 1.250")
+        qtbot.wait(10)
+        # Then
+        assert label.text() == expected
+
+    def test_first_text_of_a_shown_empty_label_with_image_is_not_cut(
+        self, shown, image, qtbot
+    ):
+        # Given
+        label = shown("", image=image)
+        # When
+        label.setText("total de pedidos 1.250")
+        qtbot.wait(10)
+        # Then
+        assert label.text() == "total de pedidos 1.250"
+
+    def test_wrapped_label_with_image_is_not_measured_as_one_line(self, make, image):
+        # When
+        label = make(LONG_TEXT, number_of_lines=0, image=image)
+        # Then
+        assert label.sizeHint().width() < label.fontMetrics().horizontalAdvance(
+            LONG_TEXT
+        )
 
     def test_image_is_painted_centered_on_the_line_before_the_text(self, make, image):
         # Given
