@@ -1,6 +1,5 @@
 """Completer, lista e delegate da busca do `DSSelectInput`."""
 
-import re
 from collections.abc import Callable
 from typing import override
 
@@ -21,6 +20,7 @@ from mc_designsystem.tokens import TYPOGRAPHY, DSIconSize, DSPalette, qss_color
 
 from ...icons._icon_paint import paint_icon
 from ...images import DSImage
+from .text_match import find_match, fold
 
 CODE_ROLE = Qt.ItemDataRole.UserRole + 1
 SEARCH_ROLE = Qt.ItemDataRole.UserRole + 2
@@ -49,6 +49,11 @@ class _DSCompleter(QCompleter):
         if index.data(ROW_ROLE) is None:
             return self._typed()
         return index.data(Qt.ItemDataRole.DisplayRole) or ""
+
+    @override
+    def splitPath(self, path: str) -> list[str]:
+        # É por aqui que o Qt compara o texto digitado com o `SEARCH_ROLE`, que já vem sem acentos.
+        return [fold(path)]
 
 
 class _DSSearchPopup(QListView):
@@ -234,7 +239,7 @@ class _DSSearchDelegate(QStyledItemDelegate):
         name = index.data(Qt.ItemDataRole.DisplayRole)
         code = index.data(CODE_ROLE)
         trailing = index.data(TRAILING_ROLE)
-        match = self._find_match(name)
+        match = find_match(name, self._completer.completionPrefix())
         area = QRect(inner)
         if code:
             area.setLeft(self._paint_code(painter, inner, code) + _GAP)
@@ -277,13 +282,6 @@ class _DSSearchDelegate(QStyledItemDelegate):
             text,
         )
         return left
-
-    def _find_match(self, name: str) -> tuple[int, int]:
-        """Início e fim do trecho que casa com a busca; iguais quando nada casa."""
-        needle = self._completer.completionPrefix()
-        # Busca no próprio nome: `lower()` pode mudar o tamanho do texto e deslocar o trecho.
-        found = re.search(re.escape(needle), name, re.IGNORECASE)
-        return found.span() if found else (0, 0)
 
     def _fit_name(
         self, name: str, match: tuple[int, int], width: int

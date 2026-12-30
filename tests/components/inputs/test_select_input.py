@@ -231,7 +231,7 @@ def shown(select):
 def focus_out(select):
     select._completer.popup().hide()
     QApplication.sendEvent(
-        select._combo.lineEdit(),
+        select._combo,
         QFocusEvent(QEvent.Type.FocusOut, Qt.FocusReason.TabFocusReason),
     )
 
