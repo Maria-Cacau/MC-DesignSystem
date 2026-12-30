@@ -72,6 +72,8 @@ TestSelectInputEmptyAction:
 - Action label gets the typed text without surrounding spaces
 - Action never appears with results
 - Action never appears with empty or blank text
+- Spaces around an existing name or code do not offer to create it, in any case
+- A term nobody has is still offered with spaces around it
 - Action replaces the empty message; blank text falls back to the message
 - Action row follows the typed text
 - Click, Return and Enter emit the stripped text once, close the list, consume the key and keep field and selection
@@ -898,6 +900,19 @@ class TestSelectInputEmptyAction:
     ):
         # When / Then
         assert type_text(typed) == names
+
+    @pytest.mark.parametrize("typed", ["trufado ", "  trufado", " TRUFADO ", "  cx01"])
+    def test_spaces_around_an_existing_term_do_not_offer_it(
+        self, searching, type_text, requested, qtbot, typed
+    ):
+        # Given
+        searching.set_empty_message("Nada")
+        type_text(typed)
+        # When
+        qtbot.keyClick(searching.popup_view(), Qt.Key.Key_Return)
+        # Then
+        assert row_label(searching) == "Nada"
+        assert requested == []
 
     def test_action_never_appears_with_blank_text(self, type_text, requested):
         # When / Then

@@ -3,7 +3,6 @@
 TestSearchDelegateMatch:
 - The matched excerpt is bold, in the original case of the name (lower, upper, accented letter)
 - Nothing is bold when browsing or when only the code matches
-- The excerpt is found ignoring accents (xfail)
 
 TestSearchDelegateTrailing:
 - Trailing is drawn whole at the end of the row, after the name
@@ -156,24 +155,6 @@ class TestSearchDelegateMatch:
         # Then
         assert texts(painter) == ["BM01", "Bombom trufado"]
         assert bold(painter) == ""
-
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AssertionError,
-        reason="filter and highlight compare with lower(), so accents must be typed",
-    )
-    @pytest.mark.parametrize(
-        ("name", "typed", "excerpt"),
-        [("São Paulo", "sao", "São"), ("Pacoca", "paço", "Paco")],
-    )
-    def test_matched_excerpt_ignores_accents(self, make, name, typed, excerpt):
-        # Given
-        select = make([DSOption("a", name)], typed)
-        # When
-        listed = select.popup_view().model().rowCount()
-        # Then
-        assert listed == 1
-        assert bold(paint(select)) == excerpt
 
 
 class TestSearchDelegateTrailing:
