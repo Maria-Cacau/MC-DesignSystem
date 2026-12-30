@@ -23,7 +23,9 @@
 - Icon added later is named
 - Set identifier none clears the parts
 - Icon removed later is no longer found
-- Icon and trailing slot stay on the tint under an opaque ancestor
+- Icon, trailing slot and links stay on the tint under an opaque ancestor
+- Links wrap inside a narrow notice and use the font of the text
+- Icon is left of the text
 - Notice has no links by default and takes no room for them
 - Links are kept in order, under the text; set links replaces them and keeps its own copy
 - Empty links remove them
@@ -390,7 +392,7 @@ class TestNoticeBackground:
         )
 
     @pytest.mark.parametrize("status", [DSStatusType.WARNING, DSStatusType.ERROR])
-    def test_icon_and_trailing_slot_stay_on_the_tint_under_an_opaque_ancestor(
+    def test_icon_trailing_slot_and_links_stay_on_the_tint_under_an_opaque_ancestor(
         self, qtbot, status
     ):
         # Given
@@ -402,6 +404,8 @@ class TestNoticeBackground:
             image=DSImage.from_icon(DSIcon.WARNING),
             status=status,
             trailing=DSButton("Rename", DSButtonType.SECONDARY),
+            links=[PHONE],
+            identifier="n",
         )
         layout.addWidget(notice)
         qtbot.addWidget(host)
@@ -410,13 +414,16 @@ class TestNoticeBackground:
         image = notice.grab().toImage()
         icon = notice._icon_label.geometry()
         slot = notice._trailing_slot.geometry()
+        links = _links_label(notice).geometry()
         options = {"tint": notice.palette.tint, "white": QColor("white")}
         # When
         behind_icon = image.pixelColor(icon.left(), icon.top())
         around_button = image.pixelColor(slot.left(), slot.top())
+        behind_links = image.pixelColor(links.right(), links.top())
         # Then
         assert self._closest(behind_icon, options) == "tint"
         assert self._closest(around_button, options) == "tint"
+        assert self._closest(behind_links, options) == "tint"
 
 
 class TestNoticeLinks:
@@ -441,6 +448,23 @@ class TestNoticeLinks:
             _rect(notice, _links_label(notice)).top()
             > _rect(notice, _text_label(notice)).bottom()
         )
+
+    def test_links_wrap_inside_a_narrow_notice(self, make_notice):
+        # Given
+        names = ["Nome do cliente", "Telefone", "Data de entrega", "Forma de pagamento"]
+        links = [DSNoticeLink(index, name) for index, name in enumerate(names)]
+        # When
+        notice = _show(make_notice("msg", links=links, identifier="n"), 300)
+        # Then
+        label = _links_label(notice)
+        assert label.height() >= 2 * label.fontMetrics().height()
+        assert _rect(notice, label).right() < 300
+
+    def test_links_use_the_font_of_the_text(self, make_notice):
+        # When
+        notice = _show(make_notice("msg", links=[PHONE], identifier="n"))
+        # Then
+        assert _links_label(notice).font() == _text_label(notice).font()
 
     def test_set_links_replaces_them_and_keeps_its_own_copy(self, make_notice):
         # Given
@@ -655,6 +679,13 @@ class TestNoticeIconAlignment:
         ]
         band = [y for index, y in enumerate(rows) if y == rows[0] + index]
         return (band[0] + band[-1]) / 2
+
+    def test_icon_is_left_of_the_text(self, make_notice):
+        # When
+        notice = _show(self._make(make_notice))
+        # Then
+        icon = notice.findChild(DSImageLabel, "n.icon")
+        assert _rect(notice, icon).right() < _rect(notice, _text_label(notice)).left()
 
     def test_icon_sits_in_the_middle_of_the_notice_by_default(self, make_notice):
         # When
