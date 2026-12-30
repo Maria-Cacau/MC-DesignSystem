@@ -21,7 +21,8 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.components import DSLabel
-from mc_designsystem.tokens import COLORS, DSLabelStyle, DSPalette, qss_color
+from mc_designsystem.tokens import COLORS, DSLabelStyle, DSPalette
+from tests.support.text_color import text_color
 from tests.support.values import BLUE, RED
 
 
@@ -40,7 +41,7 @@ class TestLabel:
         # When
         label = make("x", DSLabelStyle.caption)
         # Then
-        assert qss_color(COLORS.fg_muted) in label.styleSheet()
+        assert text_color(label) == COLORS.fg_muted
 
     def test_set_palette_recolors(self, make):
         # Given
@@ -48,7 +49,7 @@ class TestLabel:
         # When
         label.set_palette(replace(DSPalette(), text_muted=BLUE))
         # Then
-        assert qss_color(BLUE) in label.styleSheet()
+        assert text_color(label) == BLUE
 
     def test_color_override_wins_after_reapply(self, make):
         # Given
@@ -57,13 +58,13 @@ class TestLabel:
         # When
         label.set_palette(DSPalette())
         # Then
-        assert qss_color(RED) in label.styleSheet()
+        assert text_color(label) == RED
 
     def test_nav_style_on_dark_brand_uses_on_brand_color(self, make):
         # When
         label = make("x", DSLabelStyle.nav_item, palette=DSPalette.dark_brand())
         # Then
-        assert qss_color(COLORS.fg_on_brand) in label.styleSheet()
+        assert text_color(label) == COLORS.fg_on_brand
 
     def test_uppercase_styles_convert_text(self, make):
         # Given

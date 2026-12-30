@@ -15,13 +15,13 @@ from mc_designsystem.helpers import (
     ds_set_style_role,
     ds_style_selector,
 )
+from mc_designsystem.shared import DSTextColorable
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
     DSIcon,
     DSIconSize,
     DSPalette,
-    qss_color,
 )
 
 from ..buttons import DSButton
@@ -40,6 +40,10 @@ _ACTIONS_SPACING = LAYOUT.space8
 _TITLE_FONT = TYPOGRAPHY.subtitle
 
 _CENTER = Qt.AlignmentFlag.AlignHCenter
+
+
+class _DSEmptyStateLabel(DSTextColorable, QLabel):
+    pass
 
 
 class DSEmptyState(DSImageable, DSContainer):
@@ -102,13 +106,10 @@ class DSEmptyState(DSImageable, DSContainer):
             self.palette.text_subtle,
         )
 
-        self._title_label = self._build_label(
-            title, _TITLE_FONT.to_qfont(), DSStyleRole.EMPTY_STATE_TITLE
-        )
+        self._title_label = self._build_label(title, _TITLE_FONT.to_qfont())
         self._message_label = self._build_label(
             message or "",
             TYPOGRAPHY.caption.to_qfont(),
-            DSStyleRole.EMPTY_STATE_MESSAGE,
         )
         self._apply_label_colors()
         self._message_label.setVisible(message is not None)
@@ -210,22 +211,11 @@ class DSEmptyState(DSImageable, DSContainer):
         self._apply_label_colors()
 
     def _apply_label_colors(self) -> None:
-        for label, role, color in (
-            (self._title_label, DSStyleRole.EMPTY_STATE_TITLE, self.palette.text_muted),
-            (
-                self._message_label,
-                DSStyleRole.EMPTY_STATE_MESSAGE,
-                self.palette.text_subtle,
-            ),
-        ):
-            # Escopo por papel de estilo: o seletor de tipo cascatearia para os filhos.
-            label.setStyleSheet(
-                f"{ds_style_selector(role)} {{ color: {qss_color(color)}; }}"
-            )
+        self._title_label._set_text_color(self.palette.text_muted)
+        self._message_label._set_text_color(self.palette.text_subtle)
 
-    def _build_label(self, text: str, font: QFont, role: DSStyleRole) -> QLabel:
-        label = QLabel(text)
-        ds_set_style_role(label, role)
+    def _build_label(self, text: str, font: QFont) -> _DSEmptyStateLabel:
+        label = _DSEmptyStateLabel(text)
         label.setFont(font)
         label.setWordWrap(True)
         label.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)

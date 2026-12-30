@@ -17,6 +17,7 @@
 - Set focus goes to the editor
 """
 
+from tests.support.text_color import text_color
 from dataclasses import FrozenInstanceError
 
 import pytest
@@ -89,7 +90,7 @@ class TestInputBase:
         # Then
         assert not field._message.isHidden()
         assert field._message.text() == "bad"
-        assert foreground(field._message) == DSStatusType.ERROR.color
+        assert text_color(field._message) == DSStatusType.ERROR.color
 
     @pytest.mark.parametrize("build", [DSTextInput, DSAreaInput])
     def test_colors_set_before_the_field_moves_to_another_window_stay(
@@ -107,7 +108,7 @@ class TestInputBase:
         window.show()
         # Then
         placeholder = field._edit.palette().color(QPalette.ColorRole.PlaceholderText)
-        assert foreground(field._message) == DSStatusType.ERROR.color
+        assert text_color(field._message) == DSStatusType.ERROR.color
         assert foreground(field._label) == field.palette.text_muted
         assert placeholder == field.palette.text_subtle
 

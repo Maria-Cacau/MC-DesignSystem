@@ -11,7 +11,8 @@ from PyQt6.QtGui import QPixmap
 
 from mc_designsystem.components import DSImage
 from mc_designsystem.components.images._image_label import DSImageLabel
-from mc_designsystem.tokens import COLORS, DSIcon, DSIconSize, qss_color
+from mc_designsystem.tokens import COLORS, DSIcon, DSIconSize
+from tests.support.text_color import text_color
 from tests.support.values import ICON_FONT, RED
 
 
@@ -49,7 +50,7 @@ class TestImageLabel:
         qtbot.addWidget(label)
         # When / Then
         assert label.width() == 24
-        assert qss_color(RED) in label.styleSheet()
+        assert text_color(label) == RED
 
     def test_image_label_explicit_color_survives_set_color(self, qtbot):
         # Given
@@ -60,7 +61,7 @@ class TestImageLabel:
         # When
         label.set_color(COLORS.fg_muted)
         # Then
-        assert qss_color(RED) in label.styleSheet()
+        assert text_color(label) == RED
 
     def test_image_label_default_color_follows_set_color_without_explicit_one(
         self, qtbot
@@ -73,4 +74,4 @@ class TestImageLabel:
         # When
         label.set_color(RED)
         # Then
-        assert qss_color(RED) in label.styleSheet()
+        assert text_color(label) == RED
