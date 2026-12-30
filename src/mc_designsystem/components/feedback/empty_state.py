@@ -57,7 +57,7 @@ class DSEmptyState(DSImageable, DSContainer):
 
     Quando evitar:
         - Para um erro: use `DSNotice`.
-        - Enquanto os dados carregam: use `DSProgressBar` ou o `LOADING` do botão.
+        - Enquanto os dados carregam: use `DSLoading`, `DSProgressBar` ou o `LOADING` do botão.
 
     Acessibilidade:
         - O título precisa fazer sentido sem o ícone.
