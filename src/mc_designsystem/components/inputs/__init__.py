@@ -7,4 +7,4 @@ from .date_input import DSDateInput
 from .input_group import DSInputGroup
 from .select_input import DSSelectInput
 from .text_input import DSTextInput
-from .types import DSInputType
+from .types import DSInputType, DSSelectCTA

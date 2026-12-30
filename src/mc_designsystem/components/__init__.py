@@ -32,6 +32,7 @@ from .inputs import (
     DSInputBase,
     DSInputGroup,
     DSInputType,
+    DSSelectCTA,
     DSSelectInput,
     DSTextInput,
 )

@@ -1,12 +1,13 @@
 """Campo de seleção com lista suspensa e busca opcional."""
 
-from collections.abc import Hashable, Sequence
+from collections.abc import Callable, Hashable, Sequence
 from typing import override
 
 from PyQt6.QtCore import QEvent, QModelIndex, QPoint, QRect, Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 
+from mc_designsystem.components.images import DSImage
 from mc_designsystem.components.scroll.scroll_bar import (
     ds_scrollbar_setup,
     ds_scrollbar_style,
@@ -18,18 +19,23 @@ from mc_designsystem.helpers import (
     ds_apply_part_name,
     ds_style_selector,
 )
-from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSPalette, qss_color
+from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSIconSize, DSPalette, qss_color
 
 from ._drop_icon import DROP_DOWN_W, paint_drop_icon
-from ._search import (
+from ._internal.search import (
     CODE_ROLE,
+    CTA_ROLE,
     EMPTY_ROLE,
+    IMAGE_ROLE,
     ROW_ROLE,
     SEARCH_ROLE,
+    TRAILING_ROLE,
     _DSCompleter,
     _DSSearchDelegate,
+    _DSSearchPopup,
 )
 from .base import _RING, DSInputBase
+from .types import DSSelectCTA
 
 _PLACEHOLDER = "— Selecione —"
 _ITEM_PADDING = "6px 9px"
@@ -53,6 +59,7 @@ class _DSCombo(QComboBox):
     def __init__(self, arrow_color, parent=None) -> None:
         super().__init__(parent)
         self.arrow_color = arrow_color
+        self.icon = DSIcon.CHEVRON_DOWN
         self.on_show_popup = None
 
     def showPopup(self) -> None:
@@ -69,7 +76,7 @@ class _DSCombo(QComboBox):
 
     def paintEvent(self, event) -> None:
         super().paintEvent(event)
-        paint_drop_icon(self, DSIcon.CHEVRON_DOWN, self.arrow_color)
+        paint_drop_icon(self, self.icon, self.arrow_color)
 
 
 class DSSelectInput(DSInputBase):
@@ -78,6 +85,10 @@ class DSSelectInput(DSInputBase):
     Com `set_searchable(True)` o campo vira digitável: filtra as opções pelo texto e pelo `code`, e ao
     perder o foco só mantém um texto que corresponda a uma opção habilitada. `current_changed` emite a
     chave escolhida, ou `None` quando a seleção é limpa.
+
+    Na busca, o trecho do nome que casa com o texto digitado sai em negrito e o `trailing` da opção
+    fica no fim da linha. `set_footer` fixa um rodapé na lista e `set_ctas` acrescenta botões a ela, como
+    linhas; o acionado chega por `cta_triggered`, com a `key` dele e o texto digitado.
 
     Quando usar:
         - Para escolher uma opção de uma lista conhecida.
@@ -102,6 +113,9 @@ class DSSelectInput(DSInputBase):
         label="Estado",
     )
     state.set_searchable(True)
+    state.set_footer(lambda text, count: f"{count} estados")
+    state.set_ctas([DSSelectCTA("add", lambda text: f"Adicionar {text}")])
+    state.cta_triggered.connect(on_cta)
     state.current_changed.connect(on_state)
     ```
     """
@@ -114,6 +128,7 @@ class DSSelectInput(DSInputBase):
     )
 
     current_changed = pyqtSignal(object)
+    cta_triggered = pyqtSignal(object, str)
 
     def __init__(
         self,
@@ -139,8 +154,12 @@ class DSSelectInput(DSInputBase):
         self._browse_max_items = _BROWSE_MAX_ITEMS
         self._search_max_items = _SEARCH_MAX_ITEMS
         self._empty_message: str | None = None
+        self._ctas: tuple[DSSelectCTA, ...] = ()
+        self._cta_images: dict[Hashable, DSImage | None] = {}
+        self._footer: Callable[[str, int], str | None] | None = None
         self._search_model = QStandardItemModel(self._combo)
         self._typed = ""
+        self._term = ""
         self._completer: _DSCompleter | None = None
         self._delegate: _DSSearchDelegate | None = None
         self._fill(options)
@@ -197,6 +216,8 @@ class DSSelectInput(DSInputBase):
         Chaves repetidas levantam `ValueError`. `current_changed` emite uma vez, só se a seleção mudou.
         """
         previous = self.current_key
+        # Lido antes: escolher de novo a opção atual troca o termo do completer pelo nome dela.
+        term = self._open_term()
         self._combo.blockSignals(True)
         try:
             self._fill(options)
@@ -205,6 +226,7 @@ class DSSelectInput(DSInputBase):
             self._combo.blockSignals(False)
         if self.current_key != previous:
             self.current_changed.emit(self.current_key)
+        self._refresh_open_list(term)
 
     def set_option_enabled(self, key: Hashable, enabled: bool) -> None:
         """Habilita ou desabilita uma opção; chave desconhecida levanta `ValueError`."""
@@ -254,6 +276,44 @@ class DSSelectInput(DSInputBase):
     def set_empty_message(self, message: str | None) -> None:
         """Define a mensagem exibida quando a busca não encontra nada."""
         self._empty_message = message
+
+    @property
+    def ctas(self) -> tuple[DSSelectCTA, ...]:
+        """Botões da lista de busca, na ordem exibida."""
+        return self._ctas
+
+    def set_ctas(self, ctas: Sequence[DSSelectCTA]) -> None:
+        """Substitui os botões da lista de busca; vazio os remove e chaves repetidas levantam `ValueError`.
+
+        Quando a busca não encontra nada, os botões tomam o lugar de `empty_message`, a não ser que
+        só existam os de `always_shown`. Clique ou Enter emite `cta_triggered` e fecha a lista; sem
+        linha destacada, o Enter aciona o primeiro que não seja `always_shown`.
+        """
+        if len({cta.key for cta in ctas}) != len(ctas):
+            raise ValueError("Duplicate CTA keys")
+        self._ctas = tuple(ctas)
+        # Reduzidas uma vez só: `sized` devolve uma imagem nova, que recarregaria a cada pintura.
+        self._cta_images = {
+            cta.key: cta.image
+            if cta.image is None or cta.image.is_icon
+            else cta.image.sized(DSIconSize.MD, DSIconSize.MD)
+            for cta in ctas
+        }
+        self._refresh_open_list(self._open_term())
+
+    def set_footer(self, footer: Callable[[str, int], str | None] | None) -> None:
+        """Define o rodapé fixo da lista de busca.
+
+        `footer` recebe o texto digitado e o total de opções que casam com ele, e devolve o texto do
+        rodapé, ou `None` para escondê-lo.
+        """
+        self._footer = footer
+        self._refresh_open_list(self._open_term())
+
+    def set_icon(self, icon: DSIcon) -> None:
+        """Troca o ícone à direita do campo; o clique nele continua abrindo a lista."""
+        self._combo.icon = icon
+        self._combo.update()
 
     def _apply_identifier(self, identifier: str | None) -> None:
         super()._apply_identifier(identifier)
@@ -321,6 +381,13 @@ class DSSelectInput(DSInputBase):
         if self._completer is not None and watched is self._completer.popup():
             if event.type() in (QEvent.Type.Show, QEvent.Type.Move):
                 self._place_popup(watched)
+            elif (
+                event.type() == QEvent.Type.KeyPress
+                and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+                and (cta := watched.enter_index().data(CTA_ROLE)) is not None
+            ):
+                self._trigger_cta(cta)
+                return True
             return super().eventFilter(watched, event)
         if (
             self._searchable
@@ -388,15 +455,18 @@ class DSSelectInput(DSInputBase):
         line.textEdited.connect(self._on_text_edited)
         self._paint_placeholder()
 
-        completer = _DSCompleter(self._search_model, combo)
+        completer = _DSCompleter(self._search_model, lambda: self._typed, combo)
         completer.setFilterMode(Qt.MatchFlag.MatchContains)
         completer.setCaseSensitivity(Qt.CaseSensitivity.CaseInsensitive)
         completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
         completer.setCompletionRole(SEARCH_ROLE)
         completer.activated[QModelIndex].connect(self._on_suggestion_activated)
+        completer.setPopup(_DSSearchPopup())
         popup = completer.popup()
         popup.installEventFilter(self)
-        self._delegate = _DSSearchDelegate(self.palette, popup)
+        # Conectado depois do completer: a ação roda quando ele já terminou de escrever no campo.
+        popup.clicked.connect(self._on_popup_clicked)
+        self._delegate = _DSSearchDelegate(self.palette, completer)
         popup.setItemDelegate(self._delegate)
         self._completer = completer
         ds_apply_part_name(popup, self._identifier, DSIdentifierPart.POPUP)
@@ -427,6 +497,7 @@ class DSSelectInput(DSInputBase):
     def _style_search_popup(self) -> None:
         palette = self.palette
         ds_scrollbar_setup(self._completer.popup())
+        self._completer.popup().set_palette(palette)
         self._completer.popup().setStyleSheet(
             f"QListView {{ background: {qss_color(palette.surface)}; "
             f"border: 1px solid {qss_color(palette.border)}; outline: 0; }}"
@@ -451,47 +522,109 @@ class DSSelectInput(DSInputBase):
                 SEARCH_ROLE,
             )
             item.setData(row, ROW_ROLE)
+            item.setData(option.trailing, TRAILING_ROLE)
             self._search_model.appendRow(item)
 
-    def _place_popup(self, popup: QWidget) -> None:
+    def _open_term(self) -> str | None:
+        """Termo da lista de busca aberta, vazio ao navegar sem digitar; `None` com ela fechada."""
+        if self._completer is None or not self._completer.popup().isVisible():
+            return None
+        return self._completer.completionPrefix()
+
+    def _refresh_open_list(self, term: str | None) -> None:
+        if term is None or self._open_term() is None:
+            return
+        line = self._combo.lineEdit()
+        if term:
+            # Trocar as opções reescreve o campo; quem estava digitando continua de onde parou.
+            line.setText(self._typed)
+        else:
+            self._typed = line.text()
+        self._completer.setCompletionPrefix(term)
+        self._prepare_suggestions(term)
+        self._completer.complete()
+
+    def _popup_position(self) -> QPoint:
         field = self._frame.rect().adjusted(_RING, _RING, -_RING, -_RING)
-        popup.setFixedWidth(field.width())
-        target = self._frame.mapToGlobal(field.bottomLeft() + QPoint(0, 1 + _POPUP_GAP))
+        return self._frame.mapToGlobal(field.bottomLeft() + QPoint(0, 1 + _POPUP_GAP))
+
+    def _place_popup(self, popup: QWidget) -> None:
+        popup.setFixedWidth(self._frame.width() - 2 * _RING)
+        target = self._popup_position()
         if popup.pos() != target:
             popup.move(target)
 
     def _prepare_suggestions(self, text: str) -> None:
-        model = self._search_model
-        last = model.rowCount() - 1
-        empty = (
-            model.item(last)
-            if last >= 0 and model.item(last).data(EMPTY_ROLE)
-            else None
-        )
-        self._completer.setMaxVisibleItems(
-            self._search_max_items if text else self._browse_max_items
-        )
+        self._term = text.strip()
+        names = [
+            item.data(SEARCH_ROLE).lower()
+            for item in map(self._search_model.item, range(len(self._options)))
+        ]
         needle = text.lower()
-        no_result = (
-            bool(text)
-            and self._empty_message is not None
-            and not any(
-                needle in model.item(row).data(SEARCH_ROLE).lower()
-                for row in range(model.rowCount() - (empty is not None))
-            )
+        matches = sum(needle in name for name in names)
+        footer = None if self._footer is None else self._footer(text, matches)
+        ctas = self._offered_ctas(names)
+        message = self._message_for(text, matches, ctas, footer)
+
+        self._search_model.setRowCount(len(self._options))
+        if message is not None:
+            self._append_row(text, message)
+        for cta, label in ctas:
+            self._append_row(text, label, cta)
+
+        limit = self._search_max_items if text else self._browse_max_items
+        self._completer.setMaxVisibleItems(limit)
+        popup = self._completer.popup()
+        popup.default_row = next(
+            (row for row, (cta, _) in enumerate(ctas) if not cta.always_shown), None
         )
-        if no_result and empty is None:
-            item = QStandardItem()
-            item.setEditable(False)
-            item.setEnabled(False)
-            item.setData(self._empty_message, EMPTY_ROLE)
-            item.setData(text, SEARCH_ROLE)
-            model.appendRow(item)
-        elif no_result:
-            empty.setData(text, SEARCH_ROLE)
-            empty.setData(self._empty_message, EMPTY_ROLE)
-        elif empty is not None:
-            model.removeRow(last)
+        height = self._delegate.row_height
+        popup.set_footer(
+            footer,
+            self._frame.width() - 2 * _RING,
+            min(limit, matches + len(ctas) + bool(message)) * height,
+            height,
+            self.screen().availableGeometry().bottom() - self._popup_position().y(),
+        )
+
+    def _offered_ctas(self, names: list[str]) -> list[tuple[DSSelectCTA, str]]:
+        # Um espaço sobrando no fim não pode oferecer a criação do que já existe.
+        term = self._term.lower()
+        missing = bool(term) and not any(term in name for name in names)
+        labels = (
+            (cta, cta.label(self._term))
+            for cta in self._ctas
+            if missing or cta.always_shown
+        )
+        return [(cta, label) for cta, label in labels if label is not None]
+
+    def _message_for(
+        self,
+        text: str,
+        matches: int,
+        ctas: list[tuple[DSSelectCTA, str]],
+        footer: str | None,
+    ) -> str | None:
+        """Texto da linha sem opção; vazio só mantém a lista aberta para o rodapé."""
+        if matches or any(not cta.always_shown for cta, _ in ctas):
+            return None
+        if text and self._empty_message is not None:
+            return self._empty_message
+        return "" if footer is not None and not ctas else None
+
+    def _append_row(
+        self, term: str, label: str, cta: DSSelectCTA | None = None
+    ) -> None:
+        item = QStandardItem()
+        item.setEditable(False)
+        item.setEnabled(cta is not None)
+        item.setData(label, EMPTY_ROLE)
+        # O próprio termo, para a linha nunca ser filtrada.
+        item.setData(term, SEARCH_ROLE)
+        if cta is not None:
+            item.setData(cta, CTA_ROLE)
+            item.setData(self._cta_images[cta.key], IMAGE_ROLE)
+        self._search_model.appendRow(item)
 
     def _on_text_edited(self, text: str) -> None:
         self._typed = text
@@ -512,6 +645,17 @@ class DSSelectInput(DSInputBase):
             return
         self._combo.setCurrentIndex(row)
         self._combo.lineEdit().setText(self._options[row].text)
+
+    def _on_popup_clicked(self, index: QModelIndex) -> None:
+        cta = index.data(CTA_ROLE)
+        if cta is not None:
+            self._trigger_cta(cta)
+
+    def _trigger_cta(self, cta: DSSelectCTA) -> None:
+        self._completer.popup().hide()
+        # O completer escreve o termo no campo, vazio ao navegar sem digitar.
+        self._combo.lineEdit().setText(self._typed)
+        self.cta_triggered.emit(cta.key, self._term)
 
     def _commit_text(self) -> None:
         line = self._combo.lineEdit()
