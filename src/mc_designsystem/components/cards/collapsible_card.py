@@ -85,17 +85,7 @@ class DSCollapsibleCard(DSImageable, DSContainer):
         self._header.clicked.connect(self.toggle)
         self._slot = _DSWidgetSlot()
         self._body = QWidget()
-        body_layout = QVBoxLayout(self._body)
-        body_layout.setContentsMargins(
-            PADDING_H, _BODY_PADDING_TOP, PADDING_H, _BODY_PADDING_BOTTOM
-        )
-        body_layout.addWidget(self._slot)
-
-        layout = QVBoxLayout(self)
-        layout.setContentsMargins(0, 0, 0, 0)
-        layout.setSpacing(0)
-        layout.addWidget(self._header)
-        layout.addWidget(self._body)
+        self._build_layout()
 
         self.set_content(content)
         self._describe()
@@ -181,6 +171,19 @@ class DSCollapsibleCard(DSImageable, DSContainer):
             self.updateGeometry()
 
     # ── Interno ──────────────────────────────────────────────────────────────
+
+    def _build_layout(self) -> None:
+        body_layout = QVBoxLayout(self._body)
+        body_layout.setContentsMargins(
+            PADDING_H, _BODY_PADDING_TOP, PADDING_H, _BODY_PADDING_BOTTOM
+        )
+        body_layout.addWidget(self._slot)
+
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(0, 0, 0, 0)
+        layout.setSpacing(0)
+        layout.addWidget(self._header)
+        layout.addWidget(self._body)
 
     def _sync_body(self) -> None:
         # Sem conteúdo, o corpo deixaria só o respiro abaixo do cabeçalho.

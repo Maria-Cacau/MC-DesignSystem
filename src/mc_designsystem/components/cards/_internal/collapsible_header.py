@@ -92,9 +92,11 @@ class _DSCollapsibleHeader(QAbstractButton):
     @override
     def paintEvent(self, event: QPaintEvent) -> None:
         card = self._card
-        enabled = self.isEnabled()
-        palette = card.palette
-        color = palette.color(_TITLE_STYLE.role) if enabled else palette.text_disabled
+        color = (
+            card.palette.color(_TITLE_STYLE.role)
+            if self.isEnabled()
+            else card.palette.text_disabled
+        )
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.setRenderHint(QPainter.RenderHint.TextAntialiasing)
@@ -109,6 +111,12 @@ class _DSCollapsibleHeader(QAbstractButton):
         if self._image is not None:
             self._paint_image(painter, self._image, top, color)
 
+        self._paint_title(painter, color)
+        if self.hasFocus() and self._keyboard_focus:
+            self._paint_focus_ring(painter)
+
+    def _paint_title(self, painter: QPainter, color: QColor) -> None:
+        card = self._card
         painter.setFont(self._font)
         metrics = QFontMetrics(self._font, self)
         left = self._title_left()
@@ -121,23 +129,23 @@ class _DSCollapsibleHeader(QAbstractButton):
         painter.drawText(QRectF(left, 0, available, self.height()), alignment, title)
         if card.required:
             left += metrics.horizontalAdvance(title)
-            painter.setPen(DSStatusType.ERROR.color if enabled else color)
+            painter.setPen(DSStatusType.ERROR.color if self.isEnabled() else color)
             painter.drawText(
                 QRectF(left, 0, self._mark_width(metrics), self.height()),
                 alignment,
                 _REQUIRED_MARK,
             )
 
-        if self.hasFocus() and self._keyboard_focus:
-            painter.setPen(QPen(palette.border_focus, _RING_WIDTH))
-            painter.setBrush(Qt.BrushStyle.NoBrush)
-            painter.drawRoundedRect(
-                QRectF(self.rect()).adjusted(
-                    _RING_WIDTH, _RING_WIDTH, -_RING_WIDTH, -_RING_WIDTH
-                ),
-                LAYOUT.radius6,
-                LAYOUT.radius6,
-            )
+    def _paint_focus_ring(self, painter: QPainter) -> None:
+        painter.setPen(QPen(self._card.palette.border_focus, _RING_WIDTH))
+        painter.setBrush(Qt.BrushStyle.NoBrush)
+        painter.drawRoundedRect(
+            QRectF(self.rect()).adjusted(
+                _RING_WIDTH, _RING_WIDTH, -_RING_WIDTH, -_RING_WIDTH
+            ),
+            LAYOUT.radius6,
+            LAYOUT.radius6,
+        )
 
     def _paint_image(
         self, painter: QPainter, image: DSImage, top: int, color: QColor
