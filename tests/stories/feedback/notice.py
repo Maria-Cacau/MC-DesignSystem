@@ -37,8 +37,7 @@ def _warning(trailing: QWidget | None) -> DSNotice:
 
 def _links(**kwargs) -> DSNotice:
     notice = DSNotice(
-        "Preencha os campos obrigatórios antes de enviar o pedido. "
-        "Os itens abaixo ainda estão em branco.",
+        "Preencha os campos obrigatórios antes de enviar o pedido.",
         image=DSImage.from_icon(DSIcon.WARNING),
         status=DSStatusType.ERROR,
         links=[
@@ -96,12 +95,12 @@ STORIES = [
         lambda: _warning(_button_row()),
         QSize(700, 80),
     ),
-    DSStory(DSNotice, "links", _DEFAULT, lambda: _links(), QSize(340, 140)),
+    DSStory(DSNotice, "links", _DEFAULT, lambda: _links(), QSize(340, 164)),
     DSStory(
         DSNotice,
         "links-icon-first-line",
         _DEFAULT,
         lambda: _links(icon_on_first_line=True),
-        QSize(340, 140),
+        QSize(340, 164),
     ),
 ]

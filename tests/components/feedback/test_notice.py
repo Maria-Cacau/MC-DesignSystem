@@ -47,6 +47,7 @@ test_notice_link.py.
 
 from dataclasses import replace
 
+from math import ceil
 import pytest
 from PyQt6.QtCore import QEvent, QPoint, QRect, Qt
 from PyQt6.QtGui import QColor, QPixmap, QTextDocument
@@ -544,9 +545,14 @@ class TestNoticeLinks:
         links = [DSNoticeLink(index, name) for index, name in enumerate(names)]
         notice = make_notice("msg", links=links, identifier="n")
         label = _links_label(notice)
-        widest = max(label.fontMetrics().horizontalAdvance(name) for name in names)
+        alone = [make_notice("msg", links=[link], identifier="n") for link in links]
+        widest = max(_document(_links_label(one)).idealWidth() for one in alone)
+        gap = label.fontMetrics().horizontalAdvance("\xa0" * 4)
         # When
-        layouts = [_lines(label, width) for width in range(widest + 20, 3 * widest, 3)]
+        layouts = [
+            _lines(label, width)
+            for width in range(ceil(widest) + gap, 3 * ceil(widest), 3)
+        ]
         # Then
         assert max(len(lines) for lines in layouts) == 3
         for lines in layouts:
