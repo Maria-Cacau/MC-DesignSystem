@@ -128,45 +128,13 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
         ds_set_style_role(self._text_label, DSStyleRole.NOTICE_TEXT)
 
         self._links: tuple[DSNoticeLink, ...] = ()
-        self._links_label = QLabel()
-        self._links_label.setFont(self._text_label.font())
-        self._links_label.setWordWrap(True)
-        self._links_label.setTextFormat(Qt.TextFormat.RichText)
-        self._links_label.setTextInteractionFlags(
-            Qt.TextInteractionFlag.LinksAccessibleByMouse
-            | Qt.TextInteractionFlag.LinksAccessibleByKeyboard
-        )
-        self._links_label.linkActivated.connect(self._on_link_activated)
-        self._links_label.setVisible(False)
-        ds_set_style_role(self._links_label, DSStyleRole.NOTICE_TEXT)
+        self._links_label = self._build_links_label()
         self._icon_on_first_line = icon_on_first_line
-
-        self._layout = _DSNoticeLayout(self)
-        self._layout.setContentsMargins(_PADDING_H, _PADDING_V, _PADDING_H, _PADDING_V)
-        self._layout.setSpacing(_GAP)
-        # Ícone e texto formam um bloco entre molas, para o ícone acompanhar a primeira linha mesmo
-        # quando o `trailing` é mais alto; o stretch decide se a sobra vai para elas ou para o
-        # miolo. Alinhar o layout em vez disso mediria o texto quebrado na largura errada.
-        self._block = QVBoxLayout()
-        self._layout.addLayout(self._block, 1)
-        self._content = QHBoxLayout()
-        self._content.setSpacing(_GAP)
-        self._block.addStretch()
-        self._block.addLayout(self._content)
-        self._block.addStretch()
-        self._column = QVBoxLayout()
-        self._column.setSpacing(_LINKS_GAP)
-        self._content.addLayout(self._column, 1)
-        self._column.addStretch()
-        self._column.addWidget(self._text_label)
-        self._column.addWidget(self._links_label)
-        self._column.addStretch()
-
         self._trailing_slot = _DSWidgetSlot()
         ds_set_style_role(self._trailing_slot, DSStyleRole.NOTICE_TRAILING)
-        self._layout.addWidget(self._trailing_slot, 0, Qt.AlignmentFlag.AlignVCenter)
-        self.set_trailing(trailing)
+        self._build_layout()
 
+        self.set_trailing(trailing)
         self._apply_image()
         self._apply_palette()
         self.set_links(links)
@@ -248,6 +216,43 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
         super().set_palette(palette or self._derived_palette())
 
     # ── Interno ──────────────────────────────────────────────────────────────
+
+    def _build_links_label(self) -> QLabel:
+        label = QLabel()
+        label.setFont(self._text_label.font())
+        label.setWordWrap(True)
+        label.setTextFormat(Qt.TextFormat.RichText)
+        label.setTextInteractionFlags(
+            Qt.TextInteractionFlag.LinksAccessibleByMouse
+            | Qt.TextInteractionFlag.LinksAccessibleByKeyboard
+        )
+        label.linkActivated.connect(self._on_link_activated)
+        label.setVisible(False)
+        ds_set_style_role(label, DSStyleRole.NOTICE_TEXT)
+        return label
+
+    def _build_layout(self) -> None:
+        self._layout = _DSNoticeLayout(self)
+        self._layout.setContentsMargins(_PADDING_H, _PADDING_V, _PADDING_H, _PADDING_V)
+        self._layout.setSpacing(_GAP)
+        # Ícone e texto formam um bloco entre molas, para o ícone acompanhar a primeira linha mesmo
+        # quando o `trailing` é mais alto; o stretch decide se a sobra vai para elas ou para o
+        # miolo. Alinhar o layout em vez disso mediria o texto quebrado na largura errada.
+        self._block = QVBoxLayout()
+        self._layout.addLayout(self._block, 1)
+        self._content = QHBoxLayout()
+        self._content.setSpacing(_GAP)
+        self._block.addStretch()
+        self._block.addLayout(self._content)
+        self._block.addStretch()
+        self._column = QVBoxLayout()
+        self._column.setSpacing(_LINKS_GAP)
+        self._content.addLayout(self._column, 1)
+        self._column.addStretch()
+        self._column.addWidget(self._text_label)
+        self._column.addWidget(self._links_label)
+        self._column.addStretch()
+        self._layout.addWidget(self._trailing_slot, 0, Qt.AlignmentFlag.AlignVCenter)
 
     def _apply_identifier(self, identifier: str | None) -> None:
         super()._apply_identifier(identifier)
