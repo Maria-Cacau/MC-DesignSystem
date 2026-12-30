@@ -1,7 +1,9 @@
 """Scenarios of the search rows of DSSelectInput (components/inputs/_search.py):
 
 TestSearchDelegateMatch:
-- The matched excerpt is bold, in the original case of the name (lower, upper, accented letter)
+- The matched excerpt is bold, in the original case of the name (lower, upper, accented letter),
+  and the parts of the name do not overlap
+- The name starts after the code
 - Nothing is bold when browsing or when only the code matches
 
 TestSearchDelegateTrailing:
@@ -9,20 +11,22 @@ TestSearchDelegateTrailing:
 - No trailing draws only the name
 - Trailing and name colors follow whether the option is enabled
 - A long name is cut before the trailing, bold excerpt included
-- The ellipsis is never bold
+- The ellipsis is drawn once and is never bold
 
 TestSearchDelegateEmptyAction:
 - The label is drawn after the icon of the action, or alone without an image
 - The icon keeps its own color, else the muted one
 - A pixmap image is drawn at the icon size
 - An image that does not load still draws the label
-- A long label is cut inside the row
+- A long label is cut inside the row, with and without icon
 - A new action without image drops the previous one
 
 Each row is painted by the delegate of the open list on a 300 px wide row, so the content goes from
-10 to 290. Left out: backgrounds, separators and positions inside the row (snapshots).
+10 to 290. Left out, covered by no test since the open list has no snapshot: backgrounds, separators and
+vertical positions inside the row.
 """
 
+import itertools
 from dataclasses import replace
 
 import pytest
@@ -135,8 +139,9 @@ class TestSearchDelegateMatch:
         # Then
         assert texts(painter) == parts
         assert bold(painter) == excerpt
-        lefts = [drawn.rect.left() for drawn in painter.texts if drawn.text]
-        assert lefts == sorted(set(lefts))
+        segments = [drawn for drawn in painter.texts if drawn.text]
+        for previous, following in itertools.pairwise(segments):
+            assert following.rect.left() >= end_of(previous) - 0.5
 
     def test_nothing_is_bold_when_browsing(self, make):
         # Given
@@ -155,6 +160,8 @@ class TestSearchDelegateMatch:
         # Then
         assert texts(painter) == ["BM01", "Bombom trufado"]
         assert bold(painter) == ""
+        code, name = painter.texts
+        assert name.rect.left() >= end_of(code)
 
 
 class TestSearchDelegateTrailing:
@@ -220,13 +227,15 @@ class TestSearchDelegateTrailing:
         [(LONG + "final", "final"), ("W" * 80, "w" * 60)],
         ids=["match-cut-away", "match-partly-cut"],
     )
-    def test_ellipsis_is_never_bold(self, make, name, typed):
+    def test_cut_name_has_one_ellipsis_that_is_never_bold(self, make, name, typed):
         # Given
         select = make([DSOption("a", name, trailing="12 un.")], typed)
         # When
         painter = paint(select)
         # Then
-        assert "…" in "".join(texts(painter))
+        shown = "".join(drawn.text for drawn in painter.texts[1:])
+        assert shown.count("…") == 1
+        assert name.startswith(shown.replace("…", ""))
         assert "…" not in bold(painter)
 
 
@@ -289,11 +298,12 @@ class TestSearchDelegateEmptyAction:
         assert painter.pixmaps == []
         assert texts(painter) == ["Adicionar zzz"]
 
-    def test_long_label_is_cut_inside_the_row(self, make):
+    @pytest.mark.parametrize("image", [None, DSImage.from_icon(DSIcon.PLUS)])
+    def test_long_label_is_cut_inside_the_row(self, make, image):
         # Given
-        select = self.build(make, label=lambda text: LONG)
+        select = self.build(make, image, label=lambda text: LONG)
         # When
-        [label] = paint(select).texts
+        label = paint(select).texts[-1]
         # Then
         assert label.text.endswith("…")
         assert end_of(label) <= 290

@@ -59,7 +59,12 @@ TestSelectInputFooter:
 - No footer by default
 - Footer gets the typed text and the number of matches (name, code, any case, disabled, none)
 - Footer counts every match beyond the visible limit, typing and browsing
-- Footer does not count the row shown when nothing matches
+- Footer does not count the row shown when nothing matches, with or without message
+- A long footer wraps
+- The list grows back once the footer is hidden
+- The action row stays visible above the footer
+- The scrollbar ends above the footer
+- The list height follows set options while open, closing when nothing is left to show
 - Footer returning none or removed hides it and gives the list its height back
 - Footer stays below the rows, which all remain visible up to the limit
 - Footer alone keeps the list open when nothing matches
@@ -75,7 +80,9 @@ TestSelectInputEmptyAction:
 - Spaces around an existing name or code do not offer to create it, in any case
 - A term nobody has is still offered with spaces around it
 - Action replaces the empty message; blank text falls back to the message
+- The empty message is not listed with results
 - Action row follows the typed text
+- No extra row once there are results again
 - Click, Return and Enter emit the stripped text once, close the list, consume the key and keep field and selection
 - Picking an option or closing with Escape does not emit
 - Removing the action leaves the list without it
@@ -95,8 +102,8 @@ TestSelectInputIdentifier:
 - Searchable popup is named and locates only listed options
 - Set identifier none clears the parts
 
-Left out: how each row is painted (test_search.py), pixel looks (snapshots) and focus moving to
-another widget with text typed.
+Left out: how each row is painted (test_search.py), pixel looks of the open list (no test, it has
+no snapshot) and focus moving to another widget with text typed.
 """
 
 from dataclasses import replace
@@ -110,12 +117,15 @@ from PyQt6.QtWidgets import (
     QComboBox,
     QLabel,
     QListView,
+    QStyle,
+    QStyleOptionSlider,
     QVBoxLayout,
     QWidget,
 )
 
 from mc_designsystem.components import DSInputBase, DSOption, DSSelectInput
 from mc_designsystem.components.inputs import _drop_icon
+from mc_designsystem.components.inputs._search import EMPTY_ROLE
 from mc_designsystem.tokens import DSIcon, DSStatusType
 from tests.mocks import SignalRecorderMock
 
@@ -237,7 +247,7 @@ def footer_of(select):
 
 
 def row_label(select, row=0):
-    return select.popup_view().model().index(row, 0).data(Qt.ItemDataRole.UserRole + 3)
+    return select.popup_view().model().index(row, 0).data(EMPTY_ROLE)
 
 
 @pytest.fixture
@@ -748,9 +758,12 @@ class TestSelectInputFooter:
         # Then
         assert footer_of(searching).text() == "[] 23"
 
-    def test_footer_does_not_count_the_no_match_row(self, searching, type_text, qtbot):
+    @pytest.mark.parametrize("message", [None, "Nada"])
+    def test_footer_does_not_count_the_no_match_row(
+        self, searching, type_text, qtbot, message
+    ):
         # Given
-        searching.set_empty_message("Nada")
+        searching.set_empty_message(message)
         searching.set_footer(echo)
         type_text("zzz")
         # When
@@ -844,6 +857,89 @@ class TestSelectInputFooter:
         # Then
         color = footer_of(searching).palette().color(QPalette.ColorRole.WindowText)
         assert color.name() == "#123456"
+
+    def test_long_footer_wraps(self, searching, type_text):
+        # Given
+        searching.set_footer(lambda text, count: "curto")
+        type_text("tab")
+        single = footer_of(searching).height()
+        searching.set_footer(lambda text, count: "muitas palavras " * 20)
+        # When
+        type_text("tab")
+        # Then
+        assert footer_of(searching).height() > 2 * single
+
+    def test_list_grows_back_once_the_footer_is_hidden(self, searching, type_text):
+        # Given
+        searching.set_footer(lambda text, count: "x" if count <= 1 else None)
+        type_text("trufado")
+        # When
+        type_text("tab")
+        # Then
+        popup = searching.popup_view()
+        for row in range(3):
+            rect = popup.visualRect(popup.model().index(row, 0))
+            assert popup.viewport().rect().contains(rect)
+
+    def test_action_row_stays_visible_above_the_footer(self, searching, type_text):
+        # Given
+        searching.set_footer(echo)
+        searching.set_empty_action(add_label)
+        # When
+        type_text("zzz")
+        # Then
+        popup = searching.popup_view()
+        rect = popup.visualRect(popup.model().index(0, 0))
+        assert rect.height() > 0
+        assert popup.viewport().rect().contains(rect)
+
+    def test_scrollbar_ends_above_the_footer(self, searching, type_text):
+        # Given
+        searching.set_options(MANY)
+        searching.set_search_max_items(4)
+        searching.set_footer(echo)
+        type_text("item")
+        popup = searching.popup_view()
+        # When
+        popup.scrollToBottom()
+        # Then
+        bar = popup.verticalScrollBar()
+        option = QStyleOptionSlider()
+        bar.initStyleOption(option)
+        handle = bar.style().subControlRect(
+            QStyle.ComplexControl.CC_ScrollBar,
+            option,
+            QStyle.SubControl.SC_ScrollBarSlider,
+            bar,
+        )
+        assert bar.isVisible()
+        assert bar.mapTo(popup, handle.bottomLeft()).y() < footer_of(searching).y()
+
+    @pytest.mark.parametrize("footer", [None, echo])
+    @pytest.mark.parametrize(("before", "after"), [(6, 1), (1, 3)])
+    def test_list_height_follows_set_options_while_open(
+        self, searching, type_text, footer, before, after
+    ):
+        # Given
+        searching.set_options(MANY[:before])
+        searching.set_footer(footer)
+        type_text("item")
+        # When
+        searching.set_options(MANY[:after])
+        # Then
+        popup = searching.popup_view()
+        row = popup.sizeHintForRow(0)
+        assert after * row <= popup.viewport().height() < (after + 1) * row
+
+    def test_set_options_without_any_match_closes_the_open_list(
+        self, searching, type_text
+    ):
+        # Given
+        type_text("tab")
+        # When
+        searching.set_options([DSOption("z", "Bombom")])
+        # Then
+        assert not searching.popup_view().isVisible()
 
     def test_set_options_refreshes_the_footer_of_an_open_list(
         self, searching, type_text
@@ -944,6 +1040,7 @@ class TestSelectInputEmptyAction:
         # When
         qtbot.keyClick(searching.popup_view(), Qt.Key.Key_Return)
         # Then
+        assert row_label(searching) == "Nada"
         assert requested == []
 
     def test_action_row_follows_the_typed_text(
@@ -956,6 +1053,33 @@ class TestSelectInputEmptyAction:
         # Then
         assert shown(searching) == [None]
         assert row_label(searching) == "Adicionar <zz>"
+
+    @pytest.mark.parametrize(
+        ("setter", "value"),
+        [("set_empty_message", "Nada"), ("set_empty_action", add_label)],
+    )
+    def test_no_extra_row_once_there_are_results_again(
+        self, searching, type_text, qtbot, setter, value
+    ):
+        # Given
+        getattr(searching, setter)(value)
+        type_text("trufadoz")
+        # When
+        qtbot.keyClick(searching._combo.lineEdit(), Qt.Key.Key_Backspace)
+        # Then
+        assert shown(searching) == ["Bombom trufado"]
+
+    def test_empty_message_is_not_listed_with_results(self, searching, type_text):
+        # Given
+        searching.set_empty_message("Nada")
+        # When
+        names = type_text("tab")
+        # Then
+        assert names == [
+            "Mini tabletinho no card",
+            "Tablete 100g",
+            "Tablete desativado",
+        ]
 
     @pytest.mark.parametrize("how", ["click", Qt.Key.Key_Return, Qt.Key.Key_Enter])
     @pytest.mark.parametrize(
