@@ -665,20 +665,23 @@ class DSSelectInput(DSInputBase):
 
     def _commit_text(self) -> None:
         line = self._combo.lineEdit()
-        text = line.text()
+        match = self._row_of_text(line.text())
+        if match != self._combo.currentIndex():
+            self._combo.setCurrentIndex(match)
+        line.setText("" if match < 0 else self._options[match].text)
+
+    def _row_of_text(self, text: str) -> int:
+        """Linha da opção com esse nome; -1 se nenhuma tiver."""
         current = self._combo.currentIndex()
         # Outra opção pode ter o mesmo nome: a escolhida continua valendo.
         if current >= 0 and self._options[current].text == text:
-            return
-        match = next(
-            (
-                row
-                for row, option in enumerate(self._options)
-                if option.enabled and option.text == text
-            ),
-            -1,
-        )
-        if match != current:
-            self._combo.setCurrentIndex(match)
-        if match < 0:
-            line.clear()
+            return current
+        name = fold(text)
+        rows = [
+            row
+            for row, option in enumerate(self._options)
+            if option.enabled and fold(option.text) == name
+        ]
+        # Nomes que só mudam no acento ou na caixa: vale primeiro o escrito igual.
+        exact = (row for row in rows if self._options[row].text == text)
+        return next(exact, current if current in rows else next(iter(rows), -1))
