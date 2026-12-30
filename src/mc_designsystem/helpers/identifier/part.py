@@ -39,3 +39,4 @@ class DSIdentifierPart(Enum):
     CELL = "cell"
     SCROLL = "scroll"
     LINKS = "links"
+    ANIMATION = "animation"

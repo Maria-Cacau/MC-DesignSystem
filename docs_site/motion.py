@@ -6,6 +6,7 @@ from pathlib import Path
 
 from PIL import Image
 from PyQt6.QtCore import QTimer, QVariantAnimation
+from PyQt6.QtGui import QMovie
 from PyQt6.QtWidgets import QWidget
 
 from tests.support.snapshot import SnapshotHost
@@ -23,6 +24,11 @@ class _Clock:
 
     def go_to(self, widget: QWidget, now: int) -> None:
         """Leva `widget` ao instante `now`, em milissegundos desde o começo."""
+        # Antes dos timers: pausado, o `QMovie` para o dele, e o quadro sai do instante pedido
+        # (que supõe quadros de mesma duração).
+        for movie in widget.findChildren(QMovie):
+            movie.setPaused(True)
+            movie.jumpToFrame(now // movie.nextFrameDelay() % movie.frameCount())
         for animation in widget.findChildren(QVariantAnimation):
             if animation.state() is QVariantAnimation.State.Running:
                 animation.pause()
