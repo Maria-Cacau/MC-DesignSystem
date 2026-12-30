@@ -32,10 +32,9 @@ import itertools
 from dataclasses import replace
 
 import pytest
-from PyQt6.QtCore import QEvent, QRect, Qt
-from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QImage, QKeyEvent
+from PyQt6.QtCore import QRect, Qt
+from PyQt6.QtGui import QColor, QFont, QFontMetricsF, QImage
 from PyQt6.QtWidgets import (
-    QApplication,
     QLineEdit,
     QStyle,
     QStyleOptionViewItem,
@@ -44,20 +43,9 @@ from PyQt6.QtWidgets import (
 from mc_designsystem.components import DSImage, DSOption, DSSelectCTA, DSSelectInput
 from mc_designsystem.tokens import DSIcon
 from tests.mocks import PainterSpy
+from tests.support.typing_text import type_into
 
 LONG = "Tablete " + "muito recheado " * 8
-
-
-def type_into(line, text):
-    """One key press per character; `keyClicks` aborts the process on accented ones."""
-    for character in text:
-        event = QKeyEvent(
-            QEvent.Type.KeyPress,
-            Qt.Key.Key_unknown,
-            Qt.KeyboardModifier.NoModifier,
-            character,
-        )
-        QApplication.sendEvent(line, event)
 
 
 @pytest.fixture

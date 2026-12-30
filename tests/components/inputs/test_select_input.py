@@ -47,6 +47,11 @@ TestSelectInputSearch:
 - Enter after arrows selects and emits once
 - Mouse click on suggestion selects and emits once
 - Limit setters update properties and completer
+- Leaving for another field, by Tab or mouse, clears text that was not chosen; the list and other windows do not
+- Leaving keeps the chosen option among equal names
+- Leaving with the whole name typed chooses it, whatever the case and accents
+- Search, CTA and footer ignore accents
+- Close popup closes the search list
 - Browse lists every option
 - Set options refills search model
 - Set option enabled reaches search model
@@ -131,6 +136,7 @@ from PyQt6.QtWidgets import (
     QApplication,
     QComboBox,
     QLabel,
+    QLineEdit,
     QListView,
     QStyle,
     QStyleOptionSlider,
@@ -143,6 +149,7 @@ from mc_designsystem.components.inputs import _drop_icon
 from mc_designsystem.components.inputs._internal.search import EMPTY_ROLE
 from mc_designsystem.tokens import DSIcon, DSStatusType
 from tests.mocks import CallbackRecorderMock, SignalRecorderMock
+from tests.support.typing_text import type_into
 
 OPTIONS = [
     DSOption("a", "A"),
@@ -209,12 +216,12 @@ def picked(searching):
 
 
 @pytest.fixture
-def type_text(searching, qtbot):
+def type_text(searching):
     def type_(text):
         line = searching._combo.lineEdit()
         line.clear()
         line.setFocus()
-        qtbot.keyClicks(line, text)
+        type_into(line, text)
         return shown(searching)
 
     return type_
@@ -231,7 +238,7 @@ def shown(select):
 def focus_out(select):
     select._completer.popup().hide()
     QApplication.sendEvent(
-        select._combo.lineEdit(),
+        select._combo,
         QFocusEvent(QEvent.Type.FocusOut, Qt.FocusReason.TabFocusReason),
     )
 
@@ -583,6 +590,151 @@ class TestSelectInputSearch:
         # Then
         assert searching._combo.lineEdit().text() == ""
         assert picked == []
+
+    @pytest.mark.parametrize("how", ["tab", "mouse"])
+    def test_leaving_for_another_field_clears_text_that_was_not_chosen(
+        self, searching, type_text, qtbot, how
+    ):
+        # Given
+        other = QLineEdit()
+        searching.host.layout().addWidget(other)
+        other.show()
+        type_text("tab")
+        qtbot.keyClick(searching.popup_view(), Qt.Key.Key_Escape)
+        # When
+        if how == "tab":
+            qtbot.keyClick(QApplication.focusWidget(), Qt.Key.Key_Tab)
+        else:
+            qtbot.mouseClick(other, Qt.MouseButton.LeftButton)
+        # Then
+        assert other.hasFocus()
+        assert searching._combo.lineEdit().text() == ""
+        assert searching.current_key is None
+
+    @pytest.mark.parametrize(
+        "reason",
+        [Qt.FocusReason.PopupFocusReason, Qt.FocusReason.ActiveWindowFocusReason],
+    )
+    def test_text_survives_the_list_and_another_window(
+        self, searching, type_text, reason
+    ):
+        # Given
+        type_text("tab")
+        # When
+        QApplication.sendEvent(
+            searching._combo, QFocusEvent(QEvent.Type.FocusOut, reason)
+        )
+        # Then
+        assert searching._combo.lineEdit().text() == "tab"
+
+    def test_leaving_keeps_the_chosen_one_among_equal_names(self, searching, picked):
+        # Given
+        searching.set_options([DSOption("a", "Bombom"), DSOption("b", "Bombom")])
+        searching.set_current("b")
+        picked.clear()
+        # When
+        focus_out(searching)
+        # Then
+        assert searching.current_key == "b"
+        assert picked == []
+
+    @pytest.mark.parametrize("typed", ["pao", "PÃO", "pão", "Páo"])
+    @pytest.mark.parametrize("name", ["Pão de mel", "PAO DE MEL", "Pa\u0303o de mel"])
+    def test_search_ignores_accents_on_both_sides(
+        self, searching, type_text, name, typed
+    ):
+        # Given
+        searching.set_options([DSOption("p", name), DSOption("x", "Bombom")])
+        # When
+        names = type_text(typed)
+        # Then
+        assert names == [name]
+
+    @pytest.mark.parametrize("typed", ["pao ", "Páo "])
+    def test_existing_name_with_other_accents_offers_no_cta(
+        self, searching, type_text, typed
+    ):
+        # Given
+        searching.set_options([DSOption("p", "Pão de mel")])
+        searching.set_ctas([DSSelectCTA("add", add_label)])
+        searching.set_footer(echo)
+        # When
+        names = type_text(typed)
+        # Then
+        assert names == ["Pão de mel"]
+        assert footer_of(searching).text() == f"[{typed}] 1"
+
+    def test_missing_name_with_accents_offers_the_cta(self, searching, type_text):
+        # Given
+        searching.set_ctas([DSSelectCTA("add", add_label)])
+        # When
+        type_text("Maçã")
+        # Then
+        assert row_label(searching) == "Adicionar <Maçã>"
+
+    @pytest.mark.parametrize("typed", ["Pão de mel", "PÃO DE MEL", "pao de mel"])
+    @pytest.mark.parametrize("chosen", [None, "p"])
+    def test_leaving_with_the_whole_name_typed_chooses_it(
+        self, searching, type_text, picked, chosen, typed
+    ):
+        # Given
+        searching.set_options([DSOption("x", "Bombom"), DSOption("p", "Pão de mel")])
+        searching.set_current(chosen)
+        picked.clear()
+        type_text(typed)
+        # When
+        focus_out(searching)
+        # Then
+        assert searching.current_key == "p"
+        assert searching._combo.lineEdit().text() == "Pão de mel"
+        assert picked == ([] if chosen else ["p"])
+
+    @pytest.mark.parametrize(
+        ("typed", "chosen", "expected"),
+        [
+            ("Cocó", "a", "b"),
+            ("Coco", "b", "a"),
+            ("COCO", "b", "b"),
+            ("COCO", None, "a"),
+        ],
+        ids=["same-spelling", "same-spelling-first", "chosen", "first"],
+    )
+    def test_leaving_with_names_that_differ_only_in_accents(
+        self, searching, type_text, typed, chosen, expected
+    ):
+        # Given
+        searching.set_options([DSOption("a", "Coco"), DSOption("b", "Cocó")])
+        searching.set_current(chosen)
+        type_text(typed)
+        # When
+        focus_out(searching)
+        # Then
+        assert searching.current_key == expected
+
+    def test_tab_with_the_list_open_leaves_the_field(self, searching, type_text, qtbot):
+        # Given
+        other = QLineEdit()
+        searching.host.layout().addWidget(other)
+        other.show()
+        type_text("tab")
+        # Sem gerenciador de janelas, a lista fica com a ativação que seria da janela.
+        searching.host.activateWindow()
+        # When
+        qtbot.keyClick(searching.popup_view(), Qt.Key.Key_Tab)
+        # Then
+        assert other.hasFocus()
+        assert not searching.popup_view().isVisible()
+        assert searching._combo.lineEdit().text() == ""
+
+    def test_close_popup_closes_the_search_list(self, searching, type_text):
+        # Given
+        type_text("tab")
+        assert searching.popup_view().isVisible()
+        # When
+        searching.close_popup()
+        # Then
+        assert not searching.popup_view().isVisible()
+        assert searching._combo.lineEdit().text() == "tab"
 
     def test_set_current_shows_name_in_the_field(self, searching):
         # When

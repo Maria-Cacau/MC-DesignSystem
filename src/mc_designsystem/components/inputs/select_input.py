@@ -34,6 +34,7 @@ from ._internal.search import (
     _DSSearchDelegate,
     _DSSearchPopup,
 )
+from ._internal.text_match import fold
 from .base import _RING, DSInputBase
 from .types import DSSelectCTA
 
@@ -82,9 +83,9 @@ class _DSCombo(QComboBox):
 class DSSelectInput(DSInputBase):
     """Campo de seleção única, com lista suspensa.
 
-    Com `set_searchable(True)` o campo vira digitável: filtra as opções pelo texto e pelo `code`, e ao
-    perder o foco só mantém um texto que corresponda a uma opção habilitada. `current_changed` emite a
-    chave escolhida, ou `None` quando a seleção é limpa.
+    Com `set_searchable(True)` o campo vira digitável: filtra as opções pelo texto e pelo `code`, sem
+    diferenciar maiúsculas nem acentos, e ao perder o foco só mantém um texto que corresponda a uma
+    opção habilitada. `current_changed` emite a chave escolhida, ou `None` quando a seleção é limpa.
 
     Na busca, o trecho do nome que casa com o texto digitado sai em negrito e o `trailing` da opção
     fica no fim da linha. `set_footer` fixa um rodapé na lista e `set_ctas` acrescenta botões a ela, como
@@ -333,7 +334,10 @@ class DSSelectInput(DSInputBase):
 
     def close_popup(self) -> None:
         """Fecha a lista de opções, se estiver aberta."""
-        self._combo.hidePopup()
+        if self._completer is not None:
+            self._completer.popup().hide()
+        else:
+            self._combo.hidePopup()
 
     def option_index(self, key: Hashable) -> QModelIndex:
         """Índice da opção de `key` na lista aberta; inválido se a busca a filtrou fora.
@@ -391,7 +395,7 @@ class DSSelectInput(DSInputBase):
             return super().eventFilter(watched, event)
         if (
             self._searchable
-            and watched is self._combo.lineEdit()
+            and watched is self._combo
             and event.type() == QEvent.Type.FocusOut
             and event.reason() not in _IGNORED_FOCUS_OUT
         ):
@@ -451,7 +455,8 @@ class DSSelectInput(DSInputBase):
         line.setFont(combo.font())
         line.setPlaceholderText(placeholder)
         line.installEventFilter(self._frame)
-        line.installEventFilter(self)
+        # O foco é do combo: o campo de texto só o recebe por repasse, sem passar por filtro.
+        combo.installEventFilter(self)
         line.textEdited.connect(self._on_text_edited)
         self._paint_placeholder()
 
@@ -483,6 +488,7 @@ class DSSelectInput(DSInputBase):
         self._commit_text()
         combo = self._combo
         current = combo.currentIndex()
+        combo.removeEventFilter(self)
         combo.on_show_popup = None
         combo.lineEdit().setCompleter(None)
         self._completer.deleteLater()
@@ -518,7 +524,7 @@ class DSSelectInput(DSInputBase):
             item.setEnabled(option.enabled)
             item.setData(option.code, CODE_ROLE)
             item.setData(
-                f"{option.code} {option.text}" if option.code else option.text,
+                fold(f"{option.code} {option.text}" if option.code else option.text),
                 SEARCH_ROLE,
             )
             item.setData(row, ROW_ROLE)
@@ -557,10 +563,10 @@ class DSSelectInput(DSInputBase):
     def _prepare_suggestions(self, text: str) -> None:
         self._term = text.strip()
         names = [
-            item.data(SEARCH_ROLE).lower()
+            item.data(SEARCH_ROLE)
             for item in map(self._search_model.item, range(len(self._options)))
         ]
-        needle = text.lower()
+        needle = fold(text)
         matches = sum(needle in name for name in names)
         footer = None if self._footer is None else self._footer(text, matches)
         ctas = self._offered_ctas(names)
@@ -589,7 +595,7 @@ class DSSelectInput(DSInputBase):
 
     def _offered_ctas(self, names: list[str]) -> list[tuple[DSSelectCTA, str]]:
         # Um espaço sobrando no fim não pode oferecer a criação do que já existe.
-        term = self._term.lower()
+        term = fold(self._term)
         missing = bool(term) and not any(term in name for name in names)
         labels = (
             (cta, cta.label(self._term))
@@ -620,7 +626,7 @@ class DSSelectInput(DSInputBase):
         item.setEnabled(cta is not None)
         item.setData(label, EMPTY_ROLE)
         # O próprio termo, para a linha nunca ser filtrada.
-        item.setData(term, SEARCH_ROLE)
+        item.setData(fold(term), SEARCH_ROLE)
         if cta is not None:
             item.setData(cta, CTA_ROLE)
             item.setData(self._cta_images[cta.key], IMAGE_ROLE)
@@ -659,17 +665,23 @@ class DSSelectInput(DSInputBase):
 
     def _commit_text(self) -> None:
         line = self._combo.lineEdit()
-        text = line.text()
-        current = self._combo.currentIndex()
-        match = next(
-            (
-                row
-                for row, option in enumerate(self._options)
-                if option.enabled and option.text == text
-            ),
-            -1,
-        )
-        if match != current:
+        match = self._row_of_text(line.text())
+        if match != self._combo.currentIndex():
             self._combo.setCurrentIndex(match)
-        if match < 0:
-            line.clear()
+        line.setText("" if match < 0 else self._options[match].text)
+
+    def _row_of_text(self, text: str) -> int:
+        """Linha da opção com esse nome; -1 se nenhuma tiver."""
+        current = self._combo.currentIndex()
+        # Outra opção pode ter o mesmo nome: a escolhida continua valendo.
+        if current >= 0 and self._options[current].text == text:
+            return current
+        name = fold(text)
+        rows = [
+            row
+            for row, option in enumerate(self._options)
+            if option.enabled and fold(option.text) == name
+        ]
+        # Nomes que só mudam no acento ou na caixa: vale primeiro o escrito igual.
+        exact = (row for row in rows if self._options[row].text == text)
+        return next(exact, current if current in rows else next(iter(rows), -1))
