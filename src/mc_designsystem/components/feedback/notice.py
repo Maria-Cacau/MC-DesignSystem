@@ -69,7 +69,8 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
     remover, o anterior é destruído, então não o reutilize.
 
     `links` são atalhos sob o texto, para ir ao que o aviso cita; o clique emite `link_clicked` com
-    a `key` do link. A lista quebra linha entre um link e outro, nunca no meio do nome.
+    a `key` do link. A lista quebra linha entre um link e outro, nunca no meio do nome;
+    por isso, um nome longo alarga o aviso.
 
     O ícone fica no meio da altura do aviso; com `icon_on_first_line`, acompanha a primeira linha
     do texto, o que ajuda quando o aviso tem várias.
@@ -221,6 +222,9 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
             raise ValueError("Duplicate link keys")
         self._links = tuple(links)
         self._render_links()
+        if not self._links:
+            # Escondido com o foco, o rótulo continuaria com ele, sem nada visível em destaque.
+            self._links_label.clearFocus()
         self._links_label.setVisible(bool(self._links))
         # Com links, a altura que sobra vai para fora do par, e não para o meio dele.
         self._column.setStretch(1, 0 if self._links else 1)
@@ -320,7 +324,9 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
             name = _PUNCTUATION_EDGES.sub(_WORD_JOINER, link.text)
             name = escape(name).replace(" ", "&nbsp;")
             anchors.append(f'<a href="{index}" style="color: {color};">{name}</a>')
-        self._links_label.setText(_LINK_SEPARATOR.join(anchors))
+        # Com um link logo no começo do texto, o Qt prende o Shift+Tab no primeiro link.
+        prefix = _WORD_JOINER if anchors else ""
+        self._links_label.setText(prefix + _LINK_SEPARATOR.join(anchors))
 
     def _on_link_activated(self, href: str) -> None:
         self.link_clicked.emit(self._links[int(href)].key)
