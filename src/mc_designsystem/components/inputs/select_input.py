@@ -213,6 +213,8 @@ class DSSelectInput(DSInputBase):
         Chaves repetidas levantam `ValueError`. `current_changed` emite uma vez, só se a seleção mudou.
         """
         previous = self.current_key
+        # Lido antes: escolher de novo a opção atual troca o termo do completer pelo nome dela.
+        term = self._open_term()
         self._combo.blockSignals(True)
         try:
             self._fill(options)
@@ -221,7 +223,7 @@ class DSSelectInput(DSInputBase):
             self._combo.blockSignals(False)
         if self.current_key != previous:
             self.current_changed.emit(self.current_key)
-        self._refresh_open_list()
+        self._refresh_open_list(term)
 
     def set_option_enabled(self, key: Hashable, enabled: bool) -> None:
         """Habilita ou desabilita uma opção; chave desconhecida levanta `ValueError`."""
@@ -287,7 +289,7 @@ class DSSelectInput(DSInputBase):
             if image is not None and not image.is_icon
             else image
         )
-        self._refresh_open_list()
+        self._refresh_open_list(self._open_term())
 
     def set_footer(self, footer: Callable[[str, int], str | None] | None) -> None:
         """Define o rodapé fixo da lista de busca.
@@ -296,6 +298,7 @@ class DSSelectInput(DSInputBase):
         rodapé, ou `None` para escondê-lo.
         """
         self._footer = footer
+        self._refresh_open_list(self._open_term())
 
     def set_icon(self, icon: DSIcon) -> None:
         """Troca o ícone à direita do campo; o clique nele continua abrindo a lista."""
@@ -512,14 +515,23 @@ class DSSelectInput(DSInputBase):
             item.setData(option.trailing, TRAILING_ROLE)
             self._search_model.appendRow(item)
 
-    def _refresh_open_list(self) -> None:
+    def _open_term(self) -> str | None:
+        """Termo da lista de busca aberta, vazio ao navegar sem digitar; `None` com ela fechada."""
         if self._completer is None or not self._completer.popup().isVisible():
+            return None
+        return self._completer.completionPrefix()
+
+    def _refresh_open_list(self, term: str | None) -> None:
+        if term is None or self._open_term() is None:
             return
-        term = self._completer.completionPrefix()
+        line = self._combo.lineEdit()
         if term:
             # Trocar as opções reescreve o campo; quem estava digitando continua de onde parou.
-            self._combo.lineEdit().setText(self._typed)
+            line.setText(self._typed)
+        else:
+            self._typed = line.text()
         self._prepare_suggestions(term)
+        self._completer.setCompletionPrefix(term)
         self._completer.complete()
 
     def _popup_position(self) -> QPoint:
@@ -551,18 +563,19 @@ class DSSelectInput(DSInputBase):
         footer = None if self._footer is None else self._footer(text, matches)
         # Um espaço sobrando no fim não pode oferecer a criação do que já existe.
         term = needle.strip()
-        action = (
-            self._empty_action is not None
-            and bool(term)
-            and not any(term in name for name in names)
-        )
         message = None
-        if action:
+        if (
+            self._empty_action is not None
+            and term
+            and not any(term in name for name in names)
+        ):
             message = self._empty_action(text.strip()) or None
-        elif not matches and text and self._empty_message is not None:
-            message = self._empty_message
-        elif not matches and footer is not None:
-            message = ""
+        action = message is not None
+        if not action and not matches:
+            if text and self._empty_message is not None:
+                message = self._empty_message
+            elif footer is not None:
+                message = ""
         rows = min(limit, matches or int(bool(message)))
         self._completer.popup().set_footer(
             footer,
