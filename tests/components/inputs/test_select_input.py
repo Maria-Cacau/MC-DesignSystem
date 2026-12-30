@@ -52,6 +52,37 @@ TestSelectInputSearch:
 - Set option enabled reaches search model
 - Disabling search keeps current and placeholder
 - Non searchable select ignores code
+- Trailing does not enter the search
+- Trailing does not reach the closed field
+
+TestSelectInputFooter:
+- No footer by default
+- Footer gets the typed text and the number of matches (name, code, any case, disabled, none)
+- Footer counts every match beyond the visible limit, typing and browsing
+- Footer does not count the row shown when nothing matches
+- Footer returning none or removed hides it and gives the list its height back
+- Footer stays below the rows, which all remain visible up to the limit
+- Footer alone keeps the list open when nothing matches
+- Footer text is plain text
+- Footer follows the palette
+- Set options refreshes the footer of an open list
+- Set options does not open a closed list
+
+TestSelectInputEmptyAction:
+- Action label gets the typed text without surrounding spaces
+- Action never appears with results
+- Action never appears with empty or blank text
+- Action replaces the empty message; blank text falls back to the message
+- Action row follows the typed text
+- Click, Return and Enter emit the stripped text once, close the list, consume the key and keep field and selection
+- Picking an option or closing with Escape does not emit
+- Removing the action leaves the list without it
+- Set options refreshes the action of an open list
+
+TestSelectInputIcon:
+- Chevron is the default icon
+- Set icon repaints the field with the new icon
+- Click on the icon still opens the list
 
 TestSelectInputIdentifier:
 - Identifier names field label error and popup
@@ -61,11 +92,16 @@ TestSelectInputIdentifier:
 - Option rect of an unknown key raises
 - Searchable popup is named and locates only listed options
 - Set identifier none clears the parts
+
+Left out: how each row is painted (test_search.py), pixel looks (snapshots) and focus moving to
+another widget with text typed.
 """
 
+from dataclasses import replace
+
 import pytest
-from PyQt6.QtCore import QEvent, QRect, Qt
-from PyQt6.QtGui import QFocusEvent
+from PyQt6.QtCore import QEvent, QPoint, QRect, Qt
+from PyQt6.QtGui import QColor, QFocusEvent, QPalette
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import (
     QApplication,
@@ -77,7 +113,8 @@ from PyQt6.QtWidgets import (
 )
 
 from mc_designsystem.components import DSInputBase, DSOption, DSSelectInput
-from mc_designsystem.tokens import DSStatusType
+from mc_designsystem.components.inputs import _drop_icon
+from mc_designsystem.tokens import DSIcon, DSStatusType
 from tests.mocks import SignalRecorderMock
 
 OPTIONS = [
@@ -180,6 +217,44 @@ def activate_first(select):
 
 
 STATES = [DSOption("sp", "São Paulo"), DSOption("rj", "Rio")]
+
+
+MANY = [DSOption(number, f"Item {number:02d}") for number in range(23)]
+
+
+def echo(text, count):
+    return f"[{text}] {count}"
+
+
+def add_label(text):
+    return f"Adicionar <{text}>"
+
+
+def footer_of(select):
+    return select.popup_view().findChild(QLabel)
+
+
+def row_label(select, row=0):
+    return select.popup_view().model().index(row, 0).data(Qt.ItemDataRole.UserRole + 3)
+
+
+@pytest.fixture
+def requested(searching):
+    searching.set_empty_action(add_label)
+    return SignalRecorderMock(searching.empty_action_triggered)
+
+
+@pytest.fixture
+def drawn_icons(monkeypatch):
+    icons = []
+    original = _drop_icon.paint_icon
+
+    def record(painter, rect, icon, size, color):
+        icons.append(icon)
+        original(painter, rect, icon, size, color)
+
+    monkeypatch.setattr(_drop_icon, "paint_icon", record)
+    return icons
 
 
 class TestSelectInputOptions:
@@ -608,6 +683,392 @@ class TestSelectInputSearch:
         select = make(PRODUCTS, "Produto", current="tb2")
         # Then
         assert select._combo.itemText(1) == "Tablete 100g"
+
+    def test_trailing_does_not_enter_the_search(self, searching, type_text):
+        # Given
+        searching.set_options([DSOption("a", "Tablete", trailing="R$ 12,50")])
+        # When / Then
+        assert type_text("12,50") == []
+
+    def test_trailing_does_not_reach_the_closed_field(self, make):
+        # When
+        select = make([DSOption("a", "Tablete", trailing="R$ 12,50")], current="a")
+        # Then
+        assert select._combo.currentText() == "Tablete"
+
+
+class TestSelectInputFooter:
+    def test_no_footer_by_default(self, searching, type_text):
+        # When
+        type_text("tab")
+        # Then
+        assert not footer_of(searching).isVisible()
+
+    @pytest.mark.parametrize(
+        ("typed", "expected"),
+        [
+            ("trufado", "[trufado] 1"),
+            ("tab", "[tab] 3"),
+            ("TaB", "[TaB] 3"),
+            ("tb0", "[tb0] 3"),
+            (" trufado", "[ trufado] 1"),
+            ("zzz", "[zzz] 0"),
+        ],
+    )
+    def test_footer_gets_typed_text_and_number_of_matches(
+        self, searching, type_text, typed, expected
+    ):
+        # Given
+        searching.set_footer(echo)
+        # When
+        type_text(typed)
+        # Then
+        assert footer_of(searching).isVisible()
+        assert footer_of(searching).text() == expected
+
+    def test_footer_counts_matches_beyond_the_search_limit(self, searching, type_text):
+        # Given
+        searching.set_options(MANY)
+        searching.set_search_max_items(4)
+        searching.set_footer(echo)
+        # When
+        type_text("item")
+        # Then
+        assert footer_of(searching).text() == "[item] 23"
+
+    def test_footer_counts_every_option_when_browsing(self, searching):
+        # Given
+        searching.set_options(MANY)
+        searching.set_browse_max_items(4)
+        searching.set_footer(echo)
+        # When
+        searching.open_popup()
+        # Then
+        assert footer_of(searching).text() == "[] 23"
+
+    def test_footer_does_not_count_the_no_match_row(self, searching, type_text, qtbot):
+        # Given
+        searching.set_empty_message("Nada")
+        searching.set_footer(echo)
+        type_text("zzz")
+        # When
+        qtbot.keyClick(searching._combo.lineEdit(), Qt.Key.Key_Backspace)
+        # Then
+        assert footer_of(searching).text() == "[zz] 0"
+
+    def test_footer_returning_none_hides_it(self, searching, type_text):
+        # Given
+        searching.set_footer(lambda text, count: "Muitos" if count > 1 else None)
+        type_text("tab")
+        # When
+        type_text("trufado")
+        # Then
+        assert not footer_of(searching).isVisible()
+
+    @pytest.mark.parametrize("footer", [None, lambda text, count: None])
+    def test_removed_footer_gives_the_list_its_height_back(
+        self, searching, type_text, footer
+    ):
+        # Given
+        type_text("tab")
+        plain = searching.popup_view().height()
+        searching.set_footer(echo)
+        type_text("tab")
+        searching.set_footer(footer)
+        # When
+        type_text("tab")
+        # Then
+        assert not footer_of(searching).isVisible()
+        assert searching.popup_view().height() == plain
+        assert searching.popup_view().viewport().height() == plain - 2
+
+    @pytest.mark.parametrize(("limit", "visible"), [(15, 3), (2, 2)])
+    def test_footer_stays_below_the_visible_rows(
+        self, searching, type_text, limit, visible
+    ):
+        # Given
+        searching.set_search_max_items(limit)
+        searching.set_footer(echo)
+        # When
+        type_text("tab")
+        # Then
+        popup = searching.popup_view()
+        row = popup.sizeHintForRow(0)
+        footer = footer_of(searching)
+        assert visible * row <= popup.viewport().height() < (visible + 1) * row
+        assert popup.viewport().geometry().bottom() < footer.geometry().top()
+        assert footer.geometry().bottom() == popup.height() - popup.frameWidth() - 1
+
+    def test_footer_does_not_scroll_with_the_rows(self, searching, type_text):
+        # Given
+        searching.set_options(MANY)
+        searching.set_search_max_items(4)
+        searching.set_footer(echo)
+        type_text("item")
+        before = footer_of(searching).geometry()
+        # When
+        searching.popup_view().scrollToBottom()
+        # Then
+        assert footer_of(searching).geometry() == before
+        assert footer_of(searching).isVisible()
+
+    def test_footer_alone_keeps_the_list_open_without_matches(
+        self, searching, type_text
+    ):
+        # Given
+        searching.set_footer(echo)
+        # When
+        type_text("zzz")
+        # Then
+        popup = searching.popup_view()
+        assert popup.isVisible()
+        assert popup.sizeHintForRow(0) == 0
+        assert popup.height() == footer_of(searching).height() + 2 * popup.frameWidth()
+
+    def test_footer_text_is_plain_text(self, searching, type_text):
+        # Given
+        searching.set_footer(echo)
+        # When
+        type_text("<b>")
+        # Then
+        assert footer_of(searching).textFormat() == Qt.TextFormat.PlainText
+
+    def test_footer_follows_the_palette(self, searching, type_text):
+        # Given
+        searching.set_footer(echo)
+        # When
+        searching.set_palette(replace(searching.palette, text_muted=QColor("#123456")))
+        type_text("tab")
+        # Then
+        color = footer_of(searching).palette().color(QPalette.ColorRole.WindowText)
+        assert color.name() == "#123456"
+
+    def test_set_options_refreshes_the_footer_of_an_open_list(
+        self, searching, type_text
+    ):
+        # Given
+        searching.set_footer(echo)
+        type_text("tab")
+        # When
+        searching.set_options(PRODUCTS[:2])
+        # Then
+        assert searching.popup_view().isVisible()
+        assert footer_of(searching).text() == "[tab] 2"
+        assert shown(searching) == ["Mini tabletinho no card", "Tablete 100g"]
+
+    def test_set_options_does_not_open_a_closed_list(self, searching):
+        # Given
+        searching.set_footer(echo)
+        # When
+        searching.set_options(PRODUCTS[:2])
+        # Then
+        assert not searching.popup_view().isVisible()
+
+
+class TestSelectInputEmptyAction:
+    @pytest.mark.parametrize(
+        ("typed", "expected"),
+        [
+            ("zzz", "Adicionar <zzz>"),
+            ("  Ovo de colher  ", "Adicionar <Ovo de colher>"),
+        ],
+    )
+    def test_label_gets_the_stripped_typed_text(
+        self, searching, type_text, requested, typed, expected
+    ):
+        # When
+        type_text(typed)
+        # Then
+        assert searching.popup_view().isVisible()
+        assert len(shown(searching)) == 1
+        assert row_label(searching) == expected
+        index = searching.popup_view().model().index(0, 0)
+        assert index.flags() & Qt.ItemFlag.ItemIsEnabled
+
+    @pytest.mark.parametrize(
+        ("typed", "names"),
+        [
+            ("trufado", ["Bombom trufado"]),
+            ("cx01", ["Caixa presente"]),
+            ("desativado", ["Tablete desativado"]),
+        ],
+    )
+    def test_action_never_appears_with_results(
+        self, type_text, requested, typed, names
+    ):
+        # When / Then
+        assert type_text(typed) == names
+
+    def test_action_never_appears_with_blank_text(self, type_text, requested):
+        # When / Then
+        assert type_text("     ") == []
+
+    def test_action_never_appears_with_empty_text(self, searching, requested):
+        # Given
+        searching.set_options([])
+        # When
+        searching.open_popup()
+        # Then
+        assert shown(searching) == []
+
+    def test_action_replaces_the_empty_message(self, searching, type_text, requested):
+        # Given
+        searching.set_empty_message("Nada")
+        # When
+        type_text("zzz")
+        # Then
+        assert shown(searching) == [None]
+        assert row_label(searching) == "Adicionar <zzz>"
+
+    def test_blank_text_falls_back_to_the_empty_message(
+        self, searching, type_text, requested, qtbot
+    ):
+        # Given
+        searching.set_empty_message("Nada")
+        type_text("     ")
+        # When
+        qtbot.keyClick(searching.popup_view(), Qt.Key.Key_Return)
+        # Then
+        assert requested == []
+
+    def test_action_row_follows_the_typed_text(
+        self, searching, type_text, requested, qtbot
+    ):
+        # Given
+        type_text("zzz")
+        # When
+        qtbot.keyClick(searching._combo.lineEdit(), Qt.Key.Key_Backspace)
+        # Then
+        assert shown(searching) == [None]
+        assert row_label(searching) == "Adicionar <zz>"
+
+    @pytest.mark.parametrize("how", ["click", Qt.Key.Key_Return, Qt.Key.Key_Enter])
+    @pytest.mark.parametrize(
+        ("typed", "text"), [("zzz", "zzz"), ("  Ovo de colher ", "Ovo de colher")]
+    )
+    def test_triggering_emits_the_stripped_text_once(
+        self, searching, type_text, requested, qtbot, how, typed, text
+    ):
+        # Given
+        searching.set_current("tb1")
+        picked = SignalRecorderMock(searching.current_changed)
+        type_text(typed)
+        popup = searching.popup_view()
+        returned = []
+        searching._combo.lineEdit().returnPressed.connect(lambda: returned.append(1))
+        # When
+        if how == "click":
+            row = popup.visualRect(popup.model().index(0, 0)).center()
+            qtbot.mouseClick(popup.viewport(), Qt.MouseButton.LeftButton, pos=row)
+        else:
+            qtbot.keyClick(popup, how)
+        # Then
+        assert requested == [text]
+        assert returned == []
+        assert not popup.isVisible()
+        assert searching._combo.lineEdit().text() == typed
+        assert searching.current_key == "tb1"
+        assert picked == []
+
+    def test_clicking_an_option_does_not_emit(
+        self, searching, type_text, requested, qtbot
+    ):
+        # Given
+        type_text("trufado")
+        popup = searching.popup_view()
+        # When
+        row = popup.visualRect(popup.model().index(0, 0)).center()
+        qtbot.mouseClick(popup.viewport(), Qt.MouseButton.LeftButton, pos=row)
+        # Then
+        assert searching.current_key == "bm1"
+        assert requested == []
+
+    def test_escape_on_the_action_does_not_emit(
+        self, searching, type_text, requested, qtbot
+    ):
+        # Given
+        type_text("zzz")
+        # When
+        qtbot.keyClick(searching.popup_view(), Qt.Key.Key_Escape)
+        # Then
+        assert not searching.popup_view().isVisible()
+        assert requested == []
+
+    def test_removed_action_leaves_the_list_without_it(
+        self, searching, type_text, requested, qtbot
+    ):
+        # Given
+        type_text("zzz")
+        # When
+        searching.set_empty_action(None)
+        names = type_text("yyy")
+        qtbot.keyClick(searching._combo.lineEdit(), Qt.Key.Key_Return)
+        # Then
+        assert names == []
+        assert requested == []
+
+    def test_set_options_removes_the_action_once_there_is_a_match(
+        self, searching, type_text, requested
+    ):
+        # Given
+        type_text("zzz")
+        # When
+        searching.set_options([DSOption("z", "zzz novo")])
+        # Then
+        assert shown(searching) == ["zzz novo"]
+
+    def test_set_options_brings_the_action_when_the_match_goes_away(
+        self, searching, type_text, requested
+    ):
+        # Given
+        type_text("trufado")
+        # When
+        searching.set_options(PRODUCTS[:2])
+        # Then
+        assert shown(searching) == [None]
+        assert row_label(searching) == "Adicionar <trufado>"
+
+
+class TestSelectInputIcon:
+    def test_chevron_is_the_default_icon(self, make, drawn_icons):
+        # Given
+        select = make()
+        # When
+        select.grab()
+        # Then
+        assert drawn_icons == [DSIcon.CHEVRON_DOWN]
+
+    @pytest.mark.parametrize("icon", [DSIcon.SEARCH, DSIcon.PLUS])
+    def test_set_icon_repaints_the_field(self, make, qtbot, drawn_icons, icon):
+        # Given
+        select = make()
+        with qtbot.waitExposed(select):
+            select.show()
+        QApplication.processEvents()
+        drawn_icons.clear()
+        # When
+        select.set_icon(icon)
+        # Then
+        qtbot.waitUntil(lambda: icon in drawn_icons, timeout=500)
+        assert set(drawn_icons) == {icon}
+
+    @pytest.mark.parametrize("searchable", [False, True])
+    def test_click_on_the_icon_opens_the_list(self, search_host, qtbot, searchable):
+        # Given
+        search_host.set_searchable(searchable)
+        search_host.set_icon(DSIcon.SEARCH)
+        combo = search_host.findChild(QComboBox)
+        # When
+        qtbot.mouseClick(
+            combo,
+            Qt.MouseButton.LeftButton,
+            pos=QPoint(combo.width() - 10, combo.height() // 2),
+        )
+        opened = search_host.popup_view().isVisible()
+        search_host.close_popup()
+        search_host.popup_view().hide()
+        # Then
+        assert opened
 
 
 class TestSelectInputIdentifier:

@@ -3,7 +3,7 @@
 from PyQt6.QtCore import QSize
 
 from mc_designsystem.components import DSOption, DSSelectInput
-from mc_designsystem.tokens import DSStatusType
+from mc_designsystem.tokens import DSIcon, DSStatusType
 from tests.support.story import DSPendingStory, DSStory, DSStoryState
 
 COMPONENT = DSSelectInput
@@ -44,6 +44,12 @@ def _disabled() -> DSSelectInput:
     return field
 
 
+def _custom_icon() -> DSSelectInput:
+    field = _select(current="card")
+    field.set_icon(DSIcon.SEARCH)
+    return field
+
+
 STORIES = [
     DSStory(DSSelectInput, "placeholder", DSStoryState.EMPTY, _select, _SIZE),
     DSStory(
@@ -53,6 +59,7 @@ STORIES = [
         lambda: _select(current="card"),
         _SIZE,
     ),
+    DSStory(DSSelectInput, "custom-icon", DSStoryState.FILLED, _custom_icon, _SIZE),
     DSStory(DSSelectInput, "error-message", DSStoryState.ERROR, _error, _ERROR_SIZE),
     DSStory(DSSelectInput, "selected", DSStoryState.DISABLED, _disabled, _SIZE),
 ]
@@ -67,4 +74,6 @@ PENDING = [
     DSPendingStory(DSSelectInput, "list", DSStoryState.DEFAULT, "popup"),
     DSPendingStory(DSSelectInput, "search", DSStoryState.DEFAULT, "popup"),
     DSPendingStory(DSSelectInput, "with-code", DSStoryState.DEFAULT, "popup"),
+    DSPendingStory(DSSelectInput, "trailing-footer", DSStoryState.DEFAULT, "popup"),
+    DSPendingStory(DSSelectInput, "empty-action", DSStoryState.DEFAULT, "popup"),
 ]
