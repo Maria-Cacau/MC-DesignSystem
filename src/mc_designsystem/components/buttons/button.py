@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import override
 
-from PyQt6.QtCore import QRectF, QSize, Qt
+from PyQt6.QtCore import QPoint, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QPainter, QPen, QPixmap
 from PyQt6.QtWidgets import (
     QWIDGETSIZE_MAX,
@@ -34,6 +34,17 @@ _BUTTON_FONT = DSTypographyToken(DSFontFamily.SANS, 13, QFont.Weight.Medium)
 
 _DISABLED_OPACITY = 0.35
 
+_KEYBOARD_FOCUS = (
+    Qt.FocusReason.TabFocusReason,
+    Qt.FocusReason.BacktabFocusReason,
+    Qt.FocusReason.ShortcutFocusReason,
+)
+# O Qt devolve o foco por estes motivos sem dizer como ele tinha chegado.
+_RESTORED_FOCUS = (
+    Qt.FocusReason.ActiveWindowFocusReason,
+    Qt.FocusReason.PopupFocusReason,
+)
+
 
 class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
     """Botão de comando com tipo visual, estado e ícone opcional.
@@ -41,6 +52,11 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
     O `width_mode` decide se o botão respeita a largura mínima do tipo ou se ajusta ao texto. As cores
     vêm da `palette` — `color` e `text_color` sobrescrevem fundo e texto, e exigem `refresh_style()`
     depois de alterados.
+
+    `DSButtonType.TEXT` é um botão de verdade que aparece só como texto: o widget tem exatamente o
+    tamanho do conteúdo, nos dois `width_mode`, e só essa área é clicável. O texto usa `palette.fill`
+    (ou `text_color`) e é sublinhado com o mouse em cima, pressionado ou com o foco vindo do teclado.
+    Como não tem fundo, `color` é ignorado.
 
     Em `LOADING`, o botão mantém exatamente o tamanho que tinha, ícone e texto somem e só o
     indicador de carregamento aparece centralizado; cliques e teclas são ignorados. Ao sair de
@@ -50,8 +66,10 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
         - Para uma ação imediata, como salvar, consultar ou remover.
         - `PRIMARY` na ação principal da tela, `SECONDARY` nas que apoiam e `DESTRUCTIVE` na que
           apaga.
+        - `TEXT` em ações leves e secundárias, como "Recolher tudo".
 
     Quando evitar:
+        - `TEXT` na ação principal ou numa que apaga: use `PRIMARY` ou `DESTRUCTIVE`.
         - Para trocar de tela: use `DSSidebar` ou `DSTabs`.
         - Para escolher entre opções: use `DSSegmented` ou `DSSelectInput`.
 
@@ -63,7 +81,7 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
     Args:
         type: Tipo visual: define altura, cores e largura mínima. `DESTRUCTIVE` é contornado na cor de
             erro.
-        height: Altura em pixels no lugar da do tipo (30), para contextos densos como a célula de uma
+        height: Altura em pixels no lugar da do tipo (30; 20 no `TEXT`), para contextos densos como a célula de uma
             tabela; o botão de ícone continua quadrado. `None` usa a do tipo.
 
     ```python
@@ -96,6 +114,7 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
         self._state = DSButtonState.DEFAULT
         self._width_mode = width_mode
         self._height = height
+        self._keyboard_focus = False
 
         self.color: QColor | None = None
         self.text_color: QColor | None = None
@@ -148,6 +167,11 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
         metrics = self.fontMetrics()
         image = None if self.is_loading else self.image
         text = self.text()
+        if self._type is DSButtonType.TEXT:
+            width = metrics.horizontalAdvance(text)
+            if image is not None:
+                width += DSIconSize.SM + (self._ICON_TEXT_GAP if text else 0)
+            return QSize(width, self.button_height)
         if text:
             width = metrics.horizontalAdvance(text)
         elif image is None:
@@ -164,6 +188,19 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
     @override
     def minimumSizeHint(self) -> QSize:
         return self.sizeHint()
+
+    @override
+    def hitButton(self, pos: QPoint) -> bool:
+        # O estilo do macOS recua a área de clique da borda nativa, que o TEXT não tem.
+        if self._type is DSButtonType.TEXT:
+            return self.rect().contains(pos)
+        return super().hitButton(pos)
+
+    @override
+    def focusInEvent(self, event) -> None:
+        if event.reason() not in _RESTORED_FOCUS:
+            self._keyboard_focus = event.reason() in _KEYBOARD_FOCUS
+        super().focusInEvent(event)
 
     @override
     def paintEvent(self, event) -> None:
@@ -197,13 +234,30 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
             painter.setPen(Qt.PenStyle.NoPen)
         painter.setBrush(background)
         painter.drawRoundedRect(rect, radius, radius)
-        padding = 0 if self._type.is_square else LAYOUT.space14
+        unpadded = self._type.is_square or self._type is DSButtonType.TEXT
+        padding = 0 if unpadded else LAYOUT.space14
         content = QRectF(self.rect()).adjusted(padding, 0, -padding, 0)
         self._paint_content(painter, content, None if self.is_loading else self.image)
 
     @override
     def _content_color(self, state: DSButtonVisualState) -> QColor:
         return self._resolve_colors()[2]
+
+    @override
+    def _text_font(self) -> QFont:
+        font = super()._text_font()
+        if self._type is not DSButtonType.TEXT or self.is_loading:
+            return font
+        underlined = QFont(font)
+        underlined.setUnderline(
+            self.isEnabled()
+            and (
+                self.is_hovered
+                or self.isDown()
+                or (self.hasFocus() and self._keyboard_focus)
+            )
+        )
+        return underlined
 
     def _surface_colors(
         self, state: DSButtonVisualState
@@ -248,6 +302,10 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
             self.setFixedWidth(self.button_height)
             return
 
+        if self._type is DSButtonType.TEXT:
+            self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
+            return
+
         if self._width_mode.fits_text:
             self.setMinimumWidth(self._width_mode.min_width)
             self.setSizePolicy(QSizePolicy.Policy.Fixed, QSizePolicy.Policy.Fixed)
@@ -288,8 +346,16 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
                     palette.text_muted,
                     None,
                 )
+            case DSButtonType.TEXT:
+                transparent = QColor(Qt.GlobalColor.transparent)
+                bg, bg_hover, text, border = (
+                    transparent,
+                    transparent,
+                    palette.fill,
+                    None,
+                )
 
-        if self.color is not None:
+        if self.color is not None and self._type is not DSButtonType.TEXT:
             bg = self.color
         if self.text_color is not None:
             text = self.text_color

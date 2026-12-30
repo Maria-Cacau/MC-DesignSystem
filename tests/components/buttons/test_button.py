@@ -123,8 +123,8 @@ class TestButton:
         # When
         button = make("x", button_type)
         # Then
-        assert button.height() == 30
-        assert button.minimumHeight() == button.maximumHeight() == 30
+        assert button.height() == button_type.height
+        assert button.minimumHeight() == button.maximumHeight() == button_type.height
 
     def test_height_defaults_to_the_type_height(self, make):
         # When
@@ -481,6 +481,7 @@ class TestButtonPainting:
             DSButtonType.SECONDARY: palette.surface_hover,
             DSButtonType.DESTRUCTIVE: DSStatusType.ERROR.palette.tint,
             DSButtonType.ICON: palette.surface_subtle,
+            DSButtonType.TEXT: QColor(Qt.GlobalColor.transparent),
         }[button_type]
         # When / Then
         assert button._surface_colors(state)[0] == hover
