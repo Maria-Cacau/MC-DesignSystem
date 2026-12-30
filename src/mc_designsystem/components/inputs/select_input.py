@@ -19,7 +19,7 @@ from mc_designsystem.helpers import (
     ds_apply_part_name,
     ds_style_selector,
 )
-from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSPalette, qss_color
+from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSIconSize, DSPalette, qss_color
 
 from ._drop_icon import DROP_DOWN_W, paint_drop_icon
 from ._search import (
@@ -221,6 +221,7 @@ class DSSelectInput(DSInputBase):
             self._combo.blockSignals(False)
         if self.current_key != previous:
             self.current_changed.emit(self.current_key)
+        self._refresh_open_list()
 
     def set_option_enabled(self, key: Hashable, enabled: bool) -> None:
         """Habilita ou desabilita uma opção; chave desconhecida levanta `ValueError`."""
@@ -280,7 +281,13 @@ class DSSelectInput(DSInputBase):
         Enter emite `empty_action_triggered` com esse texto e fecha a lista; `None` remove a ação.
         """
         self._empty_action = label
-        self._empty_image = image
+        # Reduzida uma vez só: `sized` devolve uma imagem nova, que recarregaria a cada pintura.
+        self._empty_image = (
+            image.sized(DSIconSize.MD, DSIconSize.MD)
+            if image is not None and not image.is_icon
+            else image
+        )
+        self._refresh_open_list()
 
     def set_footer(self, footer: Callable[[str, int], str | None] | None) -> None:
         """Define o rodapé fixo da lista de busca.
@@ -504,14 +511,24 @@ class DSSelectInput(DSInputBase):
             item.setData(row, ROW_ROLE)
             item.setData(option.trailing, TRAILING_ROLE)
             self._search_model.appendRow(item)
-        if self._completer is not None and self._completer.popup().isVisible():
-            self._prepare_suggestions(self._completer.completionPrefix())
-            self._completer.complete()
+
+    def _refresh_open_list(self) -> None:
+        if self._completer is None or not self._completer.popup().isVisible():
+            return
+        term = self._completer.completionPrefix()
+        if term:
+            # Trocar as opções reescreve o campo; quem estava digitando continua de onde parou.
+            self._combo.lineEdit().setText(self._typed)
+        self._prepare_suggestions(term)
+        self._completer.complete()
+
+    def _popup_position(self) -> QPoint:
+        field = self._frame.rect().adjusted(_RING, _RING, -_RING, -_RING)
+        return self._frame.mapToGlobal(field.bottomLeft() + QPoint(0, 1 + _POPUP_GAP))
 
     def _place_popup(self, popup: QWidget) -> None:
-        field = self._frame.rect().adjusted(_RING, _RING, -_RING, -_RING)
-        popup.setFixedWidth(field.width())
-        target = self._frame.mapToGlobal(field.bottomLeft() + QPoint(0, 1 + _POPUP_GAP))
+        popup.setFixedWidth(self._frame.width() - 2 * _RING)
+        target = self._popup_position()
         if popup.pos() != target:
             popup.move(target)
 
@@ -541,7 +558,7 @@ class DSSelectInput(DSInputBase):
         )
         message = None
         if action:
-            message = self._empty_action(text.strip())
+            message = self._empty_action(text.strip()) or None
         elif not matches and text and self._empty_message is not None:
             message = self._empty_message
         elif not matches and footer is not None:
@@ -551,6 +568,8 @@ class DSSelectInput(DSInputBase):
             footer,
             self._frame.width() - 2 * _RING,
             rows * self._delegate.row_height,
+            self._delegate.row_height,
+            self.screen().availableGeometry().bottom() - self._popup_position().y(),
         )
         self._delegate.action_image = self._empty_image
 

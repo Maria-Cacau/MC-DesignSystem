@@ -1,5 +1,6 @@
 """Completer, lista e delegate da busca do `DSSelectInput`."""
 
+import re
 from typing import override
 
 from PyQt6.QtCore import QModelIndex, QPointF, QRect, QRectF, QSize, Qt
@@ -66,7 +67,14 @@ class _DSSearchPopup(QListView):
             f"padding: {_PADDING_V}px {_PADDING_H}px;"
         )
 
-    def set_footer(self, text: str | None, width: int, list_height: int) -> None:
+    def set_footer(
+        self,
+        text: str | None,
+        width: int,
+        list_height: int,
+        row_height: int,
+        available_height: int,
+    ) -> None:
         height = 0
         if text is not None:
             self._footer.setText(text)
@@ -84,6 +92,8 @@ class _DSSearchPopup(QListView):
         # O QCompleter só conta as linhas; altura fixa faz o setGeometry dele incluir o rodapé.
         if height:
             rows = list_height + _LIST_SLACK if list_height else 2 * self.frameWidth()
+            # Falta de espaço na tela encolhe as linhas, que rolam, e nunca o rodapé.
+            rows = min(rows, max(available_height - height, row_height + _LIST_SLACK))
             self.setFixedHeight(rows + height)
             self._place_footer()
         else:
@@ -188,7 +198,7 @@ class _DSSearchDelegate(QStyledItemDelegate):
             color = image.icon_color or self._palette.text_muted
             paint_icon(painter, rect, image.icon_glyph, size, color)
             return
-        pixmap = image.sized(size, size).pixmap
+        pixmap = image.pixmap
         if pixmap is not None:
             half = pixmap.deviceIndependentSize() / 2
             painter.drawPixmap(
@@ -212,14 +222,18 @@ class _DSSearchDelegate(QStyledItemDelegate):
             x += width + _GAP
 
         name = index.data(Qt.ItemDataRole.DisplayRole)
-        needle = self._completer.completionPrefix().lower()
-        start = name.lower().find(needle) if needle else -1
-        end = start + len(needle) if start >= 0 else -1
+        needle = self._completer.completionPrefix()
+        # Busca no próprio nome: `lower()` pode mudar o tamanho do texto e deslocar o trecho.
+        found = re.search(re.escape(needle), name, re.IGNORECASE) if needle else None
+        start, end = found.span() if found else (-1, -1)
         right = inner.right()
 
         trailing = index.data(TRAILING_ROLE)
         if trailing:
             metrics = QFontMetrics(self._name_font)
+            trailing = metrics.elidedText(
+                trailing, Qt.TextElideMode.ElideRight, inner.width() // 2
+            )
             right = inner.x() + inner.width() - metrics.horizontalAdvance(trailing)
             painter.setFont(self._name_font)
             painter.setPen(
