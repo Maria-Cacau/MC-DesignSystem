@@ -2,8 +2,8 @@
 
 from typing import override
 
-from PyQt6.QtCore import QPointF, Qt
-from PyQt6.QtGui import QHideEvent, QMovie, QPainter, QPaintEvent, QShowEvent
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QHideEvent, QMovie, QShowEvent
 from PyQt6.QtWidgets import QVBoxLayout, QWidget
 
 from mc_designsystem.helpers import (
@@ -16,6 +16,7 @@ from mc_designsystem.tokens import LAYOUT, DSLabelStyle, DSPalette
 from ..images.animation import DSAnimation
 from ..label import DSLabel
 from ..palette import DSPaletteable
+from ._internal.movie_frame import _DSMovieFrame
 
 _DEFAULT_WIDTH = 96
 _DEFAULT_HEIGHT = 64
@@ -170,30 +171,3 @@ class DSLoading(DSPaletteable, DSIdentifiable, QWidget):
         # Uma origem ilegível nunca sai de `NotRunning`, e `setPaused(False)` a daria como tocando.
         if self._movie.state() is not QMovie.MovieState.NotRunning:
             self._movie.setPaused(not (self._playing and self._shown))
-
-
-class _DSMovieFrame(QWidget):
-    """Quadro atual do movie, centralizado e com a proporção mantida."""
-
-    movie: QMovie | None = None
-
-    @override
-    def paintEvent(self, event: QPaintEvent) -> None:
-        pixmap = self.movie.currentPixmap()
-        if pixmap.isNull():
-            return
-        # Escala em pixels do aparelho: um pixmap em tamanho lógico borra em telas 2x.
-        ratio = self.devicePixelRatioF()
-        frame = pixmap.scaled(
-            self.size() * ratio,
-            Qt.AspectRatioMode.KeepAspectRatio,
-            Qt.TransformationMode.SmoothTransformation,
-        )
-        frame.setDevicePixelRatio(ratio)
-        size = frame.deviceIndependentSize()
-        QPainter(self).drawPixmap(
-            QPointF(
-                (self.width() - size.width()) / 2, (self.height() - size.height()) / 2
-            ),
-            frame,
-        )
