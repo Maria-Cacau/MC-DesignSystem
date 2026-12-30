@@ -98,7 +98,8 @@ TestSelectInputManyCTAs:
 - Without results every CTA is a visible row, in order
 - With results or browsing, only the always shown one comes, after the options, even with no options
 - Click emits the key of the row; Enter without highlight skips always shown; arrows choose the CTA
-- Triggering while browsing keeps field and selection
+- Triggering or just passing by a CTA while browsing keeps field and selection
+- Always shown with a footer adds no empty row
 - Always shown keeps the empty message above it
 - CTAs changed while open are applied; an empty label hides only its CTA; repeated keys raise
 
@@ -1476,6 +1477,42 @@ class TestSelectInputManyCTAs:
         assert searching._combo.lineEdit().text() == "Bombom trufado"
         assert searching.current_key == "bm1"
         assert picked == []
+
+    @pytest.mark.parametrize("refresh", [False, True])
+    def test_passing_by_a_cta_while_browsing_keeps_the_field(
+        self, searching, pressed, qtbot, refresh
+    ):
+        # Given
+        searching.set_current("bm1")
+        picked = SignalRecorderMock(searching.current_changed)
+        line = searching._combo.lineEdit()
+        line.setFocus()
+        searching.open_popup()
+        popup = searching.popup_view()
+        # When
+        qtbot.keyClick(popup, Qt.Key.Key_Up)
+        # Then
+        assert popup.currentIndex().data(EMPTY_ROLE) == "Ver catálogo"
+        assert line.text() == "Bombom trufado"
+        # When
+        if refresh:
+            searching.set_footer(echo)
+        qtbot.keyClick(popup, Qt.Key.Key_Escape)
+        focus_out(searching)
+        # Then
+        assert line.text() == "Bombom trufado"
+        assert searching.current_key == "bm1"
+        assert picked == []
+
+    def test_always_shown_and_footer_need_no_extra_row(self, searching, type_text):
+        # Given
+        searching.set_footer(echo)
+        searching.set_ctas([DSSelectCTA("catalog", "Ver", always_shown=True)])
+        # When
+        type_text("zzz")
+        # Then
+        assert searching.popup_view().model().rowCount() == 1
+        assert self.rows(searching) == ["Ver"]
 
     def test_always_shown_keeps_the_empty_message_above_it(self, searching, type_text):
         # Given
