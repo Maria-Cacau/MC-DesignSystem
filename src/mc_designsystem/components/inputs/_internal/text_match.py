@@ -5,7 +5,7 @@ import unicodedata
 
 def fold(text: str) -> str:
     """Texto em minúsculas e sem acentos, para comparar; pode ter outro tamanho."""
-    decomposed = unicodedata.normalize("NFKD", text)
+    decomposed = unicodedata.normalize("NFD", text)
     return "".join(
         char for char in decomposed if not unicodedata.combining(char)
     ).casefold()
