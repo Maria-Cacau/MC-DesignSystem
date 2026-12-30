@@ -49,5 +49,6 @@ from .tables import (
     DSTableCell,
     DSTableColumn,
     DSTableRow,
+    DSViewCell,
 )
 from .types import DSOption, DSSizeMode
