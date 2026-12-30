@@ -1,6 +1,7 @@
 """Completer, lista e delegate da busca do `DSSelectInput`."""
 
 import re
+from collections.abc import Callable
 from typing import override
 
 from PyQt6.QtCore import QModelIndex, QPointF, QRect, QRectF, QSize, Qt
@@ -37,11 +38,16 @@ _LIST_SLACK = 3
 
 
 class _DSCompleter(QCompleter):
+    def __init__(self, model, typed: Callable[[], str], parent=None) -> None:
+        super().__init__(model, parent)
+        self._typed = typed
+
     @override
     def pathFromIndex(self, index: QModelIndex) -> str:
-        # Linhas que não são opção não podem escrever o próprio texto no campo.
+        # Linhas que não são opção mantêm o que está no campo. O prefixo não serve: é vazio ao
+        # navegar sem digitar.
         if index.data(ROW_ROLE) is None:
-            return self.completionPrefix()
+            return self._typed()
         return index.data(Qt.ItemDataRole.DisplayRole) or ""
 
 
