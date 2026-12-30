@@ -1,17 +1,17 @@
 # Graph Report - MC-DesignSystem  (2026-12-30)
 
 ## Corpus Check
-- 303 files · ~109,186 words
+- 303 files · ~109,386 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 10 file(s) not represented in the graph (top: (none) 5, .toml 2, .css 1)
 
 ## Summary
-- 4957 nodes · 11009 edges · 244 communities (138 shown, 106 thin omitted)
-- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 928 edges (avg confidence: 0.87)
+- 4964 nodes · 11003 edges · 246 communities (127 shown, 119 thin omitted)
+- Extraction: 92% EXTRACTED · 8% INFERRED · 0% AMBIGUOUS · INFERRED: 921 edges (avg confidence: 0.87)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `d4ba16d5`
+- Built from commit: `f2e8e31c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -20,15 +20,15 @@
 - release-type
 - DSProgressBar
 - pre-merge.yml
-- on_modal
-- __main__.py
+- test_dialog.py
+- DSAvatar
 - make
 - DSDialog
 - policies
 - pipeline
 - Como contribuir
 - DSTextInput
-- components/dialogs/dialog.py
+- qss_color
 - test_fonts.py
 - mc-designsystem
 - DSMaskHandler
@@ -38,13 +38,13 @@
 - wiki-sync
 - make
 - DSLoadingHandler
-- DSOption
+- DSCheckbox
 - DSSelectInput
 - _DSTableSizing
 - ComponentPages
-- test_build.py
+- test_area_input.py
 - TestSelectInputSearch
-- values.py
+- Components available
 - TestCheckbox
 - DSTableColumn
 - TestSelectable
@@ -52,15 +52,15 @@
 - _DSNavItemButton
 - DSSegmented
 - DSTabs
-- TestSelectInputOptions
-- TestDSProgressBar
+- DSOption
+- test_progress_bar.py
 - make_dialog
-- DSImageLabel
+- .from_icon
 - TestMaskHandler
 - DSSelectable
 - bump
 - _DSTableCells
-- test_base.py
+- mocks/__init__.py
 - DSPalette
 - DSStatCard
 - DSAreaInput
@@ -76,18 +76,18 @@
 - render
 - test_input_group.py
 - DSLabel
-- DSIdentifiable
-- story_code
+- ds_apply_part_name
+- test_story_code.py
 - make
 - TestInputMask
-- TestSnapshotReport
+- motion.py
 - code-standardize.yml
 - _DSLoopAnimation
 - DSStatusBar
 - DSDetailList
 - DSEmptyState
 - DSHoverable
-- dataclasses
+- tokens/__init__.py
 - DSDialogModel
 - buttons/__init__.py
 - DSStatusType
@@ -97,11 +97,11 @@
 - test_bar_chart.py
 - DSDateInput
 - DSSidebar
-- test_story_code.py
+- frames
 - test_selectable.py
 - api.py
 - DSAvatarProfile
-- _table
+- painted_columns
 - _DSSegmentButton
 - DSTextCell
 - TestHoverable
@@ -109,20 +109,19 @@
 - make_empty
 - .from_pixmap
 - TestTableIdentifier
-- test_pages.py
-- DSBarChartItem
+- component_pages.py
+- _DSBarChartCanvas
 - _DSSegmentLayout
 - DSBadge
-- .from_icon
+- .test_icon_and_trailing_slot_stay_on_the_tint_under_an_opaque_ancestor
 - make_rows
-- test_progress_bar.py
-- make
+- render
+- test_date_input.py
 - TestStatusType
 - DSButton
 - MethodSpy
 - TestStyleRole
-- _DSLazyCells
-- DSCurrencySpec
+- masks/types.py
 - TestIcon
 - components/tables/table.py
 - test_segmented.py
@@ -131,31 +130,31 @@
 - test_tabs.py
 - DSMaskable
 - test_input_validator.py
-- test_dialog.py
+- HeaderSpy
 - make_avatar
 - DSNavItem
 - TestInputGroupSubmit
-- test_sections.py
+- make
 - _DSCombo
 - DSInputMask
-- stories/tables/table.py
+- _actions_cell
 - TestTabsInteraction
 - TestLabelStyle
 - TestTypographyToken
-- TestComponentsRender
+- test_package.py
 - TestSidebarSelection
 - recheck
-- .message
-- mocks/__init__.py
+- on_modal
+- CallbackRecorderMock
 - DSButtonBase
-- tokens/__init__.py
+- components/inputs/select_input.py
 - DSTable
-- component_pages.py
+- make
 - DSDigitSpec
 - make_notice
 - TestTableWidgetFactory
-- content_bounds
-- DSInputValidator
+- TestContainer
+- DSInputType
 - .test_buttons_match_reference_option_rects_at_every_width
 - DSImage
 - .__init__
@@ -163,32 +162,34 @@
 - TestSlideAnimation
 - scrolling.py
 - steps
-- stories/buttons/button.py
-- _DSWidgetSlot
-- components/headers/section_header.py
+- ds_scrollbar_setup
+- test_widget_slot.py
+- DSSectionHeader
 - _DSSlot
 - DSRoundable
 - TestSegmentedIndicator
 - _DSDateEdit
-- snapshot.py
+- DSShadowConfig
+- pytest
 - TestBlinkAnimation
-- component_slug
+- make
 - DSDetailRow
-- DSInputType
+- DSSizeMode
 - ds_paint_bar
-- foundation_pages.py
+- .dark_brand
 - DSBarChart
 - MC Design System
-- masks/types.py
-- select_story_ids
+- _DSSearchDelegate
+- test_input_mask.py
+- _DSLiveCell
 - TestShimmerAnimation
 - test_colors.py
 - _DSTableModel
-- states.py
-- ds_paint_card
-- make
-- dialogs/types.py
-- card_paint.py
+- DSBlinkAnimation
+- components/containers/container.py
+- test_status_bar.py
+- DSSlideAnimation
+- .initials
 - _DSInputFrame
 - test_sidebar.py
 - .from_accent
@@ -197,37 +198,42 @@
 - test_icon_size.py
 - pyqt6_qtcore
 - .__init__
-- Components available
+- MC-DesignSystem
 - .blank
 - TestDSDetailListIdentifier
 - release.yml
 - site
 - test_bar_paint.py
 - DSBarChartStyle
-- test_blink_animation.py
-- test_slide_animation.py
+- TestSidebarHeader
+- _DSAreaEdit
 - TestSidebarItems
 - _DSTableView
-- test_paletteable.py
+- TestPaletteable
 - _Clock
 - is_running
 - TestTableLiveCell
 - publish
 - test_size_mode.py
 - _DSShadowBackdrop
+- _bar_style
 - permissions
-- DSBadgeSize
-- test_text_style.py
+- components/badges/badge.py
+- TestScrollAreaBuild
 - test_image.py
-- _icon_label.py
-- charts/test_types.py
+- test_cell_kind.py
+- DSIconLabel
+- DSBarChartItem
+- TestTableColumns
+- test_maskable.py
 - environment
 - test_badge.py
 - dialogs/test_types.py
 - env
-- big_table
-- pytest
+- test_corner.py
 - TestSegmentedRequiredSelection
+- _DSPalette
+- TestDSBarChartIdentifier
 
 ## God Nodes (most connected - your core abstractions)
 1. `DSPalette` - 192 edges
@@ -236,10 +242,10 @@
 4. `DSButton` - 74 edges
 5. `DSImage` - 70 edges
 6. `DSSelectInput` - 62 edges
-7. `DSIdentifiable` - 54 edges
-8. `DSContainer` - 52 edges
-9. `DSDialog` - 52 edges
-10. `DSPaletteable` - 52 edges
+7. `DSPaletteable` - 54 edges
+8. `DSIdentifiable` - 54 edges
+9. `DSContainer` - 52 edges
+10. `DSDialog` - 52 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `Colors` --references--> `DSPalette`  [INFERRED]
@@ -256,7 +262,7 @@
 ## Import Cycles
 - None detected.
 
-## Communities (244 total, 106 thin omitted)
+## Communities (246 total, 119 thin omitted)
 
 ### Community 2 - "release-type"
 Cohesion: 0.20
@@ -270,13 +276,13 @@ Nodes (3): DSProgressBar, _bar(), _progress()
 Cohesion: 0.14
 Nodes (13): permissions, secrets, uses, jobs, evidence, name, on, workflow_dispatch (+5 more)
 
-### Community 5 - "on_modal"
+### Community 5 - "test_dialog.py"
 Cohesion: 0.13
-Nodes (7): click(), form(), TestDSDialogGrowingContent, open_dialog(), TestDSDialogTrigger, TriggerRecorderMock, on_modal()
+Nodes (9): click(), form(), build(), form_with(), TestDSDialogGrowingContent, TestDSDialogTestSupport, open_dialog(), TestDSDialogTrigger (+1 more)
 
-### Community 6 - "__main__.py"
-Cohesion: 0.13
-Nodes (8): without_images(), write_components(), write_foundations(), _check_fonts(), _config(), _home(), main(), site()
+### Community 6 - "DSAvatar"
+Cohesion: 0.11
+Nodes (3): DSAvatar, build(), TestAvatarIdentifier
 
 ### Community 7 - "make"
 Cohesion: 0.16
@@ -302,17 +308,17 @@ Nodes (17): Branches, Como contribuir, Estilo, O que é obrigatório em todo PR,
 Cohesion: 0.07
 Nodes (8): DSTextInput, TestTextInputIdentifier, build(), _disabled(), _error(), _filled(), _input(), _mono_number()
 
-### Community 13 - "components/dialogs/dialog.py"
-Cohesion: 0.06
-Nodes (7): DSContainerStyle, DSImageable, ds_set_style_role(), DSStyleRole, DSIconSize, DSShadowConfig, DSShadows
+### Community 13 - "qss_color"
+Cohesion: 0.07
+Nodes (10): DSImageable, _calendar_qss(), _make_divider(), _style_divider(), _orientation_style(), _DSWidgetSlot, ds_set_style_role(), ds_style_selector() (+2 more)
 
 ### Community 14 - "test_fonts.py"
-Cohesion: 0.12
-Nodes (4): read_asset(), TestReadAsset, _rewarm_icon_font(), TestFontFamily
+Cohesion: 0.08
+Nodes (9): read_asset(), load_fonts(), _fonts(), ReadAssetSpy, FontDatabaseMock, TestReadAsset, _rewarm_icon_font(), TestFontFamily (+1 more)
 
 ### Community 18 - "DSScrollBar"
-Cohesion: 0.19
-Nodes (4): DSScrollBar, send_enter(), send_leave(), TestScrollBarHover
+Cohesion: 0.15
+Nodes (6): DSScrollBar, big_table(), send_enter(), send_leave(), TestScrollBarHover, TestScrollBarStyle
 
 ### Community 19 - "story_code.py"
 Cohesion: 0.06
@@ -330,41 +336,37 @@ Nodes (4): make(), row_height(), TestDSDetailList, title_block()
 Cohesion: 0.06
 Nodes (4): DSLoadingHandler, TestLoadingHandler, LoadingHandlerMock, LoadingHandlerSpy
 
-### Community 23 - "DSOption"
-Cohesion: 0.07
-Nodes (7): DSCheckbox, DSOption, TestCheckboxIdentifier, TestOption, _checkbox(), _disabled(), _horizontal()
+### Community 23 - "DSCheckbox"
+Cohesion: 0.11
+Nodes (5): DSCheckbox, TestCheckboxIdentifier, _checkbox(), _disabled(), _horizontal()
 
 ### Community 24 - "DSSelectInput"
 Cohesion: 0.06
 Nodes (5): DSSelectInput, TestSelectInputIdentifier, _disabled(), _error(), _select()
 
-### Community 27 - "test_build.py"
-Cohesion: 0.10
-Nodes (11): _build(), unfinished(), _wiki(), builds(), use(), folders(), TestBuild, empty_page() (+3 more)
+### Community 27 - "test_area_input.py"
+Cohesion: 0.21
+Nodes (5): field_height(), host(), make(), build(), TestAreaInput
 
 ### Community 28 - "TestSelectInputSearch"
 Cohesion: 0.11
 Nodes (3): focus_out(), TestSelectInputSearch, type_text()
 
-### Community 29 - "values.py"
-Cohesion: 0.11
-Nodes (3): DSScrollArea, TestScrollAreaBuild, _scroll_area()
+### Community 29 - "Components available"
+Cohesion: 0.29
+Nodes (3): Components available, DSScrollArea, _scroll_area()
 
 ### Community 30 - "TestCheckbox"
 Cohesion: 0.09
 Nodes (7): box_point(), boxes(), emitted(), Flag, group(), label_point(), TestCheckbox
 
 ### Community 31 - "DSTableColumn"
-Cohesion: 0.04
-Nodes (20): DSTableColumn, DSTableRow, CellSpy, columns(), make(), build(), rows(), table() (+12 more)
+Cohesion: 0.06
+Nodes (16): DSTableColumn, CellSpy, columns(), make(), rows(), table(), TestTableColumnStyle, TestTableContent (+8 more)
 
 ### Community 33 - "make"
 Cohesion: 0.07
 Nodes (7): _is_light(), make(), render(), TestButton, TestButtonPainting, TestButtonTextElision, ink_bounds()
-
-### Community 34 - "_DSNavItemButton"
-Cohesion: 0.07
-Nodes (5): _DSNavItemButton, make(), build(), TestLabel, TestPaletteDarkBrand
 
 ### Community 35 - "DSSegmented"
 Cohesion: 0.10
@@ -374,17 +376,21 @@ Nodes (6): DSSegmented, names(), TestSegmentedIdentifier, _four_options(), _segm
 Cohesion: 0.11
 Nodes (5): DSTabs, tab_names(), TestTabsIdentifier, _sliding(), _tabs()
 
-### Community 37 - "TestSelectInputOptions"
-Cohesion: 0.11
-Nodes (3): make(), build(), TestSelectInputOptions
+### Community 37 - "DSOption"
+Cohesion: 0.08
+Nodes (3): DSOption, TestSelectInputOptions, TestOption
 
-### Community 38 - "TestDSProgressBar"
-Cohesion: 0.11
-Nodes (4): bar(), _PaintCountSpy, TestDSProgressBar, TestDSProgressBarRepaint
+### Community 38 - "test_progress_bar.py"
+Cohesion: 0.09
+Nodes (5): bar(), _PaintCountSpy, TestDSProgressBar, TestDSProgressBarIdentifier, TestDSProgressBarRepaint
 
 ### Community 39 - "make_dialog"
-Cohesion: 0.18
-Nodes (3): make_dialog(), TestDSDialogConfirm, TestDSDialogContentAndActions
+Cohesion: 0.14
+Nodes (5): make_dialog(), TestDSDialogActionPalette, TestDSDialogConfirm, TestDSDialogContentAndActions, TestDSDialogWidth
+
+### Community 40 - ".from_icon"
+Cohesion: 0.12
+Nodes (4): DSImageLabel, TestNoticeIdentifier, TestImageLabel, TestImageResolved
 
 ### Community 41 - "TestMaskHandler"
 Cohesion: 0.18
@@ -394,29 +400,29 @@ Nodes (6): cursor(), key(), make(), paste(), TestMaskHandler, type_()
 Cohesion: 0.08
 Nodes (25): default, description, options, type, permissions, secrets, uses, with (+17 more)
 
-### Community 45 - "test_base.py"
-Cohesion: 0.14
+### Community 45 - "mocks/__init__.py"
+Cohesion: 0.15
 Nodes (4): ButtonBaseAbstractHost, ButtonBaseCheckedSpy, ButtonBaseHostMock, ButtonBaseHostSpy
 
 ### Community 46 - "DSPalette"
-Cohesion: 0.04
-Nodes (19): _check_mode(), _calendar_qss(), _DSCompleter, _DSSearchDelegate, _make_divider(), _style_divider(), ds_scrollbar_setup(), ds_scrollbar_style() (+11 more)
+Cohesion: 0.05
+Nodes (9): with_alpha(), DSPalette, _token(), _pixels(), TestScrollAreaPalette, TestScrollBarInComponents, TestPaletteRole, TestPaletteDefaults (+1 more)
 
 ### Community 47 - "DSStatCard"
-Cohesion: 0.13
+Cohesion: 0.10
 Nodes (3): DSStatCard, TestStatCard, TestStatCardIdentifier
 
 ### Community 48 - "DSAreaInput"
-Cohesion: 0.06
-Nodes (12): _check_mode(), _DSAreaEdit, DSAreaInput, field_height(), host(), make(), build(), TestAreaInput (+4 more)
+Cohesion: 0.11
+Nodes (6): _check_mode(), DSAreaInput, TestAreaInputIdentifier, _area(), _disabled(), _error()
 
-### Community 50 - "make_profile"
-Cohesion: 0.19
-Nodes (3): make_profile(), build(), TestAvatarProfile
+### Community 49 - "make"
+Cohesion: 0.10
+Nodes (3): make(), TestBadge, TestBadgeBorder
 
 ### Community 51 - "wiki.py"
-Cohesion: 0.09
-Nodes (12): call(), clone(), _convert(), target(), pages(), _slug(), WikiPage, write_wiki() (+4 more)
+Cohesion: 0.05
+Nodes (23): _build(), unfinished(), _wiki(), call(), clone(), _convert(), target(), pages() (+15 more)
 
 ### Community 52 - "TestInputBase"
 Cohesion: 0.17
@@ -427,20 +433,20 @@ Cohesion: 0.11
 Nodes (17): if, permissions, secrets, uses, with, types, jobs, accept (+9 more)
 
 ### Community 54 - "DSCircle"
-Cohesion: 0.09
+Cohesion: 0.14
 Nodes (6): DSCircle, TestCircleIdentifier, TestDSCircle, _blinking(), _dot(), _with_content()
 
 ### Community 55 - "DSInputGroup"
-Cohesion: 0.07
-Nodes (4): DSInputGroup, build(), TestInputGroupIdentifier, _group()
+Cohesion: 0.08
+Nodes (3): DSInputGroup, TestInputGroupIdentifier, _group()
 
 ### Community 56 - "components/__init__.py"
-Cohesion: 0.08
-Nodes (4): _story(), logo_image(), DSStory, DSStoryState
+Cohesion: 0.06
+Nodes (20): _story(), _accent_palette(), _build(), build(), _build_constrained(), build(), _stories_of(), _freeze() (+12 more)
 
 ### Community 57 - "DSNotice"
 Cohesion: 0.10
-Nodes (4): DSNotice, build(), TestNoticeIdentifier, _notice()
+Nodes (3): DSNotice, build(), _notice()
 
 ### Community 59 - "render"
 Cohesion: 0.18
@@ -448,27 +454,27 @@ Nodes (7): column(), TestDSDetailListPainting, distance(), ink_color(), nearest(
 
 ### Community 60 - "test_input_group.py"
 Cohesion: 0.12
-Nodes (9): field_box_top(), group(), make_group(), parts(), submit_group(), TestInputGroupAlignment, TestInputGroupButtonWidth, TestInputGroupLayout (+1 more)
+Nodes (10): field_box_top(), group(), make_group(), build(), parts(), submit_group(), TestInputGroupAlignment, TestInputGroupButtonWidth (+2 more)
 
 ### Community 61 - "DSLabel"
-Cohesion: 0.06
-Nodes (7): DSAvatar, _DSBarChartGeometry, DSLabel, DSLabelStyle, TestAvatarIdentifier, TestLabelIdentifier, _label()
+Cohesion: 0.13
+Nodes (3): DSLabel, build(), TestLabelIdentifier
 
-### Community 62 - "DSIdentifiable"
-Cohesion: 0.10
-Nodes (6): ds_apply_part_name(), ds_key_segment(), ds_part_name(), ds_unique_segments(), DSIdentifiable, DSIdentifierPart
+### Community 62 - "ds_apply_part_name"
+Cohesion: 0.11
+Nodes (5): ds_apply_part_name(), ds_key_segment(), ds_part_name(), ds_unique_segments(), DSIdentifierPart
 
-### Community 63 - "story_code"
-Cohesion: 0.27
-Nodes (4): story_code(), _story(), TestStoryCode, _with_code()
+### Community 63 - "test_story_code.py"
+Cohesion: 0.11
+Nodes (9): with_imports(), story_code(), TestWithImports, _draw(), _run(), _story(), TestStoryCode, _with_code() (+1 more)
 
 ### Community 64 - "make"
-Cohesion: 0.21
+Cohesion: 0.19
 Nodes (4): make(), build(), TestTextInput, typed()
 
-### Community 66 - "TestSnapshotReport"
-Cohesion: 0.14
-Nodes (4): _png(), TestSnapshotReport, highlight_diff(), _relative()
+### Community 66 - "motion.py"
+Cohesion: 0.08
+Nodes (9): pytest_configure(), snapshot_report(), _png(), repo(), report(), TestSnapshotReport, highlight_diff(), _relative() (+1 more)
 
 ### Community 67 - "code-standardize.yml"
 Cohesion: 0.12
@@ -476,67 +482,71 @@ Nodes (15): jobs, standardize, name, on, push, workflow_dispatch, permissions, c
 
 ### Community 69 - "DSStatusBar"
 Cohesion: 0.08
-Nodes (3): DSStatusBar, build(), TestStatusBarIdentifier
+Nodes (4): DSStatusBar, build(), TestStatusBarIdentifier, _bar()
 
 ### Community 71 - "DSEmptyState"
 Cohesion: 0.09
 Nodes (5): DSEmptyState, _style_for(), TestEmptyStateActionsIdentifier, TestEmptyStateIdentifier, _empty_state()
 
-### Community 73 - "dataclasses"
-Cohesion: 0.05
-Nodes (9): DSColorTokens, _DSPalette, DSFontFamily, DSFontFamilyToken, DSIconStyle, _token(), DSTypographyToken, DSTypographyTokens (+1 more)
+### Community 73 - "tokens/__init__.py"
+Cohesion: 0.04
+Nodes (13): _DSBarChartGeometry, DSColorTokens, DSFontFamily, DSFontFamilyToken, DSIconStyle, DSLayoutTokens, DSPaletteRole, DSShadows (+5 more)
 
 ### Community 74 - "DSDialogModel"
 Cohesion: 0.16
 Nodes (4): DSDialogModel, labels(), TestDSDialogHeader, _confirm()
 
 ### Community 76 - "DSStatusType"
-Cohesion: 0.09
-Nodes (5): ds_badge_palette(), _palette(), _status_icon(), DSStatusType, _bar()
+Cohesion: 0.11
+Nodes (4): _palette(), _status_icon(), DSDialogActionRole, DSStatusType
 
 ### Community 77 - "DSContainer"
-Cohesion: 0.06
-Nodes (6): DSContainer, color_at(), TestContainer, TestContainerIdentifier, TestContainerShadow, _container()
+Cohesion: 0.10
+Nodes (4): DSContainer, TestContainerIdentifier, TestContainerShadow, _container()
 
 ### Community 78 - "TestIdentifiable"
 Cohesion: 0.08
 Nodes (8): build(), make(), build(), named(), Page, TestIdentifiable, TestIdentifierKeySegment, IdentifiableHostMock
 
 ### Community 79 - "SignalRecorderMock"
-Cohesion: 0.20
-Nodes (9): activate_first(), emitted(), picked(), search_host(), searching(), select(), shown(), type_() (+1 more)
+Cohesion: 0.17
+Nodes (11): activate_first(), emitted(), make(), build(), picked(), search_host(), searching(), select() (+3 more)
 
 ### Community 80 - "test_bar_chart.py"
-Cohesion: 0.17
-Nodes (6): TestDSBarChartIdentifier, TestDSBarChartPainting, track_bounds(), background(), colored_run(), render()
+Cohesion: 0.21
+Nodes (5): TestDSBarChartPainting, track_bounds(), background(), colored_run(), render()
 
 ### Community 81 - "DSDateInput"
-Cohesion: 0.16
-Nodes (5): DSDateInput, TestDateInputIdentifier, _date_input(), _disabled(), _error()
+Cohesion: 0.15
+Nodes (6): DSDateInput, build(), TestDateInputIdentifier, _date_input(), _disabled(), _error()
 
 ### Community 82 - "DSSidebar"
-Cohesion: 0.17
+Cohesion: 0.16
 Nodes (3): DSSidebar, _selected(), _sidebar()
 
-### Community 83 - "test_story_code.py"
+### Community 83 - "frames"
 Cohesion: 0.09
-Nodes (8): frames(), record(), _changed(), _story(), TestMotion, _draw(), TestSnapshotHover, SnapshotHost
+Nodes (7): frames(), record(), _changed(), _story(), TestMotion, TestSnapshotHover, SnapshotHost
 
 ### Community 84 - "test_selectable.py"
 Cohesion: 0.14
 Nodes (5): host(), loaded(), TestSelectableOnWidgets, widget(), SelectableHostMock
 
 ### Community 85 - "api.py"
-Cohesion: 0.10
-Nodes (19): _arguments(), _code(), _description(), _is_support_type(), _lineage(), Members, members(), parameters() (+11 more)
+Cohesion: 0.08
+Nodes (23): _arguments(), _code(), _description(), _is_support_type(), _lineage(), Members, members(), parameters() (+15 more)
 
-### Community 87 - "_table"
-Cohesion: 0.40
-Nodes (5): _column_highlight(), _column_style(), _columns(), _row_highlight(), _table()
+### Community 86 - "DSAvatarProfile"
+Cohesion: 0.12
+Nodes (3): DSAvatarProfile, build(), TestAvatarProfileIdentifier
+
+### Community 87 - "painted_columns"
+Cohesion: 0.15
+Nodes (3): TestDSProgressBarLoading, TestDSProgressBarSpeed, painted_columns()
 
 ### Community 89 - "DSTextCell"
-Cohesion: 0.07
-Nodes (8): DSBadgeCell, DSTextCell, DSTableBadge, option(), painted(), TestBadgeCell, TestCellOption, TestTextCell
+Cohesion: 0.06
+Nodes (9): DSBadgeCell, DSCellOption, DSTextCell, _DSRowDelegate, option(), painted(), TestBadgeCell, TestCellOption (+1 more)
 
 ### Community 91 - "TestHoverable"
 Cohesion: 0.17
@@ -551,40 +561,28 @@ Cohesion: 0.17
 Nodes (4): make_empty(), build(), TestEmptyState, TestEmptyStateActions
 
 ### Community 94 - ".from_pixmap"
-Cohesion: 0.11
-Nodes (4): load(), TestImagePadded, TestImageSized, TestImageSources
+Cohesion: 0.13
+Nodes (3): TestImagePadded, TestImageSized, TestImageSources
 
 ### Community 95 - "TestTableIdentifier"
 Cohesion: 0.16
 Nodes (3): TestTableIdentifier, identified_table(), table_rows()
 
-### Community 96 - "test_pages.py"
-Cohesion: 0.07
-Nodes (9): slug(), parse(), TestParse, TestBuild, TestCatalog, TestComponentPages, TestFoundationPages, _items() (+1 more)
-
-### Community 97 - "DSBarChartItem"
-Cohesion: 0.29
-Nodes (3): _DSBarChartCanvas, _DSBarChartLayout, DSBarChartItem
-
-### Community 100 - ".from_icon"
-Cohesion: 0.19
-Nodes (4): TestNoticeBackground, TestImageResolved, _button_row(), _warning()
+### Community 96 - "component_pages.py"
+Cohesion: 0.05
+Nodes (18): slug(), without_images(), write_components(), ComponentDoc, parse(), write_foundations(), _check_fonts(), _config() (+10 more)
 
 ### Community 101 - "make_rows"
 Cohesion: 0.27
 Nodes (5): build(), make_rows(), build(), numbered_items(), TestDSBarChartHeight
 
-### Community 102 - "test_progress_bar.py"
-Cohesion: 0.09
-Nodes (8): TestDSProgressBarIdentifier, TestDSProgressBarLoading, TestDSProgressBarPainting, TestDSProgressBarShimmer, TestDSProgressBarSpeed, close(), painted_columns(), render()
-
-### Community 103 - "make"
-Cohesion: 0.27
-Nodes (3): make(), build(), TestDateInput
+### Community 102 - "render"
+Cohesion: 0.21
+Nodes (4): TestDSProgressBarPainting, TestDSProgressBarShimmer, close(), render()
 
 ### Community 105 - "DSButton"
-Cohesion: 0.09
-Nodes (4): DSButton, build(), TestButtonIdentifier, _button()
+Cohesion: 0.08
+Nodes (6): DSButton, build(), TestButtonIdentifier, _button(), _button_row(), _warning()
 
 ### Community 106 - "MethodSpy"
 Cohesion: 0.18
@@ -594,16 +592,16 @@ Nodes (3): image_widget(), TestImageable, MethodSpy
 Cohesion: 0.19
 Nodes (4): roles_of(), selector_lines(), sidebar_with_header(), TestStyleRole
 
-### Community 109 - "DSCurrencySpec"
-Cohesion: 0.22
-Nodes (3): DSComposedSpec, DSCurrencySpec, _format_currency()
+### Community 109 - "masks/types.py"
+Cohesion: 0.14
+Nodes (4): DSComposedSpec, DSCurrencySpec, _format_currency(), _format_pattern()
 
 ### Community 111 - "components/tables/table.py"
 Cohesion: 0.05
-Nodes (23): _DSBand, column_cell(), band_style(), cell_content_rect(), cell_text(), column_key(), column_style(), header_font() (+15 more)
+Nodes (22): ds_card_mask(), _mask(), _DSBand, column_cell(), band_style(), cell_content_rect(), cell_text(), column_key() (+14 more)
 
 ### Community 112 - "test_segmented.py"
-Cohesion: 0.21
+Cohesion: 0.23
 Nodes (5): button_of(), buttons(), press(), focus(), TestSegmentedKeyboard
 
 ### Community 113 - "TestTabsNative"
@@ -611,68 +609,60 @@ Cohesion: 0.20
 Nodes (3): build(), opts(), TestTabsNative
 
 ### Community 114 - "make"
-Cohesion: 0.21
-Nodes (3): enter(), make(), TestDSButtonBaseVisualState
+Cohesion: 0.13
+Nodes (6): content_bounds(), enter(), make(), render(), TestDSButtonBaseContent, TestDSButtonBaseVisualState
 
 ### Community 115 - "test_tabs.py"
 Cohesion: 0.18
 Nodes (6): emitted(), focusable(), make(), tabs(), TestTabsAppearance, TestTabsCurrent
 
-### Community 118 - "test_dialog.py"
-Cohesion: 0.15
-Nodes (5): build(), form_with(), TestDSDialogActionPalette, TestDSDialogTestSupport, TestDSDialogWidth
-
-### Community 119 - "make_avatar"
-Cohesion: 0.11
-Nodes (5): initials_from_name(), make_avatar(), build(), TestAvatar, TestInitialsFromName
-
 ### Community 120 - "DSNavItem"
 Cohesion: 0.20
 Nodes (4): DSNavGroup, DSNavItem, TestSidebarIdentifier, _groups()
 
-### Community 122 - "test_sections.py"
+### Community 122 - "make"
 Cohesion: 0.05
-Nodes (10): HeaderSpy, make(), build(), sections(), table(), TestTableSectionCards, TestTableSectionHeader, TestTableSectionLimits (+2 more)
-
-### Community 125 - "stories/tables/table.py"
-Cohesion: 0.09
-Nodes (12): _freeze(), _freeze_shimmer(), _focus_editor(), _hover_month(), _hover_last(), _actions_cell(), _hover_second_row(), _widget_cells() (+4 more)
+Nodes (9): DSTableRow, make(), build(), table(), TestTableSectionCards, TestTableSectionLimits, TestTableSectionLiveCell, TestTableSections (+1 more)
 
 ### Community 126 - "TestTabsInteraction"
 Cohesion: 0.16
 Nodes (3): click(), TestTabsFocusRing, TestTabsInteraction
 
-### Community 129 - "TestComponentsRender"
-Cohesion: 0.22
+### Community 129 - "test_package.py"
+Cohesion: 0.14
 Nodes (3): TestComponentsRender, TestPackageImports, TestPublicApi
 
 ### Community 131 - "recheck"
 Cohesion: 0.13
 Nodes (14): jobs, recheck, name, on, pull_request, permissions, actions, pull-requests (+6 more)
 
-### Community 133 - "mocks/__init__.py"
+### Community 133 - "CallbackRecorderMock"
+Cohesion: 0.16
+Nodes (7): CallbackRecorderMock, alphas(), blink(), target(), positions(), shimmer(), target()
+
+### Community 134 - "DSButtonBase"
 Cohesion: 0.13
-Nodes (6): ReadAssetSpy, CallbackRecorderMock, FontDatabaseMock, positions(), shimmer(), target()
+Nodes (3): DSButtonBase, DSButtonState, DSButtonVisualState
 
-### Community 135 - "tokens/__init__.py"
-Cohesion: 0.06
-Nodes (8): _ink_center(), _measure_ink_center(), glyph(), paint_icon(), paint_drop_icon(), with_alpha(), DSIcon, DSLayoutTokens
+### Community 135 - "components/inputs/select_input.py"
+Cohesion: 0.07
+Nodes (9): _ink_center(), _measure_ink_center(), glyph(), icon_font(), paint_icon(), paint_drop_icon(), _DSCompleter, DSIcon (+1 more)
 
-### Community 137 - "component_pages.py"
-Cohesion: 0.15
-Nodes (3): ComponentDoc, with_imports(), TestWithImports
+### Community 136 - "DSTable"
+Cohesion: 0.05
+Nodes (6): DSTable, _column_highlight(), _column_style(), _columns(), _row_highlight(), _table()
 
 ### Community 139 - "make_notice"
-Cohesion: 0.15
+Cohesion: 0.16
 Nodes (3): make_notice(), TestNotice, TestNoticeTrailing
-
-### Community 141 - "content_bounds"
-Cohesion: 0.29
-Nodes (3): content_bounds(), render(), TestDSButtonBaseContent
 
 ### Community 144 - "DSImage"
 Cohesion: 0.06
 Nodes (3): _DSIconSpec, DSImage, _DSImageConfig
+
+### Community 149 - "TestSlideAnimation"
+Cohesion: 0.12
+Nodes (4): positions(), slide(), target(), TestSlideAnimation
 
 ### Community 151 - "scrolling.py"
 Cohesion: 0.28
@@ -682,15 +672,15 @@ Nodes (4): _drag(), _point_at(), _press(), _release()
 Cohesion: 0.18
 Nodes (12): steps, steps, id, name, run, shell, uses, with (+4 more)
 
-### Community 153 - "stories/buttons/button.py"
-Cohesion: 0.39
-Nodes (6): _accent_palette(), _build(), build(), _build_constrained(), build(), _stories_of()
+### Community 153 - "ds_scrollbar_setup"
+Cohesion: 0.23
+Nodes (3): ds_scrollbar_setup(), TestScrollBarSetup, _list()
 
-### Community 154 - "_DSWidgetSlot"
-Cohesion: 0.13
-Nodes (6): _DSWidgetSlot, button(), destroyed(), _flush_deletes(), slot(), TestWidgetSlot
+### Community 154 - "test_widget_slot.py"
+Cohesion: 0.22
+Nodes (5): button(), destroyed(), _flush_deletes(), slot(), TestWidgetSlot
 
-### Community 155 - "components/headers/section_header.py"
+### Community 155 - "DSSectionHeader"
 Cohesion: 0.14
 Nodes (4): DSSectionHeader, TestSectionHeader, TestSectionHeaderIdentifier, _header()
 
@@ -698,37 +688,21 @@ Nodes (4): DSSectionHeader, TestSectionHeader, TestSectionHeaderIdentifier, _hea
 Cohesion: 0.10
 Nodes (4): DSRoundable, DSCorner, Spy, TestRoundable
 
-### Community 161 - "snapshot.py"
-Cohesion: 0.07
-Nodes (17): add(), _icon_font_warmed(), image(), pytest_collection_modifyitems(), pytest_configure(), pytest_runtest_makereport(), snapshot_host(), snapshot_report() (+9 more)
-
-### Community 163 - "component_slug"
-Cohesion: 0.11
-Nodes (5): _run(), build(), _public_widgets(), TestSnapshotCoverage, component_slug()
-
-### Community 167 - "foundation_pages.py"
-Cohesion: 0.28
-Nodes (4): _colors(), _swatches(), _type_sample(), _typography()
-
-### Community 172 - "masks/types.py"
-Cohesion: 0.15
-Nodes (3): _format_pattern(), only_digits(), TestOnlyDigits
+### Community 161 - "pytest"
+Cohesion: 0.05
+Nodes (17): add(), _icon_font_warmed(), image(), pytest_collection_modifyitems(), pytest_runtest_makereport(), snapshot_host(), _public_widgets(), TestSnapshotCoverage (+9 more)
 
 ### Community 175 - "test_colors.py"
 Cohesion: 0.25
 Nodes (3): TestColorSources, TestQssColor, TestWithAlpha
 
 ### Community 176 - "_DSTableModel"
-Cohesion: 0.04
-Nodes (5): _DSTableModel, DSSectionCell, _DSSectionLines, DSTableBand, DSTableSection
-
-### Community 180 - "make"
-Cohesion: 0.18
-Nodes (4): make(), _rect(), TestStatusBar, TestStatusBarAccessory
+Cohesion: 0.05
+Nodes (6): _DSTableModel, DSSectionCell, _DSSectionLines, DSTableBand, DSTableSection, sections()
 
 ### Community 185 - "test_sidebar.py"
-Cohesion: 0.13
-Nodes (8): items(), Page, selected(), sidebar(), TestSidebarGroups, TestSidebarHeader, TestSidebarPalette, with_header()
+Cohesion: 0.21
+Nodes (7): items(), Page, selected(), sidebar(), TestSidebarGroups, TestSidebarPalette, with_header()
 
 ### Community 188 - "DSViewCell"
 Cohesion: 0.14
@@ -736,11 +710,11 @@ Nodes (3): _DSSectionViewPainter, _DSViewPainter, DSViewCell
 
 ### Community 190 - "pyqt6_qtcore"
 Cohesion: 0.05
-Nodes (3): DSPaletteable, DSShimmerAnimation, DSSlideAnimation
+Nodes (3): DSPaletteable, DSIdentifiable, DSShimmerAnimation
 
-### Community 194 - "Components available"
-Cohesion: 0.15
-Nodes (11): Colors, Coming from 1.x, Components available, Development, Index, Install, MC-DesignSystem, Quick usage (+3 more)
+### Community 194 - "MC-DesignSystem"
+Cohesion: 0.25
+Nodes (7): Colors, Coming from 1.x, Development, Index, Install, MC-DesignSystem, Quick usage
 
 ### Community 198 - "release.yml"
 Cohesion: 0.25
@@ -750,20 +724,8 @@ Nodes (7): jobs, release, name, uses, with, qt, release-type
 Cohesion: 0.25
 Nodes (8): cancel-in-progress, group, site, concurrency, if, name, needs, runs-on
 
-### Community 203 - "test_blink_animation.py"
-Cohesion: 0.47
-Nodes (3): alphas(), blink(), target()
-
-### Community 205 - "test_slide_animation.py"
-Cohesion: 0.47
-Nodes (3): positions(), slide(), target()
-
-### Community 207 - "_DSTableView"
-Cohesion: 0.06
-Nodes (5): DSCellOption, _DSLiveCell, _DSHeader, _DSRowDelegate, _DSTableView
-
-### Community 208 - "test_paletteable.py"
-Cohesion: 0.25
+### Community 208 - "TestPaletteable"
+Cohesion: 0.31
 Nodes (3): palette_case(), make(), TestPaletteable
 
 ### Community 212 - "TestTableLiveCell"
@@ -778,25 +740,29 @@ Nodes (7): publish, id-token, if, name, needs, permissions, runs-on
 Cohesion: 0.40
 Nodes (6): permissions, contents, pages, pull-requests, permissions, permissions
 
-### Community 220 - "DSBadgeSize"
-Cohesion: 0.11
-Nodes (6): ds_badge_size(), ds_paint_badge(), _ds_text_size(), DSBadgeSize, ds_paint_box(), _paint_border()
+### Community 220 - "components/badges/badge.py"
+Cohesion: 0.10
+Nodes (7): ds_badge_palette(), ds_badge_size(), ds_paint_badge(), _ds_text_size(), DSBadgeSize, ds_paint_box(), _paint_border()
 
 ### Community 222 - "test_image.py"
 Cohesion: 0.11
 Nodes (7): png_path(), search(), source(), TestImageBuild, TestImageCache, TestImageTinted, ink()
 
-### Community 224 - "_icon_label.py"
-Cohesion: 0.12
-Nodes (4): DSIconLabel, icon_font(), TestIconLabel, TestIconLabelIdentifier
+### Community 224 - "DSIconLabel"
+Cohesion: 0.21
+Nodes (3): DSIconLabel, TestIconLabel, TestIconLabelIdentifier
+
+### Community 225 - "DSBarChartItem"
+Cohesion: 0.15
+Nodes (3): DSBarChartItem, TestDSBarChartItem, TestDSBarChartStyle
 
 ### Community 229 - "environment"
 Cohesion: 0.67
 Nodes (4): name, url, environment, environment
 
 ### Community 232 - "test_badge.py"
-Cohesion: 0.10
-Nodes (6): background(), border_color(), dot_color(), rendered(), TestBadgeBorder, TestBadgeIdentifier
+Cohesion: 0.14
+Nodes (5): background(), border_color(), dot_color(), rendered(), TestBadgeIdentifier
 
 ### Community 233 - "dialogs/test_types.py"
 Cohesion: 0.22
@@ -806,28 +772,24 @@ Nodes (3): TestDSDialogAction, TestDSDialogActionRole, TestDSDialogModel
 Cohesion: 0.67
 Nodes (3): PACKAGE_URL, VERSION, env
 
-### Community 236 - "pytest"
-Cohesion: 0.11
-Nodes (3): TestCellKind, TestMaskable, TestCorner
-
 ## Knowledge Gaps
 - **1 isolated node(s):** `mc-designsystem`
-  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1632 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
-- **106 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+  These have ≤1 connection - possible missing edges or undocumented components. (Counts symbols only; 1635 node(s) total have ≤1 connection when file, concept and rationale nodes are included.)
+- **119 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `DSPalette` connect `DSPalette` to `DSInputBase`, `tokens/__init__.py`, `DSDialog`, `make_notice`, `components/dialogs/dialog.py`, `.__init__`, `_DSCheckboxItem`, `DSOption`, `components/headers/section_header.py`, `_DSSlot`, `values.py`, `TestCheckbox`, `DSTableColumn`, `make`, `_DSNavItemButton`, `DSSegmented`, `DSInputType`, `foundation_pages.py`, `make_dialog`, `DSStatCard`, `DSAreaInput`, `make`, `TestInputBase`, `dialogs/types.py`, `DSCircle`, `_DSInputFrame`, `.__init__`, `DSNotice`, `DSInputGroup`, `Hashable`, `.from_accent`, `DSLabel`, `pyqt6_qtcore`, `.__init__`, `Components available`, `DSStatusBar`, `DSDetailList`, `DSEmptyState`, `dataclasses`, `buttons/__init__.py`, `DSStatusType`, `DSContainer`, `_DSTableView`, `test_paletteable.py`, `DSDateInput`, `DSSidebar`, `test_story_code.py`, `_DSSegmentButton`, `DSTextCell`, `DSBadgeSize`, `make`, `DSBadge`, `test_progress_bar.py`, `make`, `test_badge.py`, `TestStatusType`, `components/tables/table.py`, `test_tabs.py`, `test_dialog.py`, `make_avatar`, `test_sections.py`?**
-  _High betweenness centrality (0.081) - this node is a cross-community bridge._
-- **Are the 75 inferred relationships involving `DSPalette` (e.g. with `_colors()` and `Colors`) actually correct?**
-  _`DSPalette` has 75 INFERRED edges - model-reasoned connections that need verification._
+- **Why does `DSPalette` connect `DSPalette` to `DSInputBase`, `DSAvatar`, `components/inputs/select_input.py`, `DSDialog`, `DSTable`, `make`, `make_notice`, `qss_color`, `DSInputType`, `TestContainer`, `.__init__`, `_DSCheckboxItem`, `ds_scrollbar_setup`, `DSSectionHeader`, `_DSSlot`, `Components available`, `TestCheckbox`, `DSTableColumn`, `make`, `_DSNavItemButton`, `DSSegmented`, `DSOption`, `.dark_brand`, `DSBarChart`, `make_dialog`, `_DSSearchDelegate`, `DSStatCard`, `DSAreaInput`, `make`, `components/containers/container.py`, `TestInputBase`, `DSCircle`, `_DSInputFrame`, `.__init__`, `DSNotice`, `DSInputGroup`, `Hashable`, `.from_accent`, `DSLabel`, `pyqt6_qtcore`, `.__init__`, `.__init__`, `MC-DesignSystem`, `DSDetailList`, `DSEmptyState`, `tokens/__init__.py`, `buttons/__init__.py`, `DSStatusType`, `_DSTableView`, `TestPaletteable`, `DSDateInput`, `DSSidebar`, `frames`, `api.py`, `_DSSegmentButton`, `_bar_style`, `DSTextCell`, `components/badges/badge.py`, `make`, `render`, `test_date_input.py`, `test_badge.py`, `TestStatusType`, `.__init__`, `components/tables/table.py`, `test_tabs.py`, `HeaderSpy`, `make_avatar`, `make`?**
+  _High betweenness centrality (0.078) - this node is a cross-community bridge._
+- **Are the 73 inferred relationships involving `DSPalette` (e.g. with `_colors()` and `Colors`) actually correct?**
+  _`DSPalette` has 73 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `mc-designsystem` to the rest of the system?**
   _1 weakly-connected nodes found - possible documentation gaps or missing edges._
 - **Should `DSInputBase` be split into smaller, more focused modules?**
   _Cohesion score 0.11956521739130435 - nodes in this community are weakly interconnected._
-- **Why does `DSTableColumn` connect `DSTableColumn` to `DSTable`, `big_table`, `_DSTableCells`, `components/tables/table.py`, `_DSTableModel`, `_DSTableView`, `TestTableLiveCell`, `_table`, `components/__init__.py`, `_DSTableSizing`, `test_sections.py`, `TestTableIdentifier`?**
-  _High betweenness centrality (0.041) - this node is a cross-community bridge._
+- **Why does `DSTableColumn` connect `DSTableColumn` to `DSTextCell`, `DSTable`, `_DSTableCells`, `_DSLiveCell`, `DSPalette`, `components/tables/table.py`, `_DSTableModel`, `_DSTableView`, `DSScrollBar`, `TestTableWidgetFactory`, `TestTableLiveCell`, `HeaderSpy`, `components/__init__.py`, `_DSTableSizing`, `make`, `TestTableIdentifier`?**
+  _High betweenness centrality (0.029) - this node is a cross-community bridge._
 - **Are the 63 inferred relationships involving `DSTableColumn` (e.g. with `_DSBand` and `_DSTableCells`) actually correct?**
   _`DSTableColumn` has 63 INFERRED edges - model-reasoned connections that need verification._
 - **Should `DSProgressBar` be split into smaller, more focused modules?**
