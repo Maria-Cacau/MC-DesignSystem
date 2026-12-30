@@ -11,12 +11,16 @@
 - Set palette updates arrow color
 - Identifier names field label error and calendar
 - Calendar window is a top level widget found by name
+- Calendar does not exist before the first click
+- Palette and identifier set before opening reach the calendar
+- Palette set after opening reaches the calendar
 - Open calendar shows the calendar window
 - Day rect locates the day to click
 - Day rect skips days of neighbour months
 - Set identifier none clears the parts
 """
 
+from dataclasses import replace
 from datetime import date
 
 import pytest
@@ -25,7 +29,7 @@ from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QApplication, QCalendarWidget, QDateEdit, QLabel
 
 from mc_designsystem.components import DSDateInput, DSInputBase, DSPalette
-from mc_designsystem.tokens import DSStatusType
+from mc_designsystem.tokens import DSStatusType, qss_color
 from tests.mocks import SignalRecorderMock
 
 
@@ -142,6 +146,7 @@ class TestDateInputIdentifier:
     def test_identifier_names_field_label_error_and_calendar(self, add):
         # When
         field = add(DSDateInput("Date", identifier="due"))
+        field.calendar_view()
         # Then
         assert field.objectName() == "due"
         assert field.findChild(QDateEdit, "due.field") is not None
@@ -152,12 +157,45 @@ class TestDateInputIdentifier:
     def test_calendar_window_is_a_top_level_widget_found_by_name(self, add):
         # Given
         field = add(DSDateInput("Date", identifier="due"))
+        field.calendar_view()
         calendar = field.findChild(QCalendarWidget, "due.calendar")
         # When
         top_levels = QApplication.topLevelWidgets()
         # Then
         assert calendar.window() in top_levels
         assert calendar.window() is not field.window()
+
+    def test_calendar_does_not_exist_before_the_first_click(self, add, qtbot):
+        # Given
+        field = add(DSDateInput("Date", identifier="due"))
+        field.show()
+        before = field.findChildren(QCalendarWidget)
+        # When
+        qtbot.mousePress(field._edit, Qt.MouseButton.LeftButton)
+        # Then
+        assert before == []
+        assert field.findChild(QCalendarWidget, "due.calendar") is not None
+
+    def test_palette_and_identifier_set_before_opening_reach_the_calendar(self, add):
+        # Given
+        field = add(DSDateInput("Date"))
+        field.set_palette(replace(DSPalette(), surface=QColor("#112233")))
+        field.set_identifier("due")
+        # When
+        field.calendar_view()
+        # Then
+        calendar = field.findChild(QCalendarWidget, "due.calendar")
+        assert qss_color(QColor("#112233")) in calendar.styleSheet()
+
+    def test_palette_set_after_opening_reaches_the_calendar(self, add):
+        # Given
+        field = add(DSDateInput("Date", identifier="due"))
+        field.calendar_view()
+        # When
+        field.set_palette(replace(DSPalette(), surface=QColor("#112233")))
+        # Then
+        calendar = field.findChild(QCalendarWidget, "due.calendar")
+        assert qss_color(QColor("#112233")) in calendar.styleSheet()
 
     def test_open_calendar_shows_the_calendar_window(self, add):
         # Given
@@ -202,6 +240,7 @@ class TestDateInputIdentifier:
     def test_set_identifier_none_clears_the_parts(self, add):
         # Given
         field = add(DSDateInput("Date", identifier="due"))
+        field.calendar_view()
         # When
         field.set_identifier(None)
         # Then

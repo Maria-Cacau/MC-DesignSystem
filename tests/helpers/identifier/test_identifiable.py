@@ -34,6 +34,7 @@ from PyQt6.QtCore import QObject
 from PyQt6.QtWidgets import QLabel, QWidget
 
 from mc_designsystem import components
+from mc_designsystem.components import DSDateInput
 from mc_designsystem.helpers import (
     DSIdentifiable,
     DSIdentifierPart,
@@ -206,6 +207,8 @@ class TestIdentifiable:
     def test_every_declared_part_exists_under_the_identifier(self, cls, build):
         # Given
         widget = build(cls)
+        if isinstance(widget, DSDateInput):
+            widget.calendar_view()  # the calendar only exists after the first use
         # When
         names = named(widget)
         # Then

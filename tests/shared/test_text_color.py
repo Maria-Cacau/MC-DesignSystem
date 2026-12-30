@@ -1,7 +1,7 @@
 """Scenarios of DSTextColorable (shared/text_color.py):
 
 - Text is painted in the color
-- Color is kept when the label is disabled
+- Color is kept when disabled
 - Stylesheet of the parent does not change the color
 - Plain text uses no stylesheet
 - Rich text takes the color

@@ -57,6 +57,8 @@ TestSelectInputIdentifier:
 - Identifier names field label error and popup
 - Popup window is a top level widget found by name
 - Open and close popup toggle the list
+- List takes the palette set before and after it opens
+- List has no frame besides its own border
 - Option rect locates the option to click
 - Option rect of an unknown key raises
 - Searchable popup is named and locates only listed options
