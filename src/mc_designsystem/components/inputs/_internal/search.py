@@ -18,8 +18,8 @@ from PyQt6.QtWidgets import (
 
 from mc_designsystem.tokens import TYPOGRAPHY, DSIconSize, DSPalette, qss_color
 
-from ..icons._icon_paint import paint_icon
-from ..images import DSImage
+from ...icons._icon_paint import paint_icon
+from ...images import DSImage
 
 CODE_ROLE = Qt.ItemDataRole.UserRole + 1
 SEARCH_ROLE = Qt.ItemDataRole.UserRole + 2
