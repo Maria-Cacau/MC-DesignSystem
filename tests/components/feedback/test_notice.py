@@ -933,12 +933,20 @@ class TestNoticeHeight:
         ids=["longer-text", "shorter-text", "links", "no-links"],
     )
     def test_height_is_right_immediately_after_a_change(
-        self, make_notice, before, change, after
+        self, qtbot, before, change, after
     ):
         # Given
         image = DSImage.from_icon(DSIcon.WARNING)
-        expected = make_notice(image=image, **after).heightForWidth(WIDTH)
-        notice = _show(make_notice(image=image, **before))
+        reference = DSNotice(image=image, **after)
+        notice = DSNotice(image=image, **before)
+        # Fora de uma tela, o Qt pode dar ao aviso o QSS de um widget já destruído, sem a borda.
+        host = QWidget()
+        layout = QVBoxLayout(host)
+        layout.addWidget(reference)
+        layout.addWidget(notice)
+        qtbot.addWidget(host)
+        host.show()
+        expected = reference.heightForWidth(WIDTH)
         previous = notice.heightForWidth(WIDTH)
         # When
         change(notice)
