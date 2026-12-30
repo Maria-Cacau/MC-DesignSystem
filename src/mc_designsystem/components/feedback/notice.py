@@ -156,8 +156,8 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
         self._layout.setContentsMargins(_PADDING_H, _PADDING_V, _PADDING_H, _PADDING_V)
         self._layout.setSpacing(_GAP)
         # Ícone e texto formam um bloco entre molas, para o ícone acompanhar a primeira linha mesmo
-        # quando o `trailing` é mais alto; o stretch 0 do miolo é o que as ativa. Alinhar o layout
-        # em vez disso mediria o texto quebrado na largura errada.
+        # quando o `trailing` é mais alto; o stretch decide se a sobra vai para elas ou para o
+        # miolo. Alinhar o layout em vez disso mediria o texto quebrado na largura errada.
         self._block = QVBoxLayout()
         self._layout.addLayout(self._block, 1)
         self._content = QHBoxLayout()
@@ -298,7 +298,9 @@ class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
             self._icon_label.setFixedHeight(height)
             margin = (height - line) // 2
         self._column.setContentsMargins(0, margin, 0, margin)
-        self._block.setStretch(1, 0 if on_first_line else 1)
+        self._block.setStretch(0, int(on_first_line))
+        self._block.setStretch(1, int(not on_first_line))
+        self._block.setStretch(2, int(on_first_line))
         if self._icon_label is not None:
             self._content.setAlignment(
                 self._icon_label,
