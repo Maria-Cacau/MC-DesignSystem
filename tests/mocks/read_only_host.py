@@ -1,6 +1,6 @@
 from PyQt6.QtWidgets import QWidget
 
-from mc_designsystem.helpers import DSReadOnly
+from mc_designsystem.shared import DSReadOnly
 
 
 class ReadOnlyHostSpy(DSReadOnly, QWidget):

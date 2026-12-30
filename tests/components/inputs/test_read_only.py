@@ -1,4 +1,4 @@
-"""Scenarios of read only in DSTextInput and DSAreaInput; the mixin itself is in tests/helpers/read_only:
+"""Scenarios of read only in DSTextInput and DSAreaInput; the mixin itself is in tests/shared:
 
 - Field starts editable
 - Read only reads back and reverts

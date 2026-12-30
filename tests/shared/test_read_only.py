@@ -1,4 +1,4 @@
-"""Scenarios of DSReadOnly (helpers/read_only/read_only.py):
+"""Scenarios of DSReadOnly (shared/read_only.py):
 
 - Host starts editable
 - Each change reads back and runs the hook once, already with the new state
