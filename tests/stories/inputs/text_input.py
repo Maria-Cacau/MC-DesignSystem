@@ -2,8 +2,8 @@
 
 from PyQt6.QtCore import QSize, Qt
 
-from mc_designsystem.components import DSInputType, DSTextInput
-from mc_designsystem.tokens import DSStatusType
+from mc_designsystem.components import DSImage, DSInputType, DSTextInput
+from mc_designsystem.tokens import DSIcon, DSStatusType
 from tests.support.interactions import focus
 from tests.support.story import DSPendingStory, DSStory, DSStoryState
 
@@ -55,6 +55,28 @@ def _mono_number() -> DSTextInput:
     )
 
 
+def _help_text() -> DSTextInput:
+    field = _filled()
+    field.set_help_text("Aparece no comprovante do pedido.")
+    return field
+
+
+def _error_icon() -> DSTextInput:
+    field = _filled()
+    field.set_status(
+        DSStatusType.ERROR,
+        "Revise este campo.",
+        DSImage.from_icon(DSIcon.WARNING),
+    )
+    return field
+
+
+def _read_only() -> DSTextInput:
+    field = _filled()
+    field.set_read_only(True)
+    return field
+
+
 def _focus_editor(widget: DSTextInput) -> None:
     focus(widget._edit)
     widget._edit.deselect()
@@ -87,6 +109,9 @@ STORIES = [
     DSStory(DSTextInput, "error-message", DSStoryState.ERROR, _error, _ERROR_SIZE),
     DSStory(DSTextInput, "filled", DSStoryState.DISABLED, _disabled, _SIZE),
     DSStory(DSTextInput, "mono-number", DSStoryState.FILLED, _mono_number, _SIZE),
+    DSStory(DSTextInput, "help-text", DSStoryState.FILLED, _help_text, _ERROR_SIZE),
+    DSStory(DSTextInput, "error-icon", DSStoryState.ERROR, _error_icon, _ERROR_SIZE),
+    DSStory(DSTextInput, "read-only", DSStoryState.FILLED, _read_only, _SIZE),
 ]
 
 PENDING = [

@@ -1,10 +1,13 @@
 """Campo de texto de uma linha do design system."""
 
+from typing import override
+
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLineEdit, QWidget
 
 from mc_designsystem.helpers import DSMaskable
+from mc_designsystem.shared import DSReadOnly
 from mc_designsystem.tokens import TYPOGRAPHY, DSPalette
 
 from .base import DSInputBase
@@ -13,10 +16,11 @@ from .types import DSInputType
 _MONO_SPACING = 0.5
 
 
-class DSTextInput(DSMaskable, DSInputBase):
+class DSTextInput(DSReadOnly, DSMaskable, DSInputBase):
     """Campo de texto de uma linha, com rótulo, estado de status e máscara opcional.
 
-    `text_changed` emite a cada alteração e `submitted`, com o texto, ao pressionar Enter.
+    `text_changed` emite a cada alteração e `submitted`, com o texto, ao pressionar Enter. Com
+    `set_read_only`, o texto pode ser copiado, mas não editado.
 
     Quando usar:
         - Para um texto curto, como nome, telefone ou valor.
@@ -99,6 +103,11 @@ class DSTextInput(DSMaskable, DSInputBase):
         self._edit.setPlaceholderText(placeholder)
 
     # ── Internos ─────────────────────────────────────────────────────────────
+
+    @override
+    def _on_read_only_changed(self) -> None:
+        self._edit.setReadOnly(self.read_only)
+        self._frame.set_read_only(self.read_only)
 
     @staticmethod
     def _field_font(mono: bool) -> QFont:
