@@ -3,7 +3,7 @@
 - Field starts editable
 - Read only reads back and reverts
 - Person cannot type, delete or paste, and nothing is emitted
-- Person can select with the keyboard or the mouse, and copy
+- Person can select with the keyboard (all or a part) or the mouse, and copy
 - Program still sets the value and it is emitted
 - Turning it off lets the person edit again
 - Frame uses the subtle surface and does not highlight focus, and gets both back
@@ -194,6 +194,22 @@ class TestReadOnly:
         field.set_read_only(False)
         # Then
         assert fill(field) == SURFACE.name()
+
+    def test_keyboard_selects_part_of_the_text(self, field, qtbot):
+        # Given
+        field.set_read_only(True)
+        focus(qtbot, field)
+        editor = field.focusProxy()
+        qtbot.keyClick(editor, Qt.Key.Key_Home)
+        # When
+        qtbot.keyClick(editor, Qt.Key.Key_Right, Qt.KeyboardModifier.ShiftModifier)
+        # Then
+        selected = (
+            editor.selectedText()
+            if isinstance(field, DSTextInput)
+            else editor.textCursor().selectedText()
+        )
+        assert selected == VALUE[0]
 
     def test_focus_is_not_highlighted_while_read_only(self, field, qtbot):
         # Given

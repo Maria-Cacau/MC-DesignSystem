@@ -24,6 +24,7 @@
 - Image stays on the first line of a wrapped text
 - Icon is painted at its own size, and a non square pixmap is centered in its space
 - Icon takes the text color (role or override), keeps its own color and vertical offset
+- Image is loaded once, however many times the label is painted
 - Image that fails to load keeps its space and the text
 
 Left out: exact pixels of the glyphs (snapshots) and the text layout done by Qt itself.
@@ -33,7 +34,7 @@ from dataclasses import replace
 
 import pytest
 from PyQt6.QtCore import QMargins, Qt
-from PyQt6.QtGui import QPixmap
+from PyQt6.QtGui import QColor, QPixmap
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QWidget
 
 from mc_designsystem.components import DSImage, DSLabel
@@ -513,6 +514,23 @@ class TestLabelImage:
         label.set_image(DSImage.from_icon(DSIcon.CHECK, color=RED, offset_y=8))
         # Then
         assert bounds(label, is_red)[1] == top + 8
+
+    def test_image_is_loaded_once_for_all_repaints(self, make):
+        # Given
+        loads = []
+
+        def load():
+            loads.append(True)
+            pixmap = QPixmap(20, 20)
+            pixmap.fill(QColor("red"))
+            return pixmap
+
+        label = make("Texto", image=DSImage(load))
+        # When
+        for _ in range(3):
+            label.grab()
+        # Then
+        assert len(loads) == 1
 
     def test_image_that_fails_to_load_keeps_its_space_and_the_text(
         self, make, tmp_path
