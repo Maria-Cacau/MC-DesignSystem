@@ -12,7 +12,7 @@ from mc_designsystem.helpers import DSIdentifierPart, ds_apply_part_name
 from ..types import DSTableColumn, DSViewCell
 from .metrics import cell_content_rect, column_key
 from .model import _DSTableModel
-from .painted_cells import DSCell, DSCellOption
+from .painted_cells import DSCell, DSCellOption, DSSectionCell
 from .view import _DSRowDelegate, _DSTableView
 
 
@@ -56,6 +56,24 @@ class _DSViewPainter(DSCell):
             QRegion(QRect(QPoint(), box.size())),
             QWidget.RenderFlag.DrawChildren,
         )
+
+
+class _DSSectionViewPainter(_DSViewPainter):
+    """Desenha a view do app no cabeçalho de cada seção."""
+
+    def __init__(self, cell: DSViewCell) -> None:
+        super().__init__(cell)
+        # Medida uma vez: a tabela pergunta a altura de todas as seções, não só das visíveis.
+        self._size = QSize(0, self.view.sizeHint().height())
+        self._default = DSSectionCell()
+
+    @override
+    def text(self, value) -> str:
+        return super().text(value) if self.cell.text else self._default.text(value)
+
+    @override
+    def size(self, value) -> QSize:  # assinatura da DSCell
+        return self._size
 
 
 class _DSLiveCell(QObject):

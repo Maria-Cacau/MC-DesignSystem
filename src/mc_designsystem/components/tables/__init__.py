@@ -4,8 +4,10 @@ from .table import DSTable
 from .types import (
     DSCellKind,
     DSTableBadge,
+    DSTableBand,
     DSTableCell,
     DSTableColumn,
     DSTableRow,
+    DSTableSection,
     DSViewCell,
 )

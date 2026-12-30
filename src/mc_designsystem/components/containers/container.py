@@ -1,5 +1,6 @@
 """Container base com fundo, borda e sombra."""
 
+from collections.abc import Callable, Iterable
 from functools import lru_cache
 from typing import override
 
@@ -77,12 +78,17 @@ class _DSShadowBackdrop(QWidget):
     Um `QGraphicsDropShadowEffect` no próprio container renderiza o widget inteiro num pixmap a
     cada repaint; numa tabela alta com muitas linhas isso custa dezenas de milissegundos por
     passada do mouse.
+
+    `cards` troca a forma única, do tamanho do container, pelas que cruzam a região a pintar; com
+    `clips_vertically`, a sombra não passa do topo nem da base do container, para formas que rolam.
     """
 
     def __init__(self, parent: QWidget) -> None:
         super().__init__(parent)
         self._color = QColor(Qt.GlobalColor.transparent)
         self._hollow = False
+        self.cards: Callable[[QRect], Iterable[QRect]] | None = None
+        self.clips_vertically = False
         self.setAttribute(Qt.WidgetAttribute.WA_TransparentForMouseEvents, True)
 
     def set_look(self, color: QColor, hollow: bool) -> None:
@@ -107,10 +113,23 @@ class _DSShadowBackdrop(QWidget):
         patch = _shadow_patch(color, self._hollow, ratio)
         painter = QPainter(self)
         painter.setClipRegion(event.region())
-        xs = (0, _CORNER, self.width() - _CORNER)
-        ys = (0, _CORNER, self.height() - _CORNER)
-        widths = (_CORNER, self.width() - 2 * _CORNER, _CORNER)
-        heights = (_CORNER, self.height() - 2 * _CORNER, _CORNER)
+        margin = _SHADOW.extent
+        own = self.rect().adjusted(margin, margin, -margin, -margin)
+        if self.clips_vertically:
+            painter.setClipRect(
+                own.adjusted(-margin, 0, margin, 0), Qt.ClipOperation.IntersectClip
+            )
+        for card in (own,) if self.cards is None else self.cards(event.rect()):
+            shape = card.adjusted(-margin, -margin, margin, margin)
+            self._paint_shadow(painter, shape, patch, ratio)
+
+    def _paint_shadow(
+        self, painter: QPainter, shape: QRect, patch: QImage, ratio: float
+    ) -> None:
+        xs = (shape.left(), shape.left() + _CORNER, shape.right() + 1 - _CORNER)
+        ys = (shape.top(), shape.top() + _CORNER, shape.bottom() + 1 - _CORNER)
+        widths = (_CORNER, shape.width() - 2 * _CORNER, _CORNER)
+        heights = (_CORNER, shape.height() - 2 * _CORNER, _CORNER)
         sources = (0, _CORNER, _PATCH_SIDE - _CORNER)
         extents = (_CORNER, _PATCH_SIDE - 2 * _CORNER, _CORNER)
         for row in range(3):

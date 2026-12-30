@@ -46,9 +46,11 @@ from .tables import (
     DSCellKind,
     DSTable,
     DSTableBadge,
+    DSTableBand,
     DSTableCell,
     DSTableColumn,
     DSTableRow,
+    DSTableSection,
     DSViewCell,
 )
 from .types import DSOption, DSSizeMode
