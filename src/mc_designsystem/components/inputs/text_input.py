@@ -7,16 +7,18 @@ from PyQt6.QtWidgets import QLineEdit, QWidget
 from mc_designsystem.helpers import DSMaskable
 from mc_designsystem.tokens import TYPOGRAPHY, DSPalette
 
+from ._read_only import _DSReadOnly
 from .base import DSInputBase
 from .types import DSInputType
 
 _MONO_SPACING = 0.5
 
 
-class DSTextInput(DSMaskable, DSInputBase):
+class DSTextInput(_DSReadOnly, DSMaskable, DSInputBase):
     """Campo de texto de uma linha, com rótulo, estado de status e máscara opcional.
 
-    `text_changed` emite a cada alteração e `submitted`, com o texto, ao pressionar Enter.
+    `text_changed` emite a cada alteração e `submitted`, com o texto, ao pressionar Enter. Com
+    `set_read_only`, o texto pode ser copiado, mas não editado.
 
     Quando usar:
         - Para um texto curto, como nome, telefone ou valor.

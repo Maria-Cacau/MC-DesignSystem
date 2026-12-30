@@ -11,6 +11,7 @@ from mc_designsystem.components.types import DSSizeMode
 from mc_designsystem.helpers import DSStyleRole, ds_style_selector
 from mc_designsystem.tokens import TYPOGRAPHY, DSPalette
 
+from ._read_only import _DSReadOnly
 from .base import DSInputBase
 
 _DEFAULT_MIN_HEIGHT = 58
@@ -33,12 +34,13 @@ class _DSAreaEdit(QPlainTextEdit):
         self.resized.emit()
 
 
-class DSAreaInput(DSInputBase):
+class DSAreaInput(_DSReadOnly, DSInputBase):
     """Campo de texto de várias linhas, com rótulo e estado de status.
 
     `height_mode` define a altura: `FIT` cresce com o conteúdo, entre a mínima e a máxima; `FIXED`
     mantém a mínima. `FILL` não é aceito e levanta `ValueError`. A barra de rolagem só aparece
-    quando o conteúdo passa da altura. `text_changed` emite a cada alteração.
+    quando o conteúdo passa da altura. `text_changed` emite a cada alteração. Com `set_read_only`, o
+    texto pode ser copiado, mas não editado.
 
     Quando usar:
         - Para texto livre de várias linhas, como uma observação.
