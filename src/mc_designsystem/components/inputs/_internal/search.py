@@ -26,7 +26,8 @@ SEARCH_ROLE = Qt.ItemDataRole.UserRole + 2
 EMPTY_ROLE = Qt.ItemDataRole.UserRole + 3
 ROW_ROLE = Qt.ItemDataRole.UserRole + 4
 TRAILING_ROLE = Qt.ItemDataRole.UserRole + 5
-ACTION_ROLE = Qt.ItemDataRole.UserRole + 6
+CTA_ROLE = Qt.ItemDataRole.UserRole + 6
+IMAGE_ROLE = Qt.ItemDataRole.UserRole + 7
 
 _PADDING_V = 7
 _PADDING_H = 10
@@ -59,6 +60,21 @@ class _DSSearchPopup(QListView):
         self._footer.setIndent(0)
         self._footer.hide()
         self._footer_height = 0
+        self.default_row: int | None = None
+
+    def enter_index(self) -> QModelIndex:
+        """Linha que o Enter aciona: a destacada ou, sem nenhuma, a de `default_row`."""
+        current = self.currentIndex()
+        if current.isValid() or self.default_row is None:
+            return current
+        return self.model().index(self.default_row, 0)
+
+    @override
+    def currentChanged(self, current: QModelIndex, previous: QModelIndex) -> None:
+        super().currentChanged(current, previous)
+        if self.default_row is not None:
+            # O destaque também entra ou sai da linha padrão, que o Qt não sabe repintar.
+            self.viewport().update()
 
     def set_palette(self, palette: DSPalette) -> None:
         self._footer.setStyleSheet(
@@ -116,15 +132,15 @@ class _DSSearchPopup(QListView):
 
 
 class _DSSearchDelegate(QStyledItemDelegate):
-    def __init__(self, palette: DSPalette, completer: QCompleter, parent=None) -> None:
-        super().__init__(parent)
+    def __init__(self, palette: DSPalette, completer: QCompleter) -> None:
+        self._popup: _DSSearchPopup = completer.popup()
+        super().__init__(self._popup)
         self._palette = palette
         self._completer = completer
         self._code_font = TYPOGRAPHY.mono_muted.to_qfont()
         self._name_font = TYPOGRAPHY.caption.to_qfont()
         self._match_font = QFont(self._name_font)
         self._match_font.setWeight(QFont.Weight.Bold)
-        self.action_image: DSImage | None = None
 
     def set_palette(self, palette: DSPalette) -> None:
         self._palette = palette
@@ -145,11 +161,11 @@ class _DSSearchDelegate(QStyledItemDelegate):
     ) -> None:
         rect = option.rect
         message = index.data(EMPTY_ROLE)
-        action = bool(index.data(ACTION_ROLE))
-        hovered = action or (
-            message is None
-            and option.state
+        cta = index.data(CTA_ROLE) is not None
+        hovered = (message is None or cta) and (
+            option.state
             & (QStyle.StateFlag.State_MouseOver | QStyle.StateFlag.State_Selected)
+            or (cta and index == self._popup.enter_index())
         )
         painter.save()
         painter.fillRect(
@@ -160,8 +176,8 @@ class _DSSearchDelegate(QStyledItemDelegate):
             painter.drawLine(rect.bottomLeft(), rect.bottomRight())
 
         inner = rect.adjusted(_PADDING_H, 0, -_PADDING_H, -1)
-        if action:
-            self._paint_action(painter, inner, message)
+        if cta:
+            self._paint_cta(painter, inner, message, index.data(IMAGE_ROLE))
         elif message is not None:
             painter.setFont(self._name_font)
             painter.setPen(self._palette.text_subtle)
@@ -171,12 +187,15 @@ class _DSSearchDelegate(QStyledItemDelegate):
             self._paint_option(painter, inner, index, enabled)
         painter.restore()
 
-    def _paint_action(self, painter: QPainter, inner: QRect, label: str) -> None:
+    def _paint_cta(
+        self, painter: QPainter, inner: QRect, label: str, image: DSImage | None
+    ) -> None:
         x = inner.left()
-        if self.action_image is not None:
+        if image is not None:
             size = DSIconSize.MD
-            self._paint_action_image(
+            self._paint_image(
                 painter,
+                image,
                 QRectF(x, inner.top() + (inner.height() - size) / 2, size, size),
             )
             x += size + _GAP
@@ -191,12 +210,10 @@ class _DSSearchDelegate(QStyledItemDelegate):
             ),
         )
 
-    def _paint_action_image(self, painter: QPainter, rect: QRectF) -> None:
-        size = DSIconSize.MD
-        image = self.action_image
+    def _paint_image(self, painter: QPainter, image: DSImage, rect: QRectF) -> None:
         if image.is_icon:
             color = image.icon_color or self._palette.text_muted
-            paint_icon(painter, rect, image.icon_glyph, size, color)
+            paint_icon(painter, rect, image.icon_glyph, DSIconSize.MD, color)
             return
         pixmap = image.pixmap
         if pixmap is not None:
@@ -290,6 +307,8 @@ class _DSSearchDelegate(QStyledItemDelegate):
             (name[start:end], self._match_font),
             (name[end:], self._name_font),
         ):
+            if not text:
+                continue
             painter.setFont(font)
             painter.drawText(
                 QRectF(left, area.top(), right - left, area.height()),

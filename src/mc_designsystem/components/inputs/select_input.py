@@ -23,9 +23,10 @@ from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSIconSize, DSPalette, qs
 
 from ._drop_icon import DROP_DOWN_W, paint_drop_icon
 from ._internal.search import (
-    ACTION_ROLE,
     CODE_ROLE,
+    CTA_ROLE,
     EMPTY_ROLE,
+    IMAGE_ROLE,
     ROW_ROLE,
     SEARCH_ROLE,
     TRAILING_ROLE,
@@ -34,6 +35,7 @@ from ._internal.search import (
     _DSSearchPopup,
 )
 from .base import _RING, DSInputBase
+from .types import DSSelectCTA
 
 _PLACEHOLDER = "— Selecione —"
 _ITEM_PADDING = "6px 9px"
@@ -85,8 +87,8 @@ class DSSelectInput(DSInputBase):
     chave escolhida, ou `None` quando a seleção é limpa.
 
     Na busca, o trecho do nome que casa com o texto digitado sai em negrito e o `trailing` da opção
-    fica no fim da linha. `set_footer` fixa um rodapé na lista e `set_empty_action` oferece uma linha
-    de ação quando nada casa, avisada por `empty_action_triggered`.
+    fica no fim da linha. `set_footer` fixa um rodapé na lista e `set_ctas` acrescenta botões a ela, como
+    linhas; o acionado chega por `cta_triggered`, com a `key` dele e o texto digitado.
 
     Quando usar:
         - Para escolher uma opção de uma lista conhecida.
@@ -112,8 +114,8 @@ class DSSelectInput(DSInputBase):
     )
     state.set_searchable(True)
     state.set_footer(lambda text, count: f"{count} estados")
-    state.set_empty_action(lambda text: f"Adicionar {text}")
-    state.empty_action_triggered.connect(on_add)
+    state.set_ctas([DSSelectCTA("add", lambda text: f"Adicionar {text}")])
+    state.cta_triggered.connect(on_cta)
     state.current_changed.connect(on_state)
     ```
     """
@@ -126,7 +128,7 @@ class DSSelectInput(DSInputBase):
     )
 
     current_changed = pyqtSignal(object)
-    empty_action_triggered = pyqtSignal(str)
+    cta_triggered = pyqtSignal(object, str)
 
     def __init__(
         self,
@@ -152,11 +154,12 @@ class DSSelectInput(DSInputBase):
         self._browse_max_items = _BROWSE_MAX_ITEMS
         self._search_max_items = _SEARCH_MAX_ITEMS
         self._empty_message: str | None = None
-        self._empty_action: Callable[[str], str] | None = None
-        self._empty_image: DSImage | None = None
+        self._ctas: tuple[DSSelectCTA, ...] = ()
+        self._cta_images: dict[Hashable, DSImage | None] = {}
         self._footer: Callable[[str, int], str | None] | None = None
         self._search_model = QStandardItemModel(self._combo)
         self._typed = ""
+        self._term = ""
         self._completer: _DSCompleter | None = None
         self._delegate: _DSSearchDelegate | None = None
         self._fill(options)
@@ -274,21 +277,28 @@ class DSSelectInput(DSInputBase):
         """Define a mensagem exibida quando a busca não encontra nada."""
         self._empty_message = message
 
-    def set_empty_action(
-        self, label: Callable[[str], str] | None, image: DSImage | None = None
-    ) -> None:
-        """Define a linha de ação da busca sem resultado, que tem precedência sobre `empty_message`.
+    @property
+    def ctas(self) -> tuple[DSSelectCTA, ...]:
+        """Botões da lista de busca, na ordem exibida."""
+        return self._ctas
 
-        `label` recebe o texto digitado, sem espaços nas pontas, e devolve o rótulo da linha. Clique ou
-        Enter emite `empty_action_triggered` com esse texto e fecha a lista; `None` remove a ação.
+    def set_ctas(self, ctas: Sequence[DSSelectCTA]) -> None:
+        """Substitui os botões da lista de busca; vazio os remove e chaves repetidas levantam `ValueError`.
+
+        Quando a busca não encontra nada, os botões tomam o lugar de `empty_message`, a não ser que
+        só existam os de `always_shown`. Clique ou Enter emite `cta_triggered` e fecha a lista; sem
+        linha destacada, o Enter aciona o primeiro que não seja `always_shown`.
         """
-        self._empty_action = label
-        # Reduzida uma vez só: `sized` devolve uma imagem nova, que recarregaria a cada pintura.
-        self._empty_image = (
-            image.sized(DSIconSize.MD, DSIconSize.MD)
-            if image is not None and not image.is_icon
-            else image
-        )
+        if len({cta.key for cta in ctas}) != len(ctas):
+            raise ValueError("Duplicate CTA keys")
+        self._ctas = tuple(ctas)
+        # Reduzidas uma vez só: `sized` devolve uma imagem nova, que recarregaria a cada pintura.
+        self._cta_images = {
+            cta.key: cta.image
+            if cta.image is None or cta.image.is_icon
+            else cta.image.sized(DSIconSize.MD, DSIconSize.MD)
+            for cta in ctas
+        }
         self._refresh_open_list(self._open_term())
 
     def set_footer(self, footer: Callable[[str, int], str | None] | None) -> None:
@@ -374,9 +384,9 @@ class DSSelectInput(DSInputBase):
             elif (
                 event.type() == QEvent.Type.KeyPress
                 and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
-                and watched.model().index(0, 0).data(ACTION_ROLE)
+                and (cta := watched.enter_index().data(CTA_ROLE)) is not None
             ):
-                self._trigger_empty_action()
+                self._trigger_cta(cta)
                 return True
             return super().eventFilter(watched, event)
         if (
@@ -456,7 +466,7 @@ class DSSelectInput(DSInputBase):
         popup.installEventFilter(self)
         # Conectado depois do completer: a ação roda quando ele já terminou de escrever no campo.
         popup.clicked.connect(self._on_popup_clicked)
-        self._delegate = _DSSearchDelegate(self.palette, completer, popup)
+        self._delegate = _DSSearchDelegate(self.palette, completer)
         popup.setItemDelegate(self._delegate)
         self._completer = completer
         ds_apply_part_name(popup, self._identifier, DSIdentifierPart.POPUP)
@@ -545,59 +555,76 @@ class DSSelectInput(DSInputBase):
             popup.move(target)
 
     def _prepare_suggestions(self, text: str) -> None:
-        model = self._search_model
-        last = model.rowCount() - 1
-        extra = (
-            model.item(last)
-            if last >= 0 and model.item(last).data(EMPTY_ROLE) is not None
-            else None
-        )
-        limit = self._search_max_items if text else self._browse_max_items
-        self._completer.setMaxVisibleItems(limit)
+        self._term = text.strip()
         names = [
-            model.item(row).data(SEARCH_ROLE).lower()
-            for row in range(model.rowCount() - (extra is not None))
+            item.data(SEARCH_ROLE).lower()
+            for item in map(self._search_model.item, range(len(self._options)))
         ]
         needle = text.lower()
         matches = sum(needle in name for name in names)
         footer = None if self._footer is None else self._footer(text, matches)
-        # Um espaço sobrando no fim não pode oferecer a criação do que já existe.
-        term = needle.strip()
-        message = None
-        if (
-            self._empty_action is not None
-            and term
-            and not any(term in name for name in names)
-        ):
-            message = self._empty_action(text.strip()) or None
-        action = message is not None
-        if not action and not matches:
-            if text and self._empty_message is not None:
-                message = self._empty_message
-            elif footer is not None:
-                message = ""
-        rows = min(limit, matches or int(bool(message)))
-        self._completer.popup().set_footer(
+        ctas = self._offered_ctas(names)
+        message = self._message_for(text, matches, ctas, footer)
+
+        self._search_model.setRowCount(len(self._options))
+        if message is not None:
+            self._append_row(text, message)
+        for cta, label in ctas:
+            self._append_row(text, label, cta)
+
+        limit = self._search_max_items if text else self._browse_max_items
+        self._completer.setMaxVisibleItems(limit)
+        popup = self._completer.popup()
+        popup.default_row = next(
+            (row for row, (cta, _) in enumerate(ctas) if not cta.always_shown), None
+        )
+        height = self._delegate.row_height
+        popup.set_footer(
             footer,
             self._frame.width() - 2 * _RING,
-            rows * self._delegate.row_height,
-            self._delegate.row_height,
+            min(limit, matches + len(ctas) + bool(message)) * height,
+            height,
             self.screen().availableGeometry().bottom() - self._popup_position().y(),
         )
-        self._delegate.action_image = self._empty_image
 
-        if message is None:
-            if extra is not None:
-                model.removeRow(last)
-            return
-        item = extra or QStandardItem()
+    def _offered_ctas(self, names: list[str]) -> list[tuple[DSSelectCTA, str]]:
+        # Um espaço sobrando no fim não pode oferecer a criação do que já existe.
+        term = self._term.lower()
+        missing = bool(term) and not any(term in name for name in names)
+        labels = (
+            (cta, cta.label(self._term))
+            for cta in self._ctas
+            if missing or cta.always_shown
+        )
+        return [(cta, label) for cta, label in labels if label is not None]
+
+    def _message_for(
+        self,
+        text: str,
+        matches: int,
+        ctas: list[tuple[DSSelectCTA, str]],
+        footer: str | None,
+    ) -> str | None:
+        """Texto da linha sem opção; vazio só mantém a lista aberta para o rodapé."""
+        if matches or any(not cta.always_shown for cta, _ in ctas):
+            return None
+        if text and self._empty_message is not None:
+            return self._empty_message
+        return "" if footer is not None and not ctas else None
+
+    def _append_row(
+        self, term: str, label: str, cta: DSSelectCTA | None = None
+    ) -> None:
+        item = QStandardItem()
         item.setEditable(False)
-        item.setEnabled(action)
-        item.setData(message, EMPTY_ROLE)
-        item.setData(action, ACTION_ROLE)
-        item.setData(text, SEARCH_ROLE)
-        if extra is None:
-            model.appendRow(item)
+        item.setEnabled(cta is not None)
+        item.setData(label, EMPTY_ROLE)
+        # O próprio termo, para a linha nunca ser filtrada.
+        item.setData(term, SEARCH_ROLE)
+        if cta is not None:
+            item.setData(cta, CTA_ROLE)
+            item.setData(self._cta_images[cta.key], IMAGE_ROLE)
+        self._search_model.appendRow(item)
 
     def _on_text_edited(self, text: str) -> None:
         self._typed = text
@@ -620,12 +647,15 @@ class DSSelectInput(DSInputBase):
         self._combo.lineEdit().setText(self._options[row].text)
 
     def _on_popup_clicked(self, index: QModelIndex) -> None:
-        if index.data(ACTION_ROLE):
-            self._trigger_empty_action()
+        cta = index.data(CTA_ROLE)
+        if cta is not None:
+            self._trigger_cta(cta)
 
-    def _trigger_empty_action(self) -> None:
+    def _trigger_cta(self, cta: DSSelectCTA) -> None:
         self._completer.popup().hide()
-        self.empty_action_triggered.emit(self._typed.strip())
+        # O completer escreve o termo no campo, vazio ao navegar sem digitar.
+        self._combo.lineEdit().setText(self._typed)
+        self.cta_triggered.emit(cta.key, self._term)
 
     def _commit_text(self) -> None:
         line = self._combo.lineEdit()
