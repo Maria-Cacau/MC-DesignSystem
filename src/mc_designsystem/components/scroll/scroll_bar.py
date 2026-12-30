@@ -2,7 +2,8 @@
 
 from typing import override
 
-from PyQt6.QtCore import Qt
+from PyQt6.QtCore import QSize, Qt
+from PyQt6.QtGui import QShowEvent
 from PyQt6.QtWidgets import QAbstractScrollArea, QScrollBar
 
 from mc_designsystem.helpers import DSHoverable, DSIdentifiable
@@ -55,10 +56,30 @@ class DSScrollBar(DSPaletteable, DSIdentifiable, DSHoverable, QScrollBar):
         super().__init__(orientation, parent)
         self._setup_palette(palette)
         self.setProperty(_HOVER_PROPERTY, False)
-        self._apply_palette()
+        self._is_styled = False
         self._init_identifier(identifier)
 
+    @override
+    def sizeHint(self) -> QSize:
+        # A área mede a barra escondida para montar o layout, antes de a folha de estilo existir.
+        hint = super().sizeHint()
+        if self.orientation() is Qt.Orientation.Vertical:
+            hint.setWidth(_BAR_THICKNESS)
+        else:
+            hint.setHeight(_BAR_THICKNESS)
+        return hint
+
+    @override
+    def showEvent(self, event: QShowEvent) -> None:
+        # Só a barra que aparece paga a folha de estilo: a maioria das áreas nunca mostra a sua.
+        if not self._is_styled:
+            self._is_styled = True
+            self._apply_palette()
+        super().showEvent(event)
+
     def _apply_palette(self) -> None:
+        if not self._is_styled:
+            return
         self.setStyleSheet(_bar_style(self.palette, self.orientation()))
 
     @override

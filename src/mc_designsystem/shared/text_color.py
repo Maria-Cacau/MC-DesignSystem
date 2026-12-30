@@ -4,7 +4,7 @@ from typing import override
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QPainter, QPaintEvent
-from PyQt6.QtWidgets import QStyle
+from PyQt6.QtWidgets import QLabel, QStyle
 
 from mc_designsystem.tokens import qss_color
 
@@ -49,3 +49,7 @@ class DSTextColorable:
         painter.setPen(self._text_color)
         painter.drawText(self.contentsRect(), flags, text)
         painter.end()
+
+
+class DSColoredLabel(DSTextColorable, QLabel):
+    """`QLabel` com o `DSTextColorable`: existe só para o texto receber a cor pelo mixin."""

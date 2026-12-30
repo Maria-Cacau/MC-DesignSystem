@@ -17,7 +17,6 @@
 - Set focus goes to the editor
 """
 
-from tests.support.text_color import text_color
 from dataclasses import FrozenInstanceError
 
 import pytest
@@ -33,6 +32,7 @@ from mc_designsystem.components import (
     DSTextInput,
 )
 from mc_designsystem.tokens import COLORS, DSStatusType
+from tests.support.text_color import text_color
 
 
 @pytest.fixture
@@ -43,11 +43,6 @@ def make(qtbot):
         return field
 
     return build
-
-
-def foreground(label):
-    label.ensurePolished()
-    return QWidget.palette(label).color(QPalette.ColorRole.WindowText)
 
 
 class TestInputBase:
@@ -74,7 +69,7 @@ class TestInputBase:
         field.set_required(True)
         # Then
         assert not field._mark.isHidden()
-        assert foreground(field._mark) == COLORS.status_error_fg
+        assert text_color(field._mark) == COLORS.status_error_fg
         # When
         field.set_required(False)
         # Then
@@ -109,7 +104,7 @@ class TestInputBase:
         # Then
         placeholder = field._edit.palette().color(QPalette.ColorRole.PlaceholderText)
         assert text_color(field._message) == DSStatusType.ERROR.color
-        assert foreground(field._label) == field.palette.text_muted
+        assert text_color(field._label) == field.palette.text_muted
         assert placeholder == field.palette.text_subtle
 
     def test_long_message_wraps_and_the_field_grows_taller(self, qtbot):
