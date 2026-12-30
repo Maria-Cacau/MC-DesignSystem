@@ -1,9 +1,10 @@
 """Rótulo de texto com tipografia do design system."""
 
+from math import ceil
 from typing import override
 
 from PyQt6.QtCore import QMargins, QPointF, QRectF, QSize, Qt
-from PyQt6.QtGui import QColor, QPainter, QPaintEvent, QResizeEvent
+from PyQt6.QtGui import QColor, QFontMetricsF, QPainter, QPaintEvent, QResizeEvent
 from PyQt6.QtWidgets import QLabel
 
 from mc_designsystem.helpers import DSIdentifiable
@@ -205,7 +206,8 @@ class DSLabel(DSImageable, DSPaletteable, DSIdentifiable, QLabel):
         if self._number_of_lines == 1:
             # O texto do `QLabel` pode já estar cortado, e a medida dele manteria o corte.
             margins = super().contentsMargins()
-            text = self.fontMetrics().horizontalAdvance(self._display_text()) + 1
+            metrics = QFontMetricsF(self.font())
+            text = ceil(metrics.horizontalAdvance(self._display_text()))
             hint.setWidth(margins.left() + text + margins.right())
         return hint.expandedTo(QSize(0, self._image_height()))
 
