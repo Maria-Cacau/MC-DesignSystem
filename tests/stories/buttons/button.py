@@ -82,6 +82,7 @@ STORIES = [
     *_stories_of("secondary", DSButtonType.SECONDARY),
     *_stories_of("destructive", DSButtonType.DESTRUCTIVE),
     *_stories_of("icon", DSButtonType.ICON),
+    *_stories_of("text", DSButtonType.TEXT),
     DSStory(
         DSButton,
         "primary-height-26",
