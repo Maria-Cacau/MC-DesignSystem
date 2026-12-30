@@ -35,7 +35,7 @@
 - Identifier names the links part
 - Icon sits in the middle of the notice, or on the first line when asked, also with a taller
   trailing widget, after toggling, adding and removing the image
-- Text and links stay together when the trailing widget is taller
+- Text and links stay together, centred, when the trailing widget is taller
 - Notice keeps the height of its content next to a table
 - Height is right immediately after set text and set links
 
@@ -76,12 +76,6 @@ DATE = DSNoticeLink("delivery_date", "Data de entrega")
 PHONE = DSNoticeLink("phone", "Telefone")
 LONG_TEXT = "O pedido tem campos obrigatórios em branco e não pode ser enviado. " * 3
 WIDTH = 420
-STRETCHED_TEXT = pytest.mark.xfail(
-    strict=True,
-    raises=AssertionError,
-    reason="ao lado de um trailing alto, o texto curto desce dentro da coluna "
-    "e o ícone fica acima da primeira linha",
-)
 
 
 def _links_label(notice):
@@ -685,8 +679,8 @@ class TestNoticeIconAlignment:
     @pytest.mark.parametrize(
         ("text", "links"),
         [
-            pytest.param("Falta o telefone.", (), marks=STRETCHED_TEXT),
-            pytest.param("Falta o telefone.", (PHONE,), marks=STRETCHED_TEXT),
+            ("Falta o telefone.", ()),
+            ("Falta o telefone.", (PHONE,)),
             (LONG_TEXT, ()),
             (LONG_TEXT, (PHONE,)),
         ],
@@ -714,6 +708,27 @@ class TestNoticeIconAlignment:
         line_center = self._ink_center(image, _rect(notice, _text_label(notice)))
         # Then
         assert icon_center == pytest.approx(line_center, abs=3)
+
+    @pytest.mark.parametrize("on_first_line", [False, True])
+    @pytest.mark.parametrize("links", [(), (PHONE,)])
+    def test_text_block_is_centered_beside_a_taller_trailing(
+        self, make_notice, links, on_first_line
+    ):
+        # When
+        notice = _show(
+            self._make(
+                make_notice,
+                "Falta o telefone.",
+                links=links,
+                trailing=SizedWidgetStub(40, 160),
+                icon_on_first_line=on_first_line,
+            )
+        )
+        # Then
+        top = _rect(notice, _text_label(notice)).top()
+        last = _links_label(notice) if links else _text_label(notice)
+        bottom = _rect(notice, last).bottom() + 1
+        assert (top + bottom) / 2 == pytest.approx(notice.height() / 2, abs=1)
 
     def test_icon_taller_than_the_line_shares_its_center(self, make_notice, small_text):
         # When
