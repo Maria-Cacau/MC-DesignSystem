@@ -43,7 +43,7 @@ _CENTER = Qt.AlignmentFlag.AlignHCenter
 
 
 class _DSEmptyStateLabel(DSTextColorable, QLabel):
-    pass
+    """`QLabel` com o `DSTextColorable`: existe só para o texto receber a cor pelo mixin."""
 
 
 class DSEmptyState(DSImageable, DSContainer):
