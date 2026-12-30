@@ -70,6 +70,7 @@ class DSButton(DSButtonBase, DSImageable, DSLoadingHandler, QPushButton):
 
     Quando evitar:
         - `TEXT` na ação principal ou numa que apaga: use `PRIMARY` ou `DESTRUCTIVE`.
+        - `TEXT` só com ícone: o sublinhado, único retorno visual dele, precisa de texto. Use `ICON`.
         - Para trocar de tela: use `DSSidebar` ou `DSTabs`.
         - Para escolher entre opções: use `DSSegmented` ou `DSSelectInput`.
 
