@@ -10,7 +10,8 @@ from mc_designsystem.components.scroll.scroll_bar import (
     ds_scrollbar_style,
 )
 from mc_designsystem.components.types import DSSizeMode
-from mc_designsystem.helpers import DSReadOnly, DSStyleRole, ds_style_selector
+from mc_designsystem.helpers import DSStyleRole, ds_style_selector
+from mc_designsystem.shared import DSReadOnly
 from mc_designsystem.tokens import TYPOGRAPHY, DSPalette
 
 from .base import DSInputBase
