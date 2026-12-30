@@ -66,7 +66,7 @@ TestButtonText
 - Clicks on the edges of the widget emit, whatever bevel the style reports
 - Clicks just outside the widget do nothing
 - The other types keep the click area of the style
-- A forced wider or taller widget only clicks on its content (known bug)
+- A forced wider or taller widget only clicks on its content
 - Hover underlines the text and leaving removes it
 - Press by mouse and by space underlines, and release removes it
 - Keyboard focus underlines, other focus reasons do not
@@ -961,11 +961,6 @@ class TestButtonText:
                 button, Qt.MouseButton.LeftButton, pos=QPoint(1, button.height() // 2)
             )
 
-    @pytest.mark.xfail(
-        strict=True,
-        raises=AssertionError,
-        reason="hitButton accepts the whole widget, not only the content",
-    )
     @pytest.mark.parametrize(
         ("size", "point"),
         [((300, 20), QPoint(295, 10)), ((300, 60), QPoint(150, 55))],
