@@ -22,7 +22,7 @@ from mc_designsystem.helpers import (
 from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSIconSize, DSPalette, qss_color
 
 from ._drop_icon import DROP_DOWN_W, paint_drop_icon
-from ._search import (
+from ._internal.search import (
     ACTION_ROLE,
     CODE_ROLE,
     EMPTY_ROLE,
