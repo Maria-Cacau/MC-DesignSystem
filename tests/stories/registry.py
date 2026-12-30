@@ -8,7 +8,7 @@ from tests.stories.charts import bar_chart
 from tests.stories.containers import container
 from tests.stories.details import detail_list
 from tests.stories.dialogs import dialog
-from tests.stories.feedback import empty_state, notice
+from tests.stories.feedback import empty_state, loading, notice
 from tests.stories.headers import section_header
 from tests.stories.icons import icon_label
 from tests.stories.indicators import circle, progress_bar
@@ -38,6 +38,7 @@ MODULES = (
     detail_list,
     dialog,
     empty_state,
+    loading,
     notice,
     section_header,
     icon_label,
