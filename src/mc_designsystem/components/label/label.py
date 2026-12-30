@@ -192,13 +192,13 @@ class DSLabel(DSImageable, DSPaletteable, DSIdentifiable, QLabel):
 
     def _paint_image(self, painter: QPainter, rect: QRectF) -> None:
         size = self._image_size()
-        if self._sized_image is None:
+        if self.image.is_icon:
             color = self.color or self.palette.color(self._style.text_style.role)
             image = self.image.resolved(size, color)
             rect.translate(0, image.icon_offset_y)
             paint_icon(painter, rect, image.icon_glyph, size, image.icon_color)
             return
-        pixmap = self._sized_image.pixmap
+        pixmap = self._sized_image.pixmap if self._sized_image else None
         if pixmap is not None:
             half = pixmap.deviceIndependentSize() / 2
             painter.drawPixmap(
