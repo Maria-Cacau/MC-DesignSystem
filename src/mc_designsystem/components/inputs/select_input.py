@@ -7,10 +7,7 @@ from PyQt6.QtCore import QEvent, QModelIndex, QPoint, QRect, Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 
-from mc_designsystem.components.scroll.scroll_bar import (
-    ds_scrollbar_setup,
-    ds_scrollbar_style,
-)
+from mc_designsystem.components.scroll.scroll_bar import ds_scrollbar_setup
 from mc_designsystem.components.types import DSOption
 from mc_designsystem.helpers import (
     DSIdentifierPart,
@@ -426,12 +423,11 @@ class DSSelectInput(DSInputBase):
 
     def _style_search_popup(self) -> None:
         palette = self.palette
-        ds_scrollbar_setup(self._completer.popup())
         self._completer.popup().setStyleSheet(
             f"QListView {{ background: {qss_color(palette.surface)}; "
             f"border: 1px solid {qss_color(palette.border)}; outline: 0; }}"
-            + ds_scrollbar_style(palette)
         )
+        ds_scrollbar_setup(self._completer.popup(), palette)
 
     def _paint_placeholder(self) -> None:
         line = self._combo.lineEdit()

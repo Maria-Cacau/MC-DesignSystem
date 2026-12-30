@@ -1,4 +1,4 @@
-"""Scenarios of DSScrollBar, ds_scrollbar_setup and ds_scrollbar_style (components/scroll/scroll_bar.py):
+"""Scenarios of DSScrollBar and ds_scrollbar_setup (components/scroll/scroll_bar.py):
 
 TestScrollBarHover:
 - Hover property starts false
@@ -7,24 +7,27 @@ TestScrollBarHover:
 TestScrollBarSetup:
 - Setup replaces both bars
 - Setup is idempotent
+- Setup again changes the colors
+- Setup of an area that scrolls one way adds no stylesheet
+- The corner between the bars is not painted
 
 TestScrollBarStyle:
 - Style uses palette roles
-- Style hides arrows for both orientations
+- Style hides the arrows
 - Style measures
 - Style follows palette
 
 TestScrollBarInComponents:
-- Fixed table uses ds scrollbars
-- Fixed table view carries scrollbar style
-- Area input uses ds scrollbar with style
+- Fixed table uses a ds scrollbar in its palette
+- Fit table creates no ds scrollbar
+- Area input scrollbar follows the palette
 """
 
 from dataclasses import replace
 
 import pytest
 from PyQt6.QtCore import QCoreApplication, QEvent, QPointF, Qt
-from PyQt6.QtGui import QColor, QEnterEvent
+from PyQt6.QtGui import QColor, QEnterEvent, QPalette
 from PyQt6.QtWidgets import QPlainTextEdit
 
 from mc_designsystem.components import (
@@ -33,12 +36,10 @@ from mc_designsystem.components import (
     DSTable,
     DSTableColumn,
 )
-from mc_designsystem.components.scroll import (
-    DSScrollBar,
-    ds_scrollbar_setup,
-    ds_scrollbar_style,
-)
+from mc_designsystem.components.scroll import DSScrollBar, ds_scrollbar_setup
 from mc_designsystem.tokens import DSPalette, qss_color
+
+GREEN = QColor("#00FF00")
 
 
 def send_enter(bar):
@@ -107,53 +108,93 @@ class TestScrollBarSetup:
         assert area.verticalScrollBar() is vertical
         assert area.horizontalScrollBar() is horizontal
 
+    def test_setup_again_changes_the_colors(self, qtbot):
+        # Given
+        area = QPlainTextEdit()
+        qtbot.addWidget(area)
+        ds_scrollbar_setup(area)
+        # When
+        ds_scrollbar_setup(area, replace(DSPalette(), border=GREEN))
+        # Then
+        for bar in (area.verticalScrollBar(), area.horizontalScrollBar()):
+            assert qss_color(GREEN) in bar.styleSheet()
+
+    def test_setup_of_an_area_that_scrolls_one_way_adds_no_stylesheet(self, qtbot):
+        # Given
+        area = QPlainTextEdit()
+        qtbot.addWidget(area)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        # When
+        ds_scrollbar_setup(area)
+        # Then
+        assert area.styleSheet() == ""
+
+    def test_corner_between_the_bars_is_not_painted(self, qtbot):
+        # Given
+        area = QPlainTextEdit()
+        qtbot.addWidget(area)
+        area.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
+        area.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOn)
+        area.setFrameShape(QPlainTextEdit.Shape.NoFrame)
+        colors = area.palette()
+        colors.setColor(QPalette.ColorRole.Window, GREEN)
+        area.setPalette(colors)
+        area.resize(200, 200)
+        # When
+        ds_scrollbar_setup(area)
+        area.show()
+        # Then
+        assert area.grab().toImage().pixelColor(195, 195) == GREEN
+
 
 class TestScrollBarStyle:
+    @pytest.fixture(params=list(Qt.Orientation), ids=lambda value: value.name)
+    def orientation(self, request):
+        return request.param
+
     @pytest.mark.parametrize(
         "role",
         ["border", "surface_subtle", "text_subtle", "text_muted", "fill"],
     )
-    def test_style_uses_palette_roles(self, role):
+    def test_style_uses_palette_roles(self, add, role, orientation):
+        # When
+        bar = add(DSScrollBar(orientation))
+        # Then
+        assert qss_color(getattr(DSPalette(), role)) in bar.styleSheet()
+
+    def test_style_hides_the_arrows(self, add, orientation):
+        # When
+        style = add(DSScrollBar(orientation)).styleSheet()
+        # Then
+        assert f"add-line:{orientation.name.lower()}" in style
+
+    def test_style_measures(self, add, orientation):
+        # When
+        bar = add(DSScrollBar(orientation))
+        # Then
+        is_vertical = orientation is Qt.Orientation.Vertical
+        thickness = bar.sizeHint().width() if is_vertical else bar.sizeHint().height()
+        assert thickness == 10
+        assert "24px" in bar.styleSheet()
+
+    def test_style_follows_palette(self, add, orientation):
         # Given
-        palette = DSPalette()
-        # When / Then
-        assert qss_color(getattr(palette, role)) in ds_scrollbar_style(palette)
-
-    def test_style_hides_arrows_for_both_orientations(self):
+        bar = add(DSScrollBar(orientation))
         # When
-        style = ds_scrollbar_style(DSPalette())
+        bar.set_palette(replace(DSPalette(), border=GREEN))
         # Then
-        assert "add-line:vertical" in style
-        assert "add-line:horizontal" in style
-        assert "width: 0" in style
-        assert "height: 0" in style
-
-    def test_style_measures(self):
-        # When
-        style = ds_scrollbar_style(DSPalette())
-        # Then
-        assert "width: 10px" in style
-        assert "height: 10px" in style
-        assert "min-height: 24px" in style
-        assert "min-width: 24px" in style
-
-    def test_style_follows_palette(self):
-        # Given
-        custom = QColor("#00FF00")
-        palette = replace(DSPalette(), border=custom)
-        # When
-        style = ds_scrollbar_style(palette)
-        # Then
-        assert qss_color(custom) in style
+        assert qss_color(GREEN) in bar.styleSheet()
 
 
 class TestScrollBarInComponents:
-    def test_fixed_table_uses_a_ds_scrollbar_with_style(self, big_table):
+    def test_fixed_table_uses_a_ds_scrollbar_in_its_palette(self, big_table):
         # Given
         bar = big_table._view.verticalScrollBar()
-        # When / Then
+        # When
+        big_table.set_palette(replace(DSPalette(), border=GREEN))
+        # Then
         assert isinstance(bar, DSScrollBar)
-        assert bar.styleSheet() == ds_scrollbar_style(DSPalette())
+        assert qss_color(GREEN) in bar.styleSheet()
 
     def test_fit_table_creates_no_ds_scrollbar(self, qtbot):
         # Given
@@ -162,10 +203,13 @@ class TestScrollBarInComponents:
         # When / Then
         assert table.findChildren(DSScrollBar) == []
 
-    def test_area_input_uses_ds_scrollbar_with_style(self, qtbot):
+    def test_area_input_scrollbar_follows_the_palette(self, qtbot):
         # Given
         area = DSAreaInput(label="Notes", height_mode=DSSizeMode.FIXED, min_height=80)
         qtbot.addWidget(area)
-        # When / Then
-        assert isinstance(area._edit.verticalScrollBar(), DSScrollBar)
-        assert ds_scrollbar_style(DSPalette()) in area._editor_qss(DSPalette())
+        # When
+        area.set_palette(replace(DSPalette(), border=GREEN))
+        # Then
+        bar = area._edit.verticalScrollBar()
+        assert isinstance(bar, DSScrollBar)
+        assert qss_color(GREEN) in bar.styleSheet()

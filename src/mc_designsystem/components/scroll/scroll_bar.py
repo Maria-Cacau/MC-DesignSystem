@@ -1,4 +1,4 @@
-"""Barra de rolagem do DS e o QSS que a estiliza."""
+"""Barra de rolagem do DS."""
 
 from typing import override
 
@@ -8,20 +8,24 @@ from PyQt6.QtWidgets import QAbstractScrollArea, QScrollBar
 from mc_designsystem.helpers import DSHoverable, DSIdentifiable
 from mc_designsystem.tokens import DSPalette, qss_color
 
+from ..palette import DSPaletteable
+
 _BAR_THICKNESS = 10
 _THUMB_REST = 6
 _THUMB_ACTIVE = 8
 _THUMB_MIN = 24
 _RADIUS = 4
 _HOVER_PROPERTY = "dsHover"
+# O canto entre as duas barras não é um widget: só a folha de estilo da área o alcança.
+_CORNER_STYLE = "QAbstractScrollArea::corner { background: transparent; border: none; }"
 
 
-class DSScrollBar(DSIdentifiable, DSHoverable, QScrollBar):
+class DSScrollBar(DSPaletteable, DSIdentifiable, DSHoverable, QScrollBar):
     """Barra de rolagem do DS, para qualquer widget do Qt que já rola, como uma lista ou um texto.
 
-    Duas funções a colocam no widget: `ds_scrollbar_setup` troca as barras vertical e horizontal, e
-    `ds_scrollbar_style` dá a folha de estilo com as cores da paleta. A barra escurece quando o mouse
-    entra nela, em cima da alça e ao arrastar.
+    `ds_scrollbar_setup` troca as barras vertical e horizontal do widget. A folha de estilo fica só na
+    barra, então não pesa no conteúdo que rola. A barra escurece quando o mouse entra nela, em cima da
+    alça e ao arrastar.
 
     Quando usar:
         - Para um widget do Qt que já rola: `QListWidget`, `QTreeView`, `QTextEdit`.
@@ -37,20 +41,25 @@ class DSScrollBar(DSIdentifiable, DSHoverable, QScrollBar):
     ```python
     orders = QListWidget()
     ds_scrollbar_setup(orders)
-    orders.setStyleSheet(ds_scrollbar_style(DSPalette()))
     ```
     """
 
     def __init__(
         self,
         orientation: Qt.Orientation,
+        palette: DSPalette | None = None,
         parent=None,
         *,
         identifier: str | None = None,
     ) -> None:
         super().__init__(orientation, parent)
+        self._setup_palette(palette)
         self.setProperty(_HOVER_PROPERTY, False)
+        self._apply_palette()
         self._init_identifier(identifier)
+
+    def _apply_palette(self) -> None:
+        self.setStyleSheet(_bar_style(self.palette, self.orientation()))
 
     @override
     def _on_hover_changed(self) -> None:
@@ -63,12 +72,28 @@ class DSScrollBar(DSIdentifiable, DSHoverable, QScrollBar):
         self.update()
 
 
-def ds_scrollbar_setup(area: QAbstractScrollArea) -> None:
-    """Troca as barras vertical e horizontal da `area` por `DSScrollBar`; repetir a chamada não faz nada."""
-    if not isinstance(area.verticalScrollBar(), DSScrollBar):
-        area.setVerticalScrollBar(DSScrollBar(Qt.Orientation.Vertical))
-    if not isinstance(area.horizontalScrollBar(), DSScrollBar):
-        area.setHorizontalScrollBar(DSScrollBar(Qt.Orientation.Horizontal))
+def ds_scrollbar_setup(
+    area: QAbstractScrollArea, palette: DSPalette | None = None
+) -> None:
+    """Põe uma `DSScrollBar` na vertical e na horizontal da `area`, nas cores da `palette`.
+
+    Chamar de novo só troca as cores. Defina antes a folha de estilo e a política de rolagem da `area`:
+    a que rola nos dois sentidos ganha uma regra para o canto entre as barras.
+    """
+    vertical, horizontal = area.verticalScrollBar(), area.horizontalScrollBar()
+    if isinstance(vertical, DSScrollBar):
+        vertical.set_palette(palette)
+    else:
+        area.setVerticalScrollBar(DSScrollBar(Qt.Orientation.Vertical, palette))
+    if isinstance(horizontal, DSScrollBar):
+        horizontal.set_palette(palette)
+    else:
+        area.setHorizontalScrollBar(DSScrollBar(Qt.Orientation.Horizontal, palette))
+    scrolls_both_ways = (
+        area.horizontalScrollBarPolicy() is not Qt.ScrollBarPolicy.ScrollBarAlwaysOff
+    )
+    if scrolls_both_ways and _CORNER_STYLE not in area.styleSheet():
+        area.setStyleSheet(area.styleSheet() + _CORNER_STYLE)
 
 
 def _orientation_style(
@@ -96,21 +121,19 @@ def _orientation_style(
     )
 
 
-def ds_scrollbar_style(palette: DSPalette) -> str:
-    """QSS das barras vertical e horizontal sem setas, nas cores da `palette`.
-
-    A haste tem 6px (8px no hover e no arrasto) numa barra de 10px. Aplicar no widget que contém a
-    área de rolagem, depois de `ds_scrollbar_setup`.
-    """
-    inset, inset_hot = (
-        (_BAR_THICKNESS - _THUMB_REST) // 2,
-        (_BAR_THICKNESS - _THUMB_ACTIVE) // 2,
-    )
-    vertical = _orientation_style(
-        palette, "vertical", "width", "min-height", f"0 {inset}px", f"0 {inset_hot}px"
-    )
-    horizontal = _orientation_style(
+def _bar_style(palette: DSPalette, orientation: Qt.Orientation) -> str:
+    """Folha de estilo de uma barra sem setas: a haste tem 6px, ou 8px no hover e no arrasto."""
+    inset = (_BAR_THICKNESS - _THUMB_REST) // 2
+    inset_hot = (_BAR_THICKNESS - _THUMB_ACTIVE) // 2
+    if orientation is Qt.Orientation.Vertical:
+        return _orientation_style(
+            palette,
+            "vertical",
+            "width",
+            "min-height",
+            f"0 {inset}px",
+            f"0 {inset_hot}px",
+        )
+    return _orientation_style(
         palette, "horizontal", "height", "min-width", f"{inset}px 0", f"{inset_hot}px 0"
     )
-    corner = "QAbstractScrollArea::corner { background: transparent; border: none; }"
-    return vertical + horizontal + corner

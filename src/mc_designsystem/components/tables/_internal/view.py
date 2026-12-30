@@ -12,10 +12,7 @@ from PyQt6.QtWidgets import (
     QTableView,
 )
 
-from mc_designsystem.components.scroll.scroll_bar import (
-    DSScrollBar,
-    ds_scrollbar_style,
-)
+from mc_designsystem.components.scroll.scroll_bar import DSScrollBar
 from mc_designsystem.tokens import DSPalette
 
 from ...containers._internal.card_paint import ds_card_mask
@@ -233,7 +230,7 @@ class _DSTableView(QTableView):
         self.horizontalHeader().apply_palette(palette)
         self.viewport().update()
         if isinstance(self.verticalScrollBar(), DSScrollBar):
-            self._style_scroll_bar()
+            self.verticalScrollBar().set_palette(palette)
 
     def set_sectioned(self, sectioned: bool) -> None:
         """Com seções, a view fica transparente: o cartão de cada uma é pintado pela tabela, atrás."""
@@ -249,12 +246,10 @@ class _DSTableView(QTableView):
             self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
             return
         if not isinstance(self.verticalScrollBar(), DSScrollBar):
-            self.setVerticalScrollBar(DSScrollBar(Qt.Orientation.Vertical))
-            self._style_scroll_bar()
+            self.setVerticalScrollBar(
+                DSScrollBar(Qt.Orientation.Vertical, self.palette)
+            )
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
-
-    def _style_scroll_bar(self) -> None:
-        self.verticalScrollBar().setStyleSheet(ds_scrollbar_style(self.palette))
 
     def update_row(self, row: int) -> None:
         """Redesenha só a linha."""

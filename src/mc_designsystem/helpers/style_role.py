@@ -31,8 +31,6 @@ class DSStyleRole(Enum):
     EMPTY_STATE_TITLE = "empty-state-title"
     EMPTY_STATE_MESSAGE = "empty-state-message"
     EMPTY_STATE_ACTIONS = "empty-state-actions"
-    SCROLL_AREA = "scroll-area"
-    SCROLL_CONTENT = "scroll-content"
 
 
 def ds_set_style_role(widget: QWidget, role: DSStyleRole) -> None:
