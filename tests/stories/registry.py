@@ -3,7 +3,7 @@
 from tests.stories.avatars import avatar, avatar_profile
 from tests.stories.badges import badge
 from tests.stories.buttons import button
-from tests.stories.cards import stat_card
+from tests.stories.cards import collapsible_card, stat_card
 from tests.stories.charts import bar_chart
 from tests.stories.containers import container
 from tests.stories.details import detail_list
@@ -33,6 +33,7 @@ MODULES = (
     badge,
     button,
     stat_card,
+    collapsible_card,
     bar_chart,
     container,
     detail_list,

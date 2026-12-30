@@ -197,6 +197,10 @@ class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
     def _apply_palette(self) -> None:
         self._apply_style()
 
+    def _border_color(self) -> QColor:
+        """Cor da borda; a subclasse a troca para sinalizar um estado sem mexer na sombra."""
+        return self.palette.border_subtle
+
     def _background(self) -> QColor:
         match self._style:
             case DSContainerStyle.PLAIN:
@@ -209,9 +213,7 @@ class DSContainer(DSPaletteable, DSIdentifiable, QFrame):
     def _apply_style(self) -> None:
         background = self._background()
         border = (
-            f"1px solid {qss_color(self.palette.border_subtle)}"
-            if self._bordered
-            else "none"
+            f"1px solid {qss_color(self._border_color())}" if self._bordered else "none"
         )
         # Seletor por papel de estilo: QLabel herda de QFrame, então "QFrame { }"
         # cascateia borda e fundo para os filhos.

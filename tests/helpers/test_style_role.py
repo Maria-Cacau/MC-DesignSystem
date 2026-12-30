@@ -25,6 +25,7 @@ from tests.support.identifiers import FACTORIES
 ROLE = DSStyleRole
 EXPECTED = {
     "DSAreaInput": {ROLE.INPUT_EDITOR},
+    "DSCollapsibleCard": {ROLE.CONTAINER},
     "DSContainer": {ROLE.CONTAINER},
     "DSDateInput": {ROLE.INPUT_EDITOR},
     "DSDialog": {ROLE.DIALOG, ROLE.DIALOG_BAND, ROLE.ICON_LABEL},
