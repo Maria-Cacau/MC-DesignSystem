@@ -21,6 +21,7 @@ CATALOG: dict[str, dict[str, str]] = {
         "DSStatusBar": "Barra de status",
         "DSDialog": "Diálogo",
         "DSEmptyState": "Estado vazio",
+        "DSLoading": "Carregamento",
     },
     "Dados": {
         "DSTable": "Tabela",
