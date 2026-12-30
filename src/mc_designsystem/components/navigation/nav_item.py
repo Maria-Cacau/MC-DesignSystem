@@ -4,7 +4,7 @@ from dataclasses import replace
 
 from PyQt6.QtCore import QEvent, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath
-from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QSizePolicy
+from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QSizePolicy
 
 from mc_designsystem.helpers import (
     DSHoverable,
@@ -12,7 +12,7 @@ from mc_designsystem.helpers import (
     DSIdentifierPart,
     ds_apply_part_name,
 )
-from mc_designsystem.shared import DSTextColorable
+from mc_designsystem.shared import DSColoredLabel
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -38,10 +38,6 @@ _TAG_GRAY_ALPHA = 0.12
 _BAR_WIDTH = 3
 _BAR_HEIGHT = 14
 _BAR_RADIUS = 2
-
-
-class _DSNavItemText(DSTextColorable, QLabel):
-    """`QLabel` com o `DSTextColorable`: existe só para o texto receber a cor pelo mixin."""
 
 
 class _DSNavItemButton(
@@ -78,7 +74,7 @@ class _DSNavItemButton(
         self._tag = tag
         self._tag_color = tag_color
 
-        self._text_label = _DSNavItemText(text)
+        self._text_label = DSColoredLabel(text)
         self._text_label.setAttribute(
             Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
         )
