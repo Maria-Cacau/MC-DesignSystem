@@ -33,6 +33,7 @@ from ..images._image_label import DSImageLabel
 from ..images.image import DSImage
 from ..images.imageable import DSImageable
 from ..palette import DSPaletteable
+from ._internal.notice_layout import _DSNoticeLayout
 from .types import DSNoticeLink
 
 _PADDING_V = LAYOUT.space8
@@ -45,15 +46,6 @@ _LINK_SEPARATOR = "&nbsp;&nbsp;&nbsp; "
 # Os dois lados de cada pontuação, onde o Qt quebraria o nome de um link.
 _PUNCTUATION_EDGES = re.compile(r"(?<=[^\w\s])(?=.)|(?<=.)(?=[^\w\s])")
 _WORD_JOINER = "\u2060"
-
-
-class _DSNoticeLayout(QHBoxLayout):
-    """Linha do aviso, que só disputa espaço na horizontal."""
-
-    @override
-    def expandingDirections(self) -> Qt.Orientation:
-        # As molas internas fariam o aviso dividir a altura da tela com uma tabela ao lado.
-        return Qt.Orientation.Horizontal
 
 
 class DSNotice(DSPaletteable, DSImageable, DSIdentifiable, QFrame):
