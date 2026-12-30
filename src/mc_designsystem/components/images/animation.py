@@ -23,7 +23,7 @@ class DSAnimation:
 
     @classmethod
     def from_file(cls, path: str) -> "DSAnimation":
-        """Animação lida de um arquivo."""
+        """Animação lida de um arquivo, que precisa continuar existindo enquanto ela toca."""
         return cls(lambda parent: QMovie(path, parent=parent))
 
     @classmethod
