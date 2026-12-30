@@ -4,13 +4,11 @@ from PyQt6.QtCore import QPoint, Qt
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import QAbstractScrollArea
 
-from tests.support.interactions import hover
-
 _THUMB_Y, _TRACK_Y, _DRAG = 20, 100, 70
 
 
 def _point_at(y: int):
-    return lambda area: hover(area.verticalScrollBar(), QPoint(5, y))
+    return lambda area: QTest.mouseMove(area.verticalScrollBar(), QPoint(5, y))
 
 
 def _press(area: QAbstractScrollArea) -> None:
@@ -39,5 +37,5 @@ DRAG_THE_BAR = (
     *_drag(1900, 0, _DRAG),
     *_drag(3200, _DRAG, 0),
     (4400, _release),
-    (4700, lambda area: hover(area.viewport())),
+    (4700, lambda area: QTest.mouseMove(area.viewport())),
 )
