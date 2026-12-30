@@ -1,5 +1,6 @@
 """Componentes do design system, reexportados para uso direto."""
 
+from ..shared import DSRoundable
 from .avatars import DSAvatar, DSAvatarProfile
 from .badges import DSBadge, DSBadgeSize
 from .buttons import (
@@ -38,16 +39,11 @@ from .inputs import (
 from .label import DSLabel
 from .navigation import DSNavGroup, DSNavItem, DSSidebar
 from .palette import DSPalette, DSPaletteable
-from .roundable import DSRoundable
 from .scroll import DSScrollArea, DSScrollBar, ds_scrollbar_setup, ds_scrollbar_style
 from .selectors import DSSegmented, DSSelectorBase, DSTabs
 from .status_bar import DSStatusBar
 from .tables import (
-    DSBadgeCell,
-    DSCell,
     DSCellKind,
-    DSCellOption,
-    DSSectionCell,
     DSTable,
     DSTableBadge,
     DSTableBand,
@@ -55,6 +51,6 @@ from .tables import (
     DSTableColumn,
     DSTableRow,
     DSTableSection,
-    DSTextCell,
+    DSViewCell,
 )
 from .types import DSOption, DSSizeMode

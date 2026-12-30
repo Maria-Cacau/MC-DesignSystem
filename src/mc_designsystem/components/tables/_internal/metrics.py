@@ -9,8 +9,8 @@ from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.tokens import LAYOUT, DSLabelStyle, DSPalette, DSTextStyle
 
-from ..cell import DSBadgeCell, DSCell, DSTextCell
-from ..types import DSCellKind, DSTableBadge, DSTableCell, DSTableColumn
+from ..types import DSTableBadge, DSTableCell, DSTableColumn
+from .painted_cells import DSCell
 
 CELL_PADDING_V = LAYOUT.space8 + 1  # 9px do moodboard, fora da escala de 4pt
 CELL_PADDING_H = LAYOUT.space12 + 1  # 13px do moodboard, fora da escala de 4pt
@@ -38,6 +38,11 @@ def header_font() -> QFont:
 def pad_left(column: int) -> int:
     """Padding esquerdo da célula; a primeira coluna tem um maior."""
     return CELL_PADDING_FIRST if column == 0 else CELL_PADDING_H
+
+
+def cell_content_rect(rect: QRect, column: int) -> QRect:
+    """Área do conteúdo da célula: sem o padding e sem o separador da linha."""
+    return rect.adjusted(pad_left(column), 0, -CELL_PADDING_H, -ROW_BORDER)
 
 
 def line_height(font: QFont) -> int:
@@ -69,19 +74,6 @@ def cell_text(value) -> str:
 def column_style(column: DSTableColumn) -> DSLabelStyle:
     """Estilo de texto da coluna, ou o padrão do tipo dela."""
     return column.style or column.kind.label_style
-
-
-def column_cell(column: DSTableColumn) -> DSCell | None:
-    """Célula que desenha a coluna; `None` na coluna WIDGET, que recebe widgets prontos."""
-    if column.cell is not None:
-        return column.cell
-    match column.kind:
-        case DSCellKind.WIDGET:
-            return None
-        case DSCellKind.BADGE:
-            return DSBadgeCell()
-        case _:
-            return DSTextCell(column_style(column), wrap=column.wrap)
 
 
 def column_key(column: DSTableColumn, position: int):

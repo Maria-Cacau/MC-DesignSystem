@@ -25,6 +25,8 @@ TestTableSectionCards:
 TestTableSectionHeader:
 - Section cell of the app replaces the header
 - Section cell size sets the header height
+- Section cell none restores the header
+- Section cell without text uses the section texts
 - Changing the header keeps the updated rows
 - Header fills the width past the last column
 - Column titles fill the width past the last column
@@ -35,15 +37,18 @@ TestTableSectionLimits:
 - Bands slots and factories are rejected
 - Widget cells work inside sections
 - Wrapped text grows its row
+
+TestTableSectionLiveCell:
+- Button of a row inside a section receives the click
+- Section header under the mouse shows no view
 """
 
 import pytest
-from PyQt6.QtCore import QModelIndex, QRect, QSize
+from PyQt6.QtCore import QModelIndex, QRect, QSize, Qt
 from PyQt6.QtGui import QColor, QPaintEvent, QPalette
 from PyQt6.QtWidgets import QApplication, QLabel, QPushButton, QWidget
 
 from mc_designsystem.components import (
-    DSCell,
     DSCellKind,
     DSSizeMode,
     DSTable,
@@ -52,6 +57,7 @@ from mc_designsystem.components import (
     DSTableColumn,
     DSTableRow,
     DSTableSection,
+    DSViewCell,
 )
 from mc_designsystem.components.tables._internal import metrics
 from mc_designsystem.components.tables._internal.sections import SECTION_GAP
@@ -69,20 +75,23 @@ def sections() -> list:
     ]
 
 
-class HeaderSpy(DSCell):
-    """Section header that records the sections it paints."""
+class HeaderSpy:
+    """Section header made from a view, recording the sections it is filled with."""
 
     def __init__(self, height: int = 50) -> None:
         self.painted = []
-        self._height = height
+        self.cell = DSViewCell(
+            lambda: self._view(height), self.bind, lambda value: f"<{value.key}>"
+        )
 
-    def text(self, value) -> str:
-        return f"<{value.key}>"
+    @staticmethod
+    def _view(height: int) -> QWidget:
+        view = QWidget()
+        view.setMinimumSize(1, height)
+        view.sizeHint = lambda: QSize(1, height)
+        return view
 
-    def size(self, value) -> QSize:
-        return QSize(0, self._height)
-
-    def paint(self, painter, box, value, option) -> None:
+    def bind(self, view, value) -> None:  # DSViewCell signature
         self.painted.append(value.key)
 
 
@@ -299,7 +308,7 @@ class TestTableSectionCards:
         table.fixed_height = 300
         spy = HeaderSpy()
         # When
-        table.section_cell = spy
+        table.section_cell = spy.cell
         table.resize(400, 300)
         table.grab()
         # Then
@@ -323,7 +332,7 @@ class TestTableSectionHeader:
         # Given
         spy = HeaderSpy()
         # When
-        table.section_cell = spy
+        table.section_cell = spy.cell
         table.grab()
         # Then
         assert set(spy.painted) == {"day", "a", "b"}
@@ -331,19 +340,37 @@ class TestTableSectionHeader:
 
     def test_section_cell_size_sets_the_header_height(self, table):
         # Given
-        table.section_cell = HeaderSpy(40)
+        table.section_cell = HeaderSpy(40).cell
         before = table.section_rect("a").height()
         # When
-        table.section_cell = HeaderSpy(90)
+        table.section_cell = HeaderSpy(90).cell
         # Then
         assert table.section_rect("a").height() == before + 50
+
+    def test_section_cell_none_restores_the_header(self, table):
+        # Given
+        before = table.grab().toImage()
+        table.section_cell = HeaderSpy(90).cell
+        # When
+        table.section_cell = None
+        # Then
+        assert table.section_cell is None
+        assert table.grab().toImage() == before
+
+    def test_section_cell_without_text_uses_the_section_texts(self, table):
+        # Given
+        before = table.to_text()
+        # When
+        table.section_cell = DSViewCell(QWidget, lambda view, value: None)
+        # Then
+        assert table.to_text() == before
 
     def test_changing_the_header_keeps_the_updated_rows(self, table):
         # Given
         table.update_row(0, ("3", "New"))
         table.set_row_highlight(1, DSStatusType.ERROR)
         # When
-        table.section_cell = HeaderSpy()
+        table.section_cell = HeaderSpy().cell
         table.show_header = True
         # Then
         assert table._model.rows[0] == ["3", "New"]
@@ -380,13 +407,13 @@ class TestTableSectionHeader:
         # Given
         painters = []
 
-        class BrokenCell(HeaderSpy):
-            def paint(self, painter, box, value, option):
-                painters.append(painter)
-                raise RuntimeError
+        def broken_paint(painter, box, value, option):  # cell signature
+            painters.append(painter)
+            raise RuntimeError
 
         view = table._view
-        table.section_cell = BrokenCell()
+        table.section_cell = HeaderSpy().cell
+        monkeypatch.setattr(table._model.section_cell, "paint", broken_paint)
         monkeypatch.setattr(view, "paintEvent", lambda event: None)
         # When
         with pytest.raises(RuntimeError):
@@ -475,3 +502,54 @@ class TestTableSectionLimits:
         tall: QRect = table.cell_rect(0, 0)
         assert tall.height() > table.cell_rect(1, 0).height()
         assert table.section_rect("a").contains(table.cell_rect(1, 0))
+
+
+class TestTableSectionLiveCell:
+    @pytest.fixture
+    def clicks(self):
+        return []
+
+    @pytest.fixture
+    def table(self, make, clicks):
+        class ActionView(QPushButton):
+            def bind(self, value):
+                self.setText(value)
+
+        def view():
+            button = ActionView()
+            button.clicked.connect(lambda: clicks.append(button.text()))
+            return button
+
+        return make(
+            [
+                DSTableSection("a", "#1", [("1", "Cake")]),
+                DSTableSection("b", "#2", [("2", "Candy")]),
+            ],
+            [
+                DSTableColumn("N", width=60),
+                DSTableColumn(
+                    "A", stretch=True, cell=DSViewCell(view, ActionView.bind)
+                ),
+            ],
+        )
+
+    def test_button_of_a_row_inside_a_section_receives_the_click(
+        self, table, clicks, qtbot
+    ):
+        # Given
+        index = table.cell_index(1, 1)
+        point = table._view.visualRect(index).center()
+        # When
+        table._view.entered.emit(index)
+        target = table._view.viewport().childAt(point)
+        qtbot.mouseClick(target, Qt.MouseButton.LeftButton)
+        # Then
+        assert clicks == ["Candy"]
+
+    def test_section_header_under_the_mouse_shows_no_view(self, table):
+        # Given
+        table._view.entered.emit(table.cell_index(0, 1))
+        # When
+        table._view.entered.emit(table._model.index(0, 1))
+        # Then
+        assert table._delegate.live_cell is None

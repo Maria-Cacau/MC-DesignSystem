@@ -139,7 +139,8 @@ class TestStyleRole:
     @pytest.mark.parametrize(
         "path",
         sorted((SOURCE / "components").rglob("*.py"))
-        + sorted((SOURCE / "helpers").rglob("*.py")),
+        + sorted((SOURCE / "helpers").rglob("*.py"))
+        + sorted((SOURCE / "shared").rglob("*.py")),
         ids=lambda path: str(path.relative_to(SOURCE)),
     )
     def test_no_stylesheet_selects_a_widget_by_object_name(self, path):

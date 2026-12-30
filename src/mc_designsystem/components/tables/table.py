@@ -20,26 +20,28 @@ from ..containers._internal.card_paint import ds_card_mask, ds_paint_card
 from ..types import DSSizeMode
 from ._internal.bands import _DSBand, _DSSlot
 from ._internal.cells import _DSTableCells
+from ._internal.column_cell import column_cell
 from ._internal.lazy_cells import _DSLazyCells
 from ._internal.metrics import (
     FOOTER_BORDER,
     HEADER_BORDER,
     cell_text,
-    column_cell,
     column_key,
     row_height,
 )
 from ._internal.model import _DSTableModel
+from ._internal.painted_cells import DSSectionCell
 from ._internal.sections import CARD_BORDER, _DSLine
 from ._internal.sizing import _DSTableSizing
 from ._internal.view import _DSRowDelegate, _DSTableView
-from .cell import DSCell
+from ._internal.view_cells import _DSLiveCell, _DSSectionViewPainter
 from .types import (
     DSCellKind,
     DSTableBand,
     DSTableColumn,
     DSTableRow,
     DSTableSection,
+    DSViewCell,
 )
 
 
@@ -69,7 +71,8 @@ class DSTable(DSContainer):
     Em FIT a tabela cresce até mostrar todas as linhas (a página rola); em FIXED a
     altura trava em `fixed_height` e as linhas rolam dentro da tabela.
     As células de texto e de badge são desenhadas, e só nas linhas visíveis: o total de linhas quase
-    não pesa. Para outro desenho, crie um `DSCell` e coloque em `DSTableColumn.cell`.
+    não pesa. Para outra célula, entregue uma view sua com `DSViewCell` em
+    `DSTableColumn.cell`; ela também só é desenhada nas linhas visíveis.
     `update_row` troca uma linha só.
     `set_sections` divide a tabela em seções, cada uma num cartão. Use quando a quantidade de grupos vem
     dos dados (pedidos, dias): uma tabela por grupo pesa a partir de algumas dezenas.
@@ -134,8 +137,10 @@ class DSTable(DSContainer):
             raise ValueError("A WIDGET column does not take a cell")
         self._columns = [replace(column) for column in columns]
 
-        renderers = [column_cell(column) for column in self._columns]
+        self._renderers = [column_cell(column) for column in self._columns]
+        renderers = self._renderers
 
+        self._section_cell: DSViewCell | None = None
         self._model = _DSTableModel(self._columns, renderers)
         self._view = _DSTableView(
             self._model, self._columns, self.palette, row_height(renderers)
@@ -145,6 +150,16 @@ class DSTable(DSContainer):
         )
         self._view.setItemDelegate(self._delegate)
         self._view.scrolled.connect(self._update_cards)
+        # Antes do hover: esconder a view real faz o Qt avisar que o mouse saiu, o que apagaria o destaque.
+        if any(column.cell is not None for column in self._columns):
+            _DSLiveCell(
+                self,
+                self._view,
+                self._model,
+                self._delegate,
+                self._columns,
+                lambda: self.identifier,
+            )
         self._view.entered.connect(self._on_hover)
         self._view.left.connect(lambda: self._on_hover(QModelIndex()))
         self._header_slot: _DSSlot | None = None
@@ -195,16 +210,20 @@ class DSTable(DSContainer):
         return self._model.sections
 
     @property
-    def section_cell(self) -> DSCell:
-        """Célula que desenha o cabeçalho das seções e das faixas; o valor dela é a própria seção.
+    def section_cell(self) -> DSViewCell | None:
+        """View do app no lugar do cabeçalho das seções e das faixas; `None` é o cabeçalho do DS.
 
-        A altura do cabeçalho é a de `size`, e em `paint` o `box` é o cabeçalho inteiro.
+        `bind` recebe a própria `DSTableSection` ou `DSTableBand`. A view ocupa o cabeçalho inteiro, sem
+        padding, e a altura dela vale para todos. Ela só é desenhada: um botão ali não recebe clique.
         """
-        return self._model.section_cell
+        return self._section_cell
 
     @section_cell.setter
-    def section_cell(self, cell: DSCell) -> None:
-        self._model.section_cell = cell
+    def section_cell(self, cell: DSViewCell | None) -> None:
+        self._section_cell = cell
+        self._model.section_cell = (
+            DSSectionCell() if cell is None else _DSSectionViewPainter(cell)
+        )
         if self._is_sectioned:
             self._sizing.apply_section_heights()
             self._sizing.apply_height()
@@ -480,15 +499,16 @@ class DSTable(DSContainer):
     def _row_text(self, row: int) -> str:
         if not self._model.is_item(row):
             return self._model.section_cell.text(self._model.section_at(row))
-        values = self._model.values(row)
         return "\t".join(
-            cell_text(value)
-            if value is None
-            or position >= len(self._columns)
-            or self._columns[position].cell is None
-            else self._columns[position].cell.text(value)
-            for position, value in enumerate(values)
+            self._value_text(position, value)
+            for position, value in enumerate(self._model.values(row))
         )
+
+    def _value_text(self, position: int, value) -> str:
+        column = self._columns[position] if position < len(self._columns) else None
+        if column is None or column.cell is None or value is None:
+            return cell_text(value)
+        return self._renderers[position].text(value)
 
     # ── Seções ───────────────────────────────────────────────────────────────
 

@@ -1,4 +1,4 @@
-"""Scenarios of the table cells (components/tables/cell.py):
+"""Scenarios of the table cells (components/tables/_internal/painted_cells.py):
 
 - Option places the content by the alignment
 - Text cell size follows the text
@@ -14,13 +14,15 @@ from PyQt6.QtGui import QColor, QImage, QPainter
 
 from mc_designsystem.components import (
     DSBadge,
-    DSBadgeCell,
-    DSCellOption,
     DSTableBadge,
-    DSTextCell,
 )
 from mc_designsystem.components.badges import badge as badge_module
-from mc_designsystem.components.tables import cell as cell_module
+from mc_designsystem.components.tables._internal import painted_cells
+from mc_designsystem.components.tables._internal.painted_cells import (
+    DSBadgeCell,
+    DSCellOption,
+    DSTextCell,
+)
 from mc_designsystem.tokens import DSCorner, DSLabelStyle, DSPalette, DSStatusType
 from tests.support.pixels import ink_bounds
 from tests.support.values import BLUE
@@ -103,7 +105,7 @@ class TestBadgeCell:
     ):
         # Given
         calls = []
-        for module in (badge_module, cell_module):
+        for module in (badge_module, painted_cells):
             monkeypatch.setattr(
                 module,
                 "ds_paint_badge",

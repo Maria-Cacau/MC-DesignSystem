@@ -6,9 +6,9 @@ from PyQt6.QtCore import QAbstractTableModel, QModelIndex, Qt
 
 from mc_designsystem.tokens import DSStatusType
 
-from ..cell import DSCell, DSSectionCell
 from ..types import DSTableBand, DSTableColumn, DSTableRow, DSTableSection
 from .metrics import ALIGN_V, HEADER_STYLE
+from .painted_cells import DSCell, DSSectionCell
 from .sections import _DSLine, _DSSectionLines
 
 
