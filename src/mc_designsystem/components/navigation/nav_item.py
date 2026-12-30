@@ -4,23 +4,20 @@ from dataclasses import replace
 
 from PyQt6.QtCore import QEvent, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath
-from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QLabel, QSizePolicy
+from PyQt6.QtWidgets import QAbstractButton, QHBoxLayout, QSizePolicy
 
 from mc_designsystem.helpers import (
     DSHoverable,
     DSIdentifiable,
     DSIdentifierPart,
-    DSStyleRole,
     ds_apply_part_name,
-    ds_set_style_role,
-    ds_style_selector,
 )
+from mc_designsystem.shared import DSColoredLabel
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
     DSIconSize,
     DSPalette,
-    qss_color,
     with_alpha,
 )
 
@@ -77,8 +74,7 @@ class _DSNavItemButton(
         self._tag = tag
         self._tag_color = tag_color
 
-        self._text_label = QLabel(text)
-        ds_set_style_role(self._text_label, DSStyleRole.NAV_ITEM_TEXT)
+        self._text_label = DSColoredLabel(text)
         self._text_label.setAttribute(
             Qt.WidgetAttribute.WA_TransparentForMouseEvents, True
         )
@@ -98,8 +94,7 @@ class _DSNavItemButton(
         self._layout.addWidget(self._text_label, 1)
         self._layout.addWidget(self._tag_badge)
 
-        self._apply_image()
-        self._sync_tag()
+        self._sync_icon()
         self._apply_state()
         self.toggled.connect(lambda _: self._apply_state())
         self._init_identifier(identifier)
@@ -225,9 +220,7 @@ class _DSNavItemButton(
         if self.isChecked():
             font.setWeight(QFont.Weight.DemiBold)
         self._text_label.setFont(font)
-        self._text_label.setStyleSheet(
-            f"{ds_style_selector(DSStyleRole.NAV_ITEM_TEXT)} {{ color: {qss_color(color)}; background: transparent; border: none; }}"
-        )
+        self._text_label._set_text_color(color)
         if self._icon_label is not None:
             self._icon_label.set_color(color)
         self.setCursor(
