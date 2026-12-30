@@ -6,7 +6,8 @@ TestLoadingPlayback:
 - Pause asked by the caller survives hide and show, and can be asked before the first show
 - Play asked while hidden only starts once shown
 - Pause and play continue from the current frame
-- Unreadable animation never plays and draws nothing
+- Unreadable animation never plays
+- Unreadable animation paints nothing and raises no Qt warning
 - A file with a finite number of loops repeats forever, from a file and from bytes
 - A single frame file is not restarted
 
@@ -18,16 +19,18 @@ TestLoadingAnimation:
 TestLoadingBox:
 - Default and custom box, and the box can change later
 - The animation keeps its proportion, centered in the box
+- On a 2x screen the animation keeps its logical size
 - A new frame is repainted
 
 TestLoadingText:
 - No text by default
 - Text is shown, replaced and removed
+- Long text wraps and stays whole
 - Empty text keeps the line
 
 TestLoadingLayout:
 - Animation is centered and the text sits centered 16 px below it
-- No background is painted
+- No background is painted, outside the box or around the frame inside it
 - Text uses the muted color of the palette, set in the constructor or later
 - Parent is the given widget
 
@@ -35,18 +38,20 @@ TestLoadingIdentifier:
 - Identifier names the root, the animation and the text
 - Set identifier none clears the parts
 
-Left out: pixel looks (snapshots), sharpness on 2x screens, and the sources of DSAnimation
+Left out: pixel looks (snapshots), sharpness on real 2x screens, and the sources of DSAnimation
 (test_animation.py).
 """
 
 import pytest
-from PyQt6.QtCore import QEvent, QObject, QPoint
-from PyQt6.QtGui import QColor, QMovie, QPalette
+from PyQt6.QtCore import QEvent, QPoint, Qt
+from PyQt6.QtGui import QColor, QImage, QMovie, QPalette
 from PyQt6.QtWidgets import QApplication, QLabel, QVBoxLayout, QWidget
 
 from mc_designsystem.components import DSAnimation, DSLoading
 from mc_designsystem.tokens import DSPalette
+from tests.mocks.paint_spy import PaintSpy
 from tests.support.images import animated_bytes, loading_animation
+from tests.support.pixels import ink_bounds
 
 PLAYING = QMovie.MovieState.Running
 PAUSED = QMovie.MovieState.Paused
@@ -98,33 +103,25 @@ def flush_deleted() -> None:
 
 def painted_area(widget: QWidget, color: str) -> tuple[int, int, int, int] | None:
     """Bounding box (x, y, width, height) of the pixels close to `color`."""
-    image = widget.grab().toImage()
     wanted = QColor(color).getRgb()[:3]
-    points = [
-        (x, y)
-        for x in range(image.width())
-        for y in range(image.height())
-        if all(
-            abs(a - b) < 40
-            for a, b in zip(image.pixelColor(x, y).getRgb()[:3], wanted, strict=True)
-        )
-    ]
-    if not points:
+    bounds = ink_bounds(
+        widget.grab().toImage(),
+        lambda pixel: all(
+            abs(a - b) < 40 for a, b in zip(pixel.getRgb()[:3], wanted, strict=True)
+        ),
+    )
+    if bounds is None:
         return None
-    xs, ys = zip(*points, strict=True)
-    return min(xs), min(ys), max(xs) - min(xs) + 1, max(ys) - min(ys) + 1
+    left, top, right, bottom = bounds
+    return left, top, right - left + 1, bottom - top + 1
 
 
-class PaintCounter(QObject):
-    def __init__(self, widget: QWidget):
-        super().__init__(widget)
-        self.count = 0
-        widget.installEventFilter(self)
-
-    def eventFilter(self, watched, event):
-        if event.type() is QEvent.Type.Paint:
-            self.count += 1
-        return False
+def own_painting(widget: QWidget) -> tuple[int, int, int, int] | None:
+    """Bounds of what the widget's own paint event draws, without any background."""
+    image = QImage(widget.size(), QImage.Format.Format_ARGB32)
+    image.fill(Qt.GlobalColor.transparent)
+    widget.render(image, flags=QWidget.RenderFlag.DrawChildren)
+    return ink_bounds(image, lambda pixel: pixel.alpha() > 0)
 
 
 class TestLoadingPlayback:
@@ -256,18 +253,24 @@ class TestLoadingPlayback:
         # Then
         assert movie_of(loading).currentFrameNumber() == 5
 
-    def test_unreadable_animation_never_plays_and_draws_nothing(
-        self, make_loading, qtlog
-    ):
+    def test_unreadable_animation_never_plays(self, make_loading):
         # Given
         loading = make_loading(DSAnimation.from_bytes(b"not an image"))
         loading.show()
         loading.pause()
         # When
         loading.play()
-        box_of(loading).grab()
         # Then
         assert movie_of(loading).state() is STOPPED
+
+    def test_unreadable_animation_paints_nothing(self, make_loading, qtlog):
+        # Given
+        loading = make_loading(DSAnimation.from_bytes(b"not an image"))
+        loading.show()
+        # When
+        painted = own_painting(box_of(loading))
+        # Then
+        assert painted is None
         assert [
             record.message
             for record in qtlog.records
@@ -279,7 +282,7 @@ class TestLoadingPlayback:
         self, make_loading, qtbot, tmp_path, source
     ):
         # Given
-        data = animated_bytes([RED, BLUE, "#00ff00"], loop=None)
+        data = animated_bytes([RED, BLUE], loop=None)
         path = tmp_path / "once.gif"
         path.write_bytes(data)
         animation = (
@@ -293,7 +296,7 @@ class TestLoadingPlayback:
         # When
         loading.show()
         # Then
-        qtbot.waitUntil(lambda: len(frames) >= 9, timeout=3000)
+        qtbot.waitUntil(lambda: len(frames) >= 6, timeout=3000)
         assert movie_of(loading).state() is PLAYING
         loading.pause()
         movie_of(loading).stop()
@@ -385,7 +388,7 @@ class TestLoadingAnimation:
         loading.show()
         qtbot.waitExposed(loading)
         QApplication.processEvents()
-        paints = PaintCounter(box_of(loading))
+        paints = PaintSpy(box_of(loading))
         # When
         loading.set_animation(DSAnimation.from_bytes(b"not an image"))
         flush_deleted()
@@ -436,6 +439,17 @@ class TestLoadingBox:
         # Then
         assert area == expected
 
+    def test_animation_keeps_its_logical_size_on_a_2x_screen(
+        self, make_loading, monkeypatch
+    ):
+        # Given
+        loading = make_loading(solid(RED), width=100, height=100)
+        monkeypatch.setattr(box_of(loading), "devicePixelRatioF", lambda: 2.0)
+        # When
+        area = painted_area(box_of(loading), RED)
+        # Then
+        assert area == (0, 25, 100, 50)
+
     def test_a_new_frame_is_repainted(self, make_loading, qtbot):
         # Given
         loading = make_loading()
@@ -443,7 +457,7 @@ class TestLoadingBox:
         loading.show()
         qtbot.waitExposed(loading)
         QApplication.processEvents()
-        paints = PaintCounter(box_of(loading))
+        paints = PaintSpy(box_of(loading))
         # When
         advance(movie_of(loading), 3)
         # Then
@@ -487,6 +501,19 @@ class TestLoadingText:
         assert label_of(loading).text() == ""
         assert label_of(loading).isHidden()
 
+    def test_long_text_wraps_whole(self, make_loading):
+        # Given
+        text = "Carregando os pedidos da semana e as entregas pendentes " * 3
+        loading = make_loading(text=text)
+        loading.resize(200, 400)
+        # When
+        loading.show()
+        label = label_of(loading)
+        # Then
+        assert label.text() == text
+        assert label.width() == 200
+        assert label.height() > 2 * label.fontMetrics().lineSpacing()
+
     def test_empty_text_keeps_the_line(self, make_loading):
         # Given
         loading = make_loading()
@@ -525,16 +552,18 @@ class TestLoadingLayout:
         # Given
         host = QWidget()
         host.setStyleSheet("background: #00ff00")
-        loading = DSLoading(solid(RED), text="Aguarde")
+        loading = DSLoading(solid(RED), text="Aguarde", identifier="loading")
         QVBoxLayout(host).addWidget(loading)
         qtbot.addWidget(host)
         host.resize(300, 200)
         host.show()
         # When
         image = host.grab().toImage()
-        corner = loading.geometry().topLeft() + QPoint(2, 2)
+        outside_box = loading.geometry().topLeft() + QPoint(2, 2)
+        above_frame = box_of(loading).mapTo(host, QPoint(2, 2))
         # Then
-        assert image.pixelColor(corner) == QColor("#00ff00")
+        assert image.pixelColor(outside_box) == QColor("#00ff00")
+        assert image.pixelColor(above_frame) == QColor("#00ff00")
 
     def test_text_uses_the_muted_color_of_the_constructor_palette(self, make_loading):
         # When
