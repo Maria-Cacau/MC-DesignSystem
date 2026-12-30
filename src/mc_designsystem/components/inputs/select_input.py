@@ -5,7 +5,7 @@ from typing import override
 
 from PyQt6.QtCore import QEvent, QModelIndex, QPoint, QRect, Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QStandardItem, QStandardItemModel
-from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
+from PyQt6.QtWidgets import QComboBox, QCompleter, QFrame, QListView, QWidget
 
 from mc_designsystem.components.scroll.scroll_bar import ds_scrollbar_setup
 from mc_designsystem.components.types import DSOption
@@ -51,12 +51,23 @@ class _DSCombo(QComboBox):
         super().__init__(parent)
         self.arrow_color = arrow_color
         self.on_show_popup = None
+        self._view_style = ""
+
+    def set_view_style(self, style: str) -> None:
+        """Guarda a folha de estilo da lista, aplicada só quando ela abre."""
+        self._view_style = style
+        if self.view().styleSheet():
+            self.view().setStyleSheet(style)
 
     def showPopup(self) -> None:
         if self.on_show_popup is not None:
             self.on_show_popup()
-        else:
-            super().showPopup()
+            return
+        if not self.view().styleSheet():
+            self.view().setStyleSheet(self._view_style)
+            # A borda já vem da folha da lista; sem isto o Qt desenha outra em volta.
+            self.view().parentWidget().setFrameShape(QFrame.Shape.NoFrame)
+        super().showPopup()
 
     def keyPressEvent(self, event) -> None:
         if self.isEditable() and event.key() in _NAVIGATION_KEYS:
@@ -67,6 +78,19 @@ class _DSCombo(QComboBox):
     def paintEvent(self, event) -> None:
         super().paintEvent(event)
         paint_drop_icon(self, DSIcon.CHEVRON_DOWN, self.arrow_color)
+
+
+def _view_style(palette: DSPalette) -> str:
+    return (
+        f"QAbstractItemView {{ background: {qss_color(palette.surface)}; "
+        f"border: 1px solid {qss_color(palette.border)}; outline: 0; "
+        f"color: {qss_color(palette.text)}; }}"
+        f"QAbstractItemView::item {{ padding: {_ITEM_PADDING}; "
+        f"color: {qss_color(palette.text)}; background: transparent; }}"
+        f"QAbstractItemView::item:selected {{ background: {qss_color(palette.surface_subtle)}; "
+        f"color: {qss_color(palette.text)}; }}"
+        f"QAbstractItemView::item:disabled {{ color: {qss_color(palette.text_subtle)}; }}"
+    )
 
 
 class DSSelectInput(DSInputBase):
@@ -149,6 +173,7 @@ class DSSelectInput(DSInputBase):
         combo = _DSCombo(self.palette.text)
         combo.setView(QListView())
         combo.setFrame(False)
+        combo.set_view_style(_view_style(self.palette))
         return combo
 
     def _supports_placeholder(self) -> bool:
@@ -161,14 +186,6 @@ class DSSelectInput(DSInputBase):
             f"width: {DROP_DOWN_W}px; border: none; background: transparent; }}"
             "QComboBox::down-arrow { image: none; width: 0; height: 0; }"
             f'{editor}[empty="true"]:enabled {{ color: {qss_color(palette.text_subtle)}; }}'
-            f"QComboBox QAbstractItemView {{ background: {qss_color(palette.surface)}; "
-            f"border: 1px solid {qss_color(palette.border)}; outline: 0; "
-            f"color: {qss_color(palette.text)}; }}"
-            f"QComboBox QAbstractItemView::item {{ padding: {_ITEM_PADDING}; "
-            f"color: {qss_color(palette.text)}; background: transparent; }}"
-            f"QComboBox QAbstractItemView::item:selected {{ background: {qss_color(palette.surface_subtle)}; "
-            f"color: {qss_color(palette.text)}; }}"
-            f"QComboBox QAbstractItemView::item:disabled {{ color: {qss_color(palette.text_subtle)}; }}"
             f"{editor} QLineEdit {{ background: transparent; border: none; padding: 0; "
             f"color: {qss_color(palette.text)}; }}"
             f"{editor} QLineEdit:disabled {{ color: {qss_color(palette.text_disabled)}; }}"
@@ -307,6 +324,7 @@ class DSSelectInput(DSInputBase):
     def _apply_palette(self) -> None:
         super()._apply_palette()
         self._combo.arrow_color = self.palette.text
+        self._combo.set_view_style(_view_style(self.palette))
         if self._searchable:
             self._paint_placeholder()
             self._style_search_popup()
@@ -354,9 +372,13 @@ class DSSelectInput(DSInputBase):
 
     def _mark_current(self) -> None:
         current = self._combo.currentIndex()
-        self._combo.setProperty("empty", current < 0 and not self._searchable)
-        self._combo.style().unpolish(self._combo)
-        self._combo.style().polish(self._combo)
+        is_empty = current < 0 and not self._searchable
+        if self._combo.property("empty") is not is_empty:
+            self._combo.setProperty("empty", is_empty)
+            # Antes de o campo aparecer, o Qt ainda vai aplicar a folha com o valor novo.
+            if self._combo.testAttribute(Qt.WidgetAttribute.WA_WState_Polished):
+                self._combo.style().unpolish(self._combo)
+                self._combo.style().polish(self._combo)
         for row in range(self._model.rowCount()):
             font = QFont(self._combo.font())
             font.setWeight(_BOLD if row == current else self._combo.font().weight())

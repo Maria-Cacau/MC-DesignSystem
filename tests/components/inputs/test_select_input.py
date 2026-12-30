@@ -63,9 +63,11 @@ TestSelectInputIdentifier:
 - Set identifier none clears the parts
 """
 
+from dataclasses import replace
+
 import pytest
 from PyQt6.QtCore import QEvent, QRect, Qt
-from PyQt6.QtGui import QFocusEvent
+from PyQt6.QtGui import QColor, QFocusEvent
 from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import (
     QApplication,
@@ -77,7 +79,7 @@ from PyQt6.QtWidgets import (
 )
 
 from mc_designsystem.components import DSInputBase, DSOption, DSSelectInput
-from mc_designsystem.tokens import DSStatusType
+from mc_designsystem.tokens import DSPalette, DSStatusType
 from tests.mocks import SignalRecorderMock
 
 OPTIONS = [
@@ -641,6 +643,31 @@ class TestSelectInputIdentifier:
         # Then
         assert opened
         assert not field.popup_view().isVisible()
+
+    def test_list_takes_the_palette_set_before_and_after_it_opens(self, add):
+        # Given
+        field = add(DSSelectInput(STATES, "State"))
+        field.show()
+        first, second = QColor("#00ff00"), QColor("#0000ff")
+        field.set_palette(replace(DSPalette(), surface=first))
+        # When
+        field.open_popup()
+        opened = field.popup_view().grab().toImage()
+        field.set_palette(replace(DSPalette(), surface=second))
+        changed = field.popup_view().grab().toImage()
+        # Then
+        corner = opened.width() - 5, opened.height() - 5
+        assert opened.pixelColor(*corner) == first
+        assert changed.pixelColor(*corner) == second
+
+    def test_list_has_no_frame_besides_its_own_border(self, add):
+        # Given
+        field = add(DSSelectInput(STATES, "State"))
+        field.show()
+        # When
+        field.open_popup()
+        # Then
+        assert field.popup_view().window().frameWidth() == 0
 
     def test_option_rect_locates_the_option_to_click(self, add, qtbot):
         # Given

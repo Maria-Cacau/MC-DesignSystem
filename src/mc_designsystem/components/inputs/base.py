@@ -6,7 +6,6 @@ from PyQt6.QtCore import QEvent, QRectF, QSize, Qt
 from PyQt6.QtGui import QPainter, QPaintEvent, QPen, QResizeEvent
 from PyQt6.QtWidgets import (
     QHBoxLayout,
-    QLabel,
     QLineEdit,
     QSizePolicy,
     QVBoxLayout,
@@ -21,6 +20,7 @@ from mc_designsystem.helpers import (
     ds_set_style_role,
     ds_style_selector,
 )
+from mc_designsystem.shared import DSColoredLabel
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -181,9 +181,9 @@ class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
         self._required = required
         self._status: DSStatusType | None = None
 
-        self._label = QLabel()
+        self._label = DSColoredLabel()
         self._label.setFont(TYPOGRAPHY.label.to_qfont())
-        self._mark = QLabel("*")
+        self._mark = DSColoredLabel("*")
         self._mark.setFont(TYPOGRAPHY.label.to_qfont())
         self._label_row = QWidget()
         row = QHBoxLayout(self._label_row)
@@ -298,11 +298,8 @@ class DSInputBase(DSPaletteable, DSIdentifiable, QWidget):
     # ── Internos ─────────────────────────────────────────────────────────────
 
     def _apply_label_colors(self) -> None:
-        for label, color in (
-            (self._label, self.palette.text_muted),
-            (self._mark, DSStatusType.ERROR.color),
-        ):
-            label.setStyleSheet(f"color: {qss_color(color)};")
+        self._label._set_text_color(self.palette.text_muted)
+        self._mark._set_text_color(DSStatusType.ERROR.color)
 
     def _apply_message_color(self) -> None:
         if self._status is None:

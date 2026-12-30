@@ -5,7 +5,7 @@ from typing import override
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
-from PyQt6.QtWidgets import QBoxLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QBoxLayout, QHBoxLayout, QVBoxLayout, QWidget
 
 from mc_designsystem.helpers import (
     DSIdentifierPart,
@@ -15,7 +15,7 @@ from mc_designsystem.helpers import (
     ds_set_style_role,
     ds_style_selector,
 )
-from mc_designsystem.shared import DSTextColorable
+from mc_designsystem.shared import DSColoredLabel
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
@@ -40,10 +40,6 @@ _ACTIONS_SPACING = LAYOUT.space8
 _TITLE_FONT = TYPOGRAPHY.subtitle
 
 _CENTER = Qt.AlignmentFlag.AlignHCenter
-
-
-class _DSEmptyStateLabel(DSTextColorable, QLabel):
-    """`QLabel` com o `DSTextColorable`: existe só para o texto receber a cor pelo mixin."""
 
 
 class DSEmptyState(DSImageable, DSContainer):
@@ -214,8 +210,8 @@ class DSEmptyState(DSImageable, DSContainer):
         self._title_label._set_text_color(self.palette.text_muted)
         self._message_label._set_text_color(self.palette.text_subtle)
 
-    def _build_label(self, text: str, font: QFont) -> _DSEmptyStateLabel:
-        label = _DSEmptyStateLabel(text)
+    def _build_label(self, text: str, font: QFont) -> DSColoredLabel:
+        label = DSColoredLabel(text)
         label.setFont(font)
         label.setWordWrap(True)
         label.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)
