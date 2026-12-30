@@ -72,6 +72,12 @@ TestButtonText
 - Keyboard focus underlines, other focus reasons do not
 - A restored focus keeps what it was
 - A mouse focus after a keyboard one removes the underline
+- The first focus restored by Qt stays plain
+- A programmatic focus after a keyboard one stays plain
+- Focus makes it the default button of a dialog
+- A custom height is in the size hint and clickable from top to bottom
+- A new text updates the width and the click area
+- Icon only is drawn in the fill color
 - Losing focus removes the underline
 - Disabled never underlines
 - Loading never underlines
@@ -851,6 +857,37 @@ class TestButtonText:
         assert button.width() == _advance(button, "Ok")
         assert button.height() == 20
 
+    @pytest.mark.parametrize("row", [0, 27], ids=["top", "bottom"])
+    def test_custom_height_is_hinted_and_clickable(self, text_button, qtbot, row):
+        # Given
+        button = text_button()
+        # When
+        button.set_height(28)
+        button.adjustSize()
+        # Then
+        assert button.sizeHint().height() == 28
+        with qtbot.waitSignal(button.clicked, timeout=100):
+            qtbot.mouseClick(
+                button,
+                Qt.MouseButton.LeftButton,
+                pos=QPoint(button.width() // 2, row),
+            )
+
+    def test_set_text_updates_the_width_and_the_click_area(self, text_button, qtbot):
+        # Given
+        button = text_button("Ok")
+        # When
+        button.setText("Expandir tudo")
+        button.adjustSize()
+        # Then
+        assert button.width() == _advance(button, "Expandir tudo")
+        with qtbot.waitSignal(button.clicked, timeout=100):
+            qtbot.mouseClick(
+                button,
+                Qt.MouseButton.LeftButton,
+                pos=QPoint(button.width() - 1, 10),
+            )
+
     def test_set_height_changes_and_none_restores(self, text_button):
         # Given
         button = text_button()
@@ -905,6 +942,22 @@ class TestButtonText:
         for channel in ("red", "green", "blue"):
             value = getattr(color, channel)()
             assert value == pytest.approx(getattr(expected, channel)(), abs=4)
+
+    @pytest.mark.parametrize("fill", [BLUE, RED], ids=["blue", "red"])
+    def test_icon_only_is_drawn_in_the_fill_color(self, text_button, fill):
+        # Given
+        button = text_button(
+            "",
+            image=DSImage.from_icon(DSIcon.SEARCH),
+            palette=replace(DSPalette(), fill=fill),
+        )
+        # When
+        color = _strongest_color(render(button))
+        # Then
+        assert color.alpha() > 200
+        for channel in ("red", "green", "blue"):
+            value = getattr(color, channel)()
+            assert value == pytest.approx(getattr(fill, channel)(), abs=4)
 
     @pytest.mark.parametrize("edge", ["left", "right", "top", "bottom"])
     def test_clicks_on_the_edges_emit_whatever_the_bevel(
@@ -977,6 +1030,10 @@ class TestButtonText:
         qtbot.mouseClick(button, Qt.MouseButton.LeftButton, pos=point)
         # Then
         assert len(clicks) == 0
+        # When
+        qtbot.mouseClick(button, Qt.MouseButton.LeftButton, pos=button.rect().center())
+        # Then
+        assert len(clicks) == 1
 
     @pytest.mark.parametrize("text", ["Ok", LABEL])
     def test_hover_underlines_and_leaving_removes_it(self, text_button, text):
@@ -1077,6 +1134,46 @@ class TestButtonText:
         # Then
         assert shown.hasFocus()
         assert render(shown) == rest
+
+    @pytest.mark.parametrize(
+        "reason",
+        [Qt.FocusReason.ActiveWindowFocusReason, Qt.FocusReason.PopupFocusReason],
+        ids=lambda r: r.name,
+    )
+    def test_first_focus_restored_by_qt_stays_plain(self, shown, reason):
+        # Given
+        rest = render(shown)
+        # When
+        shown.setFocus(reason)
+        # Then
+        assert shown.hasFocus()
+        assert render(shown) == rest
+
+    def test_programmatic_focus_after_keyboard_focus_is_plain(self, shown):
+        # Given
+        rest = render(shown)
+        shown.setFocus(Qt.FocusReason.TabFocusReason)
+        shown.clearFocus()
+        # When
+        shown.setFocus()
+        # Then
+        assert shown.hasFocus()
+        assert render(shown) == rest
+
+    def test_focus_makes_it_the_default_button_of_a_dialog(self, add, qtbot):
+        # Given
+        dialog = add(QDialog())
+        button = DSButton(LABEL, DSButtonType.TEXT, parent=dialog)
+        button.setDefault(False)
+        dialog.show()
+        dialog.activateWindow()
+        qtbot.waitUntil(dialog.isActiveWindow)
+        button.clearFocus()
+        button.setDefault(False)
+        # When
+        button.setFocus(Qt.FocusReason.TabFocusReason)
+        # Then
+        assert button.isDefault()
 
     def test_mouse_focus_after_keyboard_focus_removes_the_underline(self, shown):
         # Given
