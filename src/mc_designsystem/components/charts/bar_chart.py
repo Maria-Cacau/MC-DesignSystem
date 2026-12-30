@@ -15,10 +15,7 @@ from PyQt6.QtWidgets import (
 )
 
 from mc_designsystem.components.indicators._bar_paint import ds_paint_bar
-from mc_designsystem.components.scroll.scroll_bar import (
-    ds_scrollbar_setup,
-    ds_scrollbar_style,
-)
+from mc_designsystem.components.scroll.scroll_bar import ds_scrollbar_setup
 from mc_designsystem.helpers import (
     DSIdentifiable,
     DSIdentifierPart,
@@ -276,7 +273,7 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._scroll.viewport().setAutoFillBackground(False)
-        ds_scrollbar_setup(self._scroll)
+        ds_scrollbar_setup(self._scroll, self.palette)
         self._scroll.setWidget(self._canvas)
         self._canvas.setAutoFillBackground(False)
         layout = QVBoxLayout(self)
@@ -427,7 +424,7 @@ class DSBarChart(DSPaletteable, DSIdentifiable, QWidget):
     # ── Interno ──────────────────────────────────────────────────────────────
 
     def _apply_palette(self) -> None:
-        self._scroll.setStyleSheet(ds_scrollbar_style(self.palette))
+        ds_scrollbar_setup(self._scroll, self.palette)
         self._canvas.update()
 
     def _apply_height(self) -> None:

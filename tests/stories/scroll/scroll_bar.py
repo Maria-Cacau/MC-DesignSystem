@@ -3,12 +3,7 @@
 from PyQt6.QtCore import QSize
 from PyQt6.QtWidgets import QListWidget
 
-from mc_designsystem.components import (
-    DSScrollBar,
-    ds_scrollbar_setup,
-    ds_scrollbar_style,
-)
-from mc_designsystem.tokens import DSPalette
+from mc_designsystem.components import DSScrollBar, ds_scrollbar_setup
 from tests.support.scrolling import DRAG_THE_BAR, DRAG_THE_BAR_MS
 from tests.support.story import DSMotionStory, DSStory, DSStoryState
 
@@ -26,7 +21,6 @@ def _list(orders: list[str]) -> QListWidget:
     area = QListWidget()
     area.addItems(orders)
     ds_scrollbar_setup(area)
-    area.setStyleSheet(ds_scrollbar_style(DSPalette()))
     area.setFixedSize(200, 120)
     return area
 
