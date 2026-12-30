@@ -46,9 +46,7 @@ class DSCollapsibleCard(DSImageable, DSContainer):
         - A cor da borda só reforça o status: o problema precisa estar escrito no conteúdo.
 
     Args:
-        content: Widget livre exibido abaixo do cabeçalho.
         image: Imagem entre a seta e o título.
-        required: Marca o título com um asterisco.
 
     ```python
     card = DSCollapsibleCard("Cliente", DSTextInput("Nome"), required=True)
