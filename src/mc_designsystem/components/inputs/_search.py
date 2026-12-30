@@ -1,74 +1,203 @@
-"""Completer e delegate da lista de busca do `DSSelectInput`."""
+"""Completer, lista e delegate da busca do `DSSelectInput`."""
 
-from PyQt6.QtCore import QModelIndex, QRect, QSize, Qt
-from PyQt6.QtGui import QFontMetrics, QPainter
+from typing import override
+
+from PyQt6.QtCore import QModelIndex, QPointF, QRect, QRectF, QSize, Qt
+from PyQt6.QtGui import QFont, QFontMetrics, QFontMetricsF, QPainter, QResizeEvent
 from PyQt6.QtWidgets import (
+    QWIDGETSIZE_MAX,
+    QAbstractItemView,
     QCompleter,
+    QLabel,
+    QListView,
     QStyle,
     QStyledItemDelegate,
     QStyleOptionViewItem,
 )
 
-from mc_designsystem.tokens import TYPOGRAPHY, DSPalette
+from mc_designsystem.tokens import TYPOGRAPHY, DSIconSize, DSPalette, qss_color
+
+from ..icons._icon_paint import paint_icon
+from ..images import DSImage
 
 CODE_ROLE = Qt.ItemDataRole.UserRole + 1
 SEARCH_ROLE = Qt.ItemDataRole.UserRole + 2
 EMPTY_ROLE = Qt.ItemDataRole.UserRole + 3
 ROW_ROLE = Qt.ItemDataRole.UserRole + 4
+TRAILING_ROLE = Qt.ItemDataRole.UserRole + 5
+ACTION_ROLE = Qt.ItemDataRole.UserRole + 6
 
 _PADDING_V = 7
 _PADDING_H = 10
 _GAP = 8
+# Folga que o QCompleter soma à altura das linhas.
+_LIST_SLACK = 3
 
 
 class _DSCompleter(QCompleter):
+    @override
     def pathFromIndex(self, index: QModelIndex) -> str:
+        # Linhas que não são opção não podem escrever o próprio texto no campo.
+        if index.data(ROW_ROLE) is None:
+            return self.completionPrefix()
         return index.data(Qt.ItemDataRole.DisplayRole) or ""
 
 
+class _DSSearchPopup(QListView):
+    def __init__(self) -> None:
+        super().__init__()
+        # Mesma configuração da lista que o QCompleter cria sozinho.
+        self.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
+        self._footer = QLabel(self)
+        self._footer.setFont(TYPOGRAPHY.caption.to_qfont())
+        self._footer.setTextFormat(Qt.TextFormat.PlainText)
+        self._footer.setWordWrap(True)
+        self._footer.setIndent(0)
+        self._footer.hide()
+        self._footer_height = 0
+
+    def set_palette(self, palette: DSPalette) -> None:
+        self._footer.setStyleSheet(
+            f"background: {qss_color(palette.surface)}; color: {qss_color(palette.text_muted)}; "
+            f"border-top: 1px solid {qss_color(palette.border_subtle)}; "
+            f"padding: {_PADDING_V}px {_PADDING_H}px;"
+        )
+
+    def set_footer(self, text: str | None, width: int, list_height: int) -> None:
+        height = 0
+        if text is not None:
+            self._footer.setText(text)
+            self._footer.ensurePolished()
+            height = self._footer.heightForWidth(width - 2 * self.frameWidth())
+        self._footer.setVisible(text is not None)
+        if height != self._footer_height:
+            self._footer_height = height
+            self.setViewportMargins(0, 0, 0, height)
+            self.verticalScrollBar().setStyleSheet(
+                f"QScrollBar:vertical {{ margin-bottom: {height}px; }}"
+                if height
+                else ""
+            )
+        # O QCompleter só conta as linhas; altura fixa faz o setGeometry dele incluir o rodapé.
+        if height:
+            rows = list_height + _LIST_SLACK if list_height else 2 * self.frameWidth()
+            self.setFixedHeight(rows + height)
+            self._place_footer()
+        else:
+            self.setMinimumHeight(0)
+            self.setMaximumHeight(QWIDGETSIZE_MAX)
+
+    @override
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        self._place_footer()
+
+    def _place_footer(self) -> None:
+        frame = self.frameWidth()
+        self._footer.setGeometry(
+            frame,
+            self.height() - frame - self._footer_height,
+            self.width() - 2 * frame,
+            self._footer_height,
+        )
+
+
 class _DSSearchDelegate(QStyledItemDelegate):
-    def __init__(self, palette: DSPalette, parent=None) -> None:
+    def __init__(self, palette: DSPalette, completer: QCompleter, parent=None) -> None:
         super().__init__(parent)
         self._palette = palette
+        self._completer = completer
         self._code_font = TYPOGRAPHY.mono_muted.to_qfont()
         self._name_font = TYPOGRAPHY.caption.to_qfont()
+        self._match_font = QFont(self._name_font)
+        self._match_font.setWeight(QFont.Weight.Bold)
+        self.action_image: DSImage | None = None
 
     def set_palette(self, palette: DSPalette) -> None:
         self._palette = palette
 
-    def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex) -> QSize:  # noqa: ARG002  # assinatura do Qt
-        height = QFontMetrics(self._name_font).height() + 2 * _PADDING_V + 1
+    @property
+    def row_height(self) -> int:
+        return QFontMetrics(self._name_font).height() + 2 * _PADDING_V + 1
+
+    @override
+    def sizeHint(self, option: QStyleOptionViewItem, index: QModelIndex) -> QSize:
+        # Mensagem vazia é a linha que só mantém a lista aberta para o rodapé.
+        height = 0 if index.data(EMPTY_ROLE) == "" else self.row_height
         return QSize(option.rect.width(), height)
 
+    @override
     def paint(
         self, painter: QPainter, option: QStyleOptionViewItem, index: QModelIndex
     ) -> None:
         rect = option.rect
         message = index.data(EMPTY_ROLE)
-        empty = bool(message)
-        hovered = option.state & (
-            QStyle.StateFlag.State_MouseOver | QStyle.StateFlag.State_Selected
+        action = bool(index.data(ACTION_ROLE))
+        hovered = action or (
+            message is None
+            and option.state
+            & (QStyle.StateFlag.State_MouseOver | QStyle.StateFlag.State_Selected)
         )
         painter.save()
         painter.fillRect(
-            rect,
-            self._palette.surface_subtle
-            if hovered and not empty
-            else self._palette.surface,
+            rect, self._palette.surface_subtle if hovered else self._palette.surface
         )
         if index.row() < index.model().rowCount() - 1:
             painter.setPen(self._palette.border_subtle)
             painter.drawLine(rect.bottomLeft(), rect.bottomRight())
 
         inner = rect.adjusted(_PADDING_H, 0, -_PADDING_H, -1)
-        if empty:
+        if action:
+            self._paint_action(painter, inner, message)
+        elif message is not None:
             painter.setFont(self._name_font)
             painter.setPen(self._palette.text_subtle)
             painter.drawText(inner, Qt.AlignmentFlag.AlignCenter, message)
-            painter.restore()
-            return
+        else:
+            enabled = bool(option.state & QStyle.StateFlag.State_Enabled)
+            self._paint_option(painter, inner, index, enabled)
+        painter.restore()
 
-        enabled = bool(option.state & QStyle.StateFlag.State_Enabled)
+    def _paint_action(self, painter: QPainter, inner: QRect, label: str) -> None:
+        x = inner.left()
+        if self.action_image is not None:
+            size = DSIconSize.MD
+            self._paint_action_image(
+                painter,
+                QRectF(x, inner.top() + (inner.height() - size) / 2, size, size),
+            )
+            x += size + _GAP
+        painter.setFont(self._name_font)
+        painter.setPen(self._palette.text)
+        width = inner.x() + inner.width() - x
+        painter.drawText(
+            QRect(x, inner.top(), width, inner.height()),
+            Qt.AlignmentFlag.AlignVCenter,
+            QFontMetrics(self._name_font).elidedText(
+                label, Qt.TextElideMode.ElideRight, width
+            ),
+        )
+
+    def _paint_action_image(self, painter: QPainter, rect: QRectF) -> None:
+        size = DSIconSize.MD
+        image = self.action_image
+        if image.is_icon:
+            color = image.icon_color or self._palette.text_muted
+            paint_icon(painter, rect, image.icon_glyph, size, color)
+            return
+        pixmap = image.sized(size, size).pixmap
+        if pixmap is not None:
+            half = pixmap.deviceIndependentSize() / 2
+            painter.drawPixmap(
+                rect.center() - QPointF(half.width(), half.height()), pixmap
+            )
+
+    def _paint_option(
+        self, painter: QPainter, inner: QRect, index: QModelIndex, enabled: bool
+    ) -> None:
         code = index.data(CODE_ROLE)
         x = inner.left()
         if code:
@@ -81,11 +210,63 @@ class _DSSearchDelegate(QStyledItemDelegate):
                 code,
             )
             x += width + _GAP
-        painter.setFont(self._name_font)
-        painter.setPen(self._palette.text if enabled else self._palette.text_subtle)
-        painter.drawText(
-            QRect(x, inner.top(), inner.right() - x, inner.height()),
-            Qt.AlignmentFlag.AlignVCenter,
-            index.data(Qt.ItemDataRole.DisplayRole),
+
+        name = index.data(Qt.ItemDataRole.DisplayRole)
+        needle = self._completer.completionPrefix().lower()
+        start = name.lower().find(needle) if needle else -1
+        end = start + len(needle) if start >= 0 else -1
+        right = inner.right()
+
+        trailing = index.data(TRAILING_ROLE)
+        if trailing:
+            metrics = QFontMetrics(self._name_font)
+            right = inner.x() + inner.width() - metrics.horizontalAdvance(trailing)
+            painter.setFont(self._name_font)
+            painter.setPen(
+                self._palette.text_muted if enabled else self._palette.text_subtle
+            )
+            painter.drawText(
+                QRect(
+                    right,
+                    inner.top(),
+                    inner.x() + inner.width() - right,
+                    inner.height(),
+                ),
+                Qt.AlignmentFlag.AlignVCenter,
+                trailing,
+            )
+            right -= _GAP
+            # O trecho em negrito é mais largo: desconta a diferença antes de cortar o nome.
+            extra = 0
+            if start >= 0:
+                match = name[start:end]
+                extra = QFontMetrics(self._match_font).horizontalAdvance(
+                    match
+                ) - metrics.horizontalAdvance(match)
+            elided = metrics.elidedText(
+                name, Qt.TextElideMode.ElideRight, right - x - extra
+            )
+            if elided != name:
+                visible = len(elided) - 1
+                start, end = min(start, visible), min(end, visible)
+                name = elided
+
+        segments = (
+            ((name, self._name_font),)
+            if start < 0
+            else (
+                (name[:start], self._name_font),
+                (name[start:end], self._match_font),
+                (name[end:], self._name_font),
+            )
         )
-        painter.restore()
+        painter.setPen(self._palette.text if enabled else self._palette.text_subtle)
+        left = float(x)
+        for text, font in segments:
+            painter.setFont(font)
+            painter.drawText(
+                QRectF(left, inner.top(), right - left, inner.height()),
+                Qt.AlignmentFlag.AlignVCenter,
+                text,
+            )
+            left += QFontMetricsF(font).horizontalAdvance(text)

@@ -1,12 +1,13 @@
 """Campo de seleção com lista suspensa e busca opcional."""
 
-from collections.abc import Hashable, Sequence
+from collections.abc import Callable, Hashable, Sequence
 from typing import override
 
 from PyQt6.QtCore import QEvent, QModelIndex, QPoint, QRect, Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QStandardItem, QStandardItemModel
 from PyQt6.QtWidgets import QComboBox, QCompleter, QListView, QWidget
 
+from mc_designsystem.components.images import DSImage
 from mc_designsystem.components.scroll.scroll_bar import (
     ds_scrollbar_setup,
     ds_scrollbar_style,
@@ -22,12 +23,15 @@ from mc_designsystem.tokens import TYPOGRAPHY, DSIcon, DSPalette, qss_color
 
 from ._drop_icon import DROP_DOWN_W, paint_drop_icon
 from ._search import (
+    ACTION_ROLE,
     CODE_ROLE,
     EMPTY_ROLE,
     ROW_ROLE,
     SEARCH_ROLE,
+    TRAILING_ROLE,
     _DSCompleter,
     _DSSearchDelegate,
+    _DSSearchPopup,
 )
 from .base import _RING, DSInputBase
 
@@ -53,6 +57,7 @@ class _DSCombo(QComboBox):
     def __init__(self, arrow_color, parent=None) -> None:
         super().__init__(parent)
         self.arrow_color = arrow_color
+        self.icon = DSIcon.CHEVRON_DOWN
         self.on_show_popup = None
 
     def showPopup(self) -> None:
@@ -69,7 +74,7 @@ class _DSCombo(QComboBox):
 
     def paintEvent(self, event) -> None:
         super().paintEvent(event)
-        paint_drop_icon(self, DSIcon.CHEVRON_DOWN, self.arrow_color)
+        paint_drop_icon(self, self.icon, self.arrow_color)
 
 
 class DSSelectInput(DSInputBase):
@@ -78,6 +83,10 @@ class DSSelectInput(DSInputBase):
     Com `set_searchable(True)` o campo vira digitável: filtra as opções pelo texto e pelo `code`, e ao
     perder o foco só mantém um texto que corresponda a uma opção habilitada. `current_changed` emite a
     chave escolhida, ou `None` quando a seleção é limpa.
+
+    Na busca, o trecho do nome que casa com o texto digitado sai em negrito e o `trailing` da opção
+    fica no fim da linha. `set_footer` fixa um rodapé na lista e `set_empty_action` oferece uma linha
+    de ação quando nada casa, avisada por `empty_action_triggered`.
 
     Quando usar:
         - Para escolher uma opção de uma lista conhecida.
@@ -102,6 +111,9 @@ class DSSelectInput(DSInputBase):
         label="Estado",
     )
     state.set_searchable(True)
+    state.set_footer(lambda text, count: f"{count} estados")
+    state.set_empty_action(lambda text: f"Adicionar {text}")
+    state.empty_action_triggered.connect(on_add)
     state.current_changed.connect(on_state)
     ```
     """
@@ -114,6 +126,7 @@ class DSSelectInput(DSInputBase):
     )
 
     current_changed = pyqtSignal(object)
+    empty_action_triggered = pyqtSignal(str)
 
     def __init__(
         self,
@@ -139,6 +152,9 @@ class DSSelectInput(DSInputBase):
         self._browse_max_items = _BROWSE_MAX_ITEMS
         self._search_max_items = _SEARCH_MAX_ITEMS
         self._empty_message: str | None = None
+        self._empty_action: Callable[[str], str] | None = None
+        self._empty_image: DSImage | None = None
+        self._footer: Callable[[str, int], str | None] | None = None
         self._search_model = QStandardItemModel(self._combo)
         self._typed = ""
         self._completer: _DSCompleter | None = None
@@ -255,6 +271,30 @@ class DSSelectInput(DSInputBase):
         """Define a mensagem exibida quando a busca não encontra nada."""
         self._empty_message = message
 
+    def set_empty_action(
+        self, label: Callable[[str], str] | None, image: DSImage | None = None
+    ) -> None:
+        """Define a linha de ação da busca sem resultado, que tem precedência sobre `empty_message`.
+
+        `label` recebe o texto digitado, sem espaços nas pontas, e devolve o rótulo da linha. Clique ou
+        Enter emite `empty_action_triggered` com esse texto e fecha a lista; `None` remove a ação.
+        """
+        self._empty_action = label
+        self._empty_image = image
+
+    def set_footer(self, footer: Callable[[str, int], str | None] | None) -> None:
+        """Define o rodapé fixo da lista de busca.
+
+        `footer` recebe o texto digitado e o total de opções que casam com ele, e devolve o texto do
+        rodapé, ou `None` para escondê-lo.
+        """
+        self._footer = footer
+
+    def set_icon(self, icon: DSIcon) -> None:
+        """Troca o ícone à direita do campo; o clique nele continua abrindo a lista."""
+        self._combo.icon = icon
+        self._combo.update()
+
     def _apply_identifier(self, identifier: str | None) -> None:
         super()._apply_identifier(identifier)
         view = self._combo.view()
@@ -321,6 +361,13 @@ class DSSelectInput(DSInputBase):
         if self._completer is not None and watched is self._completer.popup():
             if event.type() in (QEvent.Type.Show, QEvent.Type.Move):
                 self._place_popup(watched)
+            elif (
+                event.type() == QEvent.Type.KeyPress
+                and event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter)
+                and watched.model().index(0, 0).data(ACTION_ROLE)
+            ):
+                self._trigger_empty_action()
+                return True
             return super().eventFilter(watched, event)
         if (
             self._searchable
@@ -394,9 +441,12 @@ class DSSelectInput(DSInputBase):
         completer.setCompletionMode(QCompleter.CompletionMode.PopupCompletion)
         completer.setCompletionRole(SEARCH_ROLE)
         completer.activated[QModelIndex].connect(self._on_suggestion_activated)
+        completer.setPopup(_DSSearchPopup())
         popup = completer.popup()
         popup.installEventFilter(self)
-        self._delegate = _DSSearchDelegate(self.palette, popup)
+        # Conectado depois do completer: a ação roda quando ele já terminou de escrever no campo.
+        popup.clicked.connect(self._on_popup_clicked)
+        self._delegate = _DSSearchDelegate(self.palette, completer, popup)
         popup.setItemDelegate(self._delegate)
         self._completer = completer
         ds_apply_part_name(popup, self._identifier, DSIdentifierPart.POPUP)
@@ -427,6 +477,7 @@ class DSSelectInput(DSInputBase):
     def _style_search_popup(self) -> None:
         palette = self.palette
         ds_scrollbar_setup(self._completer.popup())
+        self._completer.popup().set_palette(palette)
         self._completer.popup().setStyleSheet(
             f"QListView {{ background: {qss_color(palette.surface)}; "
             f"border: 1px solid {qss_color(palette.border)}; outline: 0; }}"
@@ -451,7 +502,11 @@ class DSSelectInput(DSInputBase):
                 SEARCH_ROLE,
             )
             item.setData(row, ROW_ROLE)
+            item.setData(option.trailing, TRAILING_ROLE)
             self._search_model.appendRow(item)
+        if self._completer is not None and self._completer.popup().isVisible():
+            self._prepare_suggestions(self._completer.completionPrefix())
+            self._completer.complete()
 
     def _place_popup(self, popup: QWidget) -> None:
         field = self._frame.rect().adjusted(_RING, _RING, -_RING, -_RING)
@@ -463,35 +518,47 @@ class DSSelectInput(DSInputBase):
     def _prepare_suggestions(self, text: str) -> None:
         model = self._search_model
         last = model.rowCount() - 1
-        empty = (
+        extra = (
             model.item(last)
-            if last >= 0 and model.item(last).data(EMPTY_ROLE)
+            if last >= 0 and model.item(last).data(EMPTY_ROLE) is not None
             else None
         )
-        self._completer.setMaxVisibleItems(
-            self._search_max_items if text else self._browse_max_items
-        )
+        limit = self._search_max_items if text else self._browse_max_items
+        self._completer.setMaxVisibleItems(limit)
         needle = text.lower()
-        no_result = (
-            bool(text)
-            and self._empty_message is not None
-            and not any(
-                needle in model.item(row).data(SEARCH_ROLE).lower()
-                for row in range(model.rowCount() - (empty is not None))
-            )
+        matches = sum(
+            needle in model.item(row).data(SEARCH_ROLE).lower()
+            for row in range(model.rowCount() - (extra is not None))
         )
-        if no_result and empty is None:
-            item = QStandardItem()
-            item.setEditable(False)
-            item.setEnabled(False)
-            item.setData(self._empty_message, EMPTY_ROLE)
-            item.setData(text, SEARCH_ROLE)
+        footer = None if self._footer is None else self._footer(text, matches)
+        action = not matches and self._empty_action is not None and bool(text.strip())
+        message = None
+        if action:
+            message = self._empty_action(text.strip())
+        elif not matches and text and self._empty_message is not None:
+            message = self._empty_message
+        elif not matches and footer is not None:
+            message = ""
+        rows = min(limit, matches or int(bool(message)))
+        self._completer.popup().set_footer(
+            footer,
+            self._frame.width() - 2 * _RING,
+            rows * self._delegate.row_height,
+        )
+        self._delegate.action_image = self._empty_image
+
+        if message is None:
+            if extra is not None:
+                model.removeRow(last)
+            return
+        item = extra or QStandardItem()
+        item.setEditable(False)
+        item.setEnabled(action)
+        item.setData(message, EMPTY_ROLE)
+        item.setData(action, ACTION_ROLE)
+        item.setData(text, SEARCH_ROLE)
+        if extra is None:
             model.appendRow(item)
-        elif no_result:
-            empty.setData(text, SEARCH_ROLE)
-            empty.setData(self._empty_message, EMPTY_ROLE)
-        elif empty is not None:
-            model.removeRow(last)
 
     def _on_text_edited(self, text: str) -> None:
         self._typed = text
@@ -512,6 +579,14 @@ class DSSelectInput(DSInputBase):
             return
         self._combo.setCurrentIndex(row)
         self._combo.lineEdit().setText(self._options[row].text)
+
+    def _on_popup_clicked(self, index: QModelIndex) -> None:
+        if index.data(ACTION_ROLE):
+            self._trigger_empty_action()
+
+    def _trigger_empty_action(self) -> None:
+        self._completer.popup().hide()
+        self.empty_action_triggered.emit(self._typed.strip())
 
     def _commit_text(self) -> None:
         line = self._combo.lineEdit()
