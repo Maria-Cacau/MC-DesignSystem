@@ -10,10 +10,9 @@ from mc_designsystem.components.scroll.scroll_bar import (
     ds_scrollbar_style,
 )
 from mc_designsystem.components.types import DSSizeMode
-from mc_designsystem.helpers import DSStyleRole, ds_style_selector
+from mc_designsystem.helpers import DSReadOnly, DSStyleRole, ds_style_selector
 from mc_designsystem.tokens import TYPOGRAPHY, DSPalette
 
-from ._read_only import _DSReadOnly
 from .base import DSInputBase
 
 _DEFAULT_MIN_HEIGHT = 58
@@ -36,7 +35,7 @@ class _DSAreaEdit(QPlainTextEdit):
         self.resized.emit()
 
 
-class DSAreaInput(_DSReadOnly, DSInputBase):
+class DSAreaInput(DSReadOnly, DSInputBase):
     """Campo de texto de várias linhas, com rótulo e estado de status.
 
     `height_mode` define a altura: `FIT` cresce com o conteúdo, entre a mínima e a máxima; `FIXED`
@@ -128,16 +127,6 @@ class DSAreaInput(_DSReadOnly, DSInputBase):
         """Substitui o texto do campo."""
         self._edit.setPlainText(text)
 
-    @override
-    def set_read_only(self, read_only: bool) -> None:
-        super().set_read_only(read_only)
-        if read_only:
-            # O QPlainTextEdit só leitura deixa selecionar apenas com o mouse.
-            self._edit.setTextInteractionFlags(
-                self._edit.textInteractionFlags()
-                | Qt.TextInteractionFlag.TextSelectableByKeyboard
-            )
-
     def set_placeholder(self, placeholder: str) -> None:
         """Troca o texto exibido enquanto o campo está vazio."""
         self._edit.setPlaceholderText(placeholder)
@@ -164,6 +153,17 @@ class DSAreaInput(_DSReadOnly, DSInputBase):
         self._update_height()
 
     # ── Internos ─────────────────────────────────────────────────────────────
+
+    @override
+    def _on_read_only_changed(self) -> None:
+        self._edit.setReadOnly(self.read_only)
+        if self.read_only:
+            # O QPlainTextEdit só leitura deixa selecionar apenas com o mouse.
+            self._edit.setTextInteractionFlags(
+                self._edit.textInteractionFlags()
+                | Qt.TextInteractionFlag.TextSelectableByKeyboard
+            )
+        self._frame.set_read_only(self.read_only)
 
     def _content_height(self) -> int:
         layout = self._edit.document().documentLayout()
