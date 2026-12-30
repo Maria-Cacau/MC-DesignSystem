@@ -12,11 +12,8 @@ from tests.mocks.identifiable_host import IdentifiableHostMock
 from tests.mocks.inset_bevel_style import InsetBevelStyleMock
 from tests.mocks.loading_handler import LoadingHandlerMock, LoadingHandlerSpy
 from tests.mocks.method_spy import MethodSpy
-<<<<<<< HEAD
 from tests.mocks.painter_spy import DrawnText, PainterSpy
-=======
 from tests.mocks.read_only_host import ReadOnlyHostSpy
->>>>>>> origin/epic/ds-novo-pedido
 from tests.mocks.selectable_host import SelectableHostMock
 from tests.mocks.signal_recorder import SignalRecorderMock
 from tests.mocks.sized_widget import SizedWidgetStub
