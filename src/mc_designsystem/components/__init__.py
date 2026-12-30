@@ -10,7 +10,7 @@ from .buttons import (
     DSButtonVisualState,
     DSButtonWidth,
 )
-from .cards import DSStatCard
+from .cards import DSCollapsibleCard, DSStatCard
 from .charts import DSBarChart, DSBarChartItem, DSBarChartStyle
 from .containers import DSContainer, DSContainerStyle
 from .details import DSDetailList, DSDetailRow

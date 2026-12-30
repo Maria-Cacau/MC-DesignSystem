@@ -17,6 +17,7 @@ from mc_designsystem.components import (
     DSCellKind,
     DSCheckbox,
     DSCircle,
+    DSCollapsibleCard,
     DSContainer,
     DSDateInput,
     DSDetailList,
@@ -104,6 +105,9 @@ FACTORIES: dict[type[QWidget], Callable[[str], QWidget]] = {
     DSProgressBar: lambda i: DSProgressBar(35, identifier=i),
     DSDetailList: lambda i: DSDetailList([DSDetailRow("A", "1")], identifier=i),
     DSContainer: lambda i: DSContainer(identifier=i),
+    DSCollapsibleCard: lambda i: DSCollapsibleCard(
+        "Client", QLabel("Name"), identifier=i
+    ),
     DSScrollArea: lambda i: DSScrollArea(QWidget(), identifier=i),
     DSScrollBar: lambda i: DSScrollBar(Qt.Orientation.Vertical, identifier=i),
     DSDateInput: lambda i: DSDateInput("Date", identifier=i),

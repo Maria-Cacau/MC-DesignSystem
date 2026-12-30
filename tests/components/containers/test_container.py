@@ -5,6 +5,7 @@
 - Container border is toggled
 - Container style background
 - Container follows palette
+- Container border takes the palette border color
 - Identifier names the root
 - Set identifier none clears the name
 """
@@ -68,6 +69,12 @@ class TestContainer:
         container.set_palette(replace(DSPalette(), surface=BLUE))
         # Then
         assert qss_color(BLUE) in container.styleSheet()
+
+    def test_container_border_takes_the_palette_border_color(self, add):
+        # When
+        container = add(DSContainer(palette=replace(DSPalette(), border_subtle=BLUE)))
+        # Then
+        assert f"border: 1px solid {qss_color(BLUE)}" in container.styleSheet()
 
 
 class TestContainerIdentifier:
