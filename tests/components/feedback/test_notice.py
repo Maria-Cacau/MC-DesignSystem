@@ -47,8 +47,8 @@ test_notice_link.py.
 """
 
 from dataclasses import replace
-
 from math import ceil
+
 import pytest
 from PyQt6.QtCore import QEvent, QPoint, QRect, Qt
 from PyQt6.QtGui import QColor, QPixmap, QTextDocument
