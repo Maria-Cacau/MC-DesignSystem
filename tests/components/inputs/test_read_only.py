@@ -1,4 +1,4 @@
-"""Scenarios of _DSReadOnly (components/inputs/_read_only.py), in both fields that use it:
+"""Scenarios of read only in DSTextInput and DSAreaInput; the mixin itself is in tests/helpers/read_only:
 
 - Field starts editable
 - Read only reads back and reverts
