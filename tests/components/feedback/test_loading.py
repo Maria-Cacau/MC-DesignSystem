@@ -51,8 +51,8 @@ from mc_designsystem.components import DSAnimation, DSLoading
 from mc_designsystem.tokens import DSPalette
 from tests.mocks.paint_spy import PaintSpy
 from tests.support.images import animated_bytes, loading_animation
-from tests.support.text_color import text_color
 from tests.support.pixels import ink_bounds
+from tests.support.text_color import text_color
 
 PLAYING = QMovie.MovieState.Running
 PAUSED = QMovie.MovieState.Paused
