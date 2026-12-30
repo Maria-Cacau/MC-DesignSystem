@@ -41,7 +41,7 @@ _BAR_RADIUS = 2
 
 
 class _DSNavItemText(DSTextColorable, QLabel):
-    pass
+    """`QLabel` com o `DSTextColorable`: existe só para o texto receber a cor pelo mixin."""
 
 
 class _DSNavItemButton(
