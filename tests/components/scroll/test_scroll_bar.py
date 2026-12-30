@@ -9,7 +9,9 @@ TestScrollBarSetup:
 - Setup is idempotent
 - Setup again changes the colors
 - Setup of an area that scrolls one way adds no stylesheet
-- The corner between the bars is not painted
+- Corner between the bars is not painted
+- Hidden bar has no stylesheet but the same thickness
+- Palette set while hidden is used when the bar shows
 
 TestScrollBarStyle:
 - Style uses palette roles
