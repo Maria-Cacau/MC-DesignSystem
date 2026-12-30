@@ -12,6 +12,7 @@ from PyQt6.QtGui import (
     QPainter,
     QPaintEvent,
     QPen,
+    QResizeEvent,
 )
 from PyQt6.QtWidgets import QAbstractButton, QSizePolicy, QVBoxLayout, QWidget
 
@@ -59,15 +60,24 @@ class _DSCollapsibleHeader(QAbstractButton):
         super().__init__()
         self._card = card
         self._keyboard_focus = False
+        self._image: DSImage | None = None
         self._font = _TITLE_STYLE.to_qfont()
         self.setFixedHeight(_HEADER_HEIGHT)
         self.setFocusPolicy(Qt.FocusPolicy.StrongFocus)
         self.setCursor(Qt.CursorShape.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Fixed)
 
+    def set_image(self, image: DSImage | None) -> None:
+        # Reduzida uma vez só: `sized` devolve uma imagem nova, que recarregaria a cada pintura.
+        self._image = (
+            image.sized(_ICON_SIZE, _ICON_SIZE)
+            if image is not None and not image.is_icon
+            else image
+        )
+
     def _title_left(self) -> int:
         left = _PADDING_H + _ICON_SIZE
-        if self._card.image is not None:
+        if self._image is not None:
             left += _CHEVRON_GAP + _ICON_SIZE
         return left + _TITLE_GAP
 
@@ -106,8 +116,8 @@ class _DSCollapsibleHeader(QAbstractButton):
             _ICON_SIZE,
             color,
         )
-        if card.image is not None:
-            self._paint_image(painter, card.image, top, color)
+        if self._image is not None:
+            self._paint_image(painter, self._image, top, color)
 
         painter.setFont(self._font)
         metrics = QFontMetrics(self._font, self)
@@ -151,7 +161,7 @@ class _DSCollapsibleHeader(QAbstractButton):
                 painter, rect, image.icon_glyph, _ICON_SIZE, image.icon_color or color
             )
             return
-        pixmap = image.sized(_ICON_SIZE, _ICON_SIZE).pixmap
+        pixmap = image.pixmap
         if pixmap is not None:
             half = pixmap.deviceIndependentSize() / 2
             painter.drawPixmap(
@@ -175,7 +185,9 @@ class _DSCollapsibleHeader(QAbstractButton):
         self._keyboard_focus = True
         self.update()
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
-            self.click()
+            # Segurar a tecla alternaria o card sem parar.
+            if not event.isAutoRepeat():
+                self.click()
         else:
             super().keyPressEvent(event)
 
@@ -240,6 +252,7 @@ class DSCollapsibleCard(DSImageable, DSContainer):
         self.setSizePolicy(QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum)
 
         self._header = _DSCollapsibleHeader(self)
+        self._header.set_image(image)
         self._header.clicked.connect(self.toggle)
         self._slot = _DSWidgetSlot()
         self._body = QWidget()
@@ -306,6 +319,8 @@ class DSCollapsibleCard(DSImageable, DSContainer):
 
     def set_status(self, status: DSStatusType | None) -> None:
         """Define a cor da borda pelo status; `None` volta à borda normal."""
+        if status == self._status:
+            return
         self._status = status
         self._apply_style()
 
@@ -318,6 +333,23 @@ class DSCollapsibleCard(DSImageable, DSContainer):
         """Liga ou desliga o asterisco de obrigatório."""
         self._required = required
         self._describe()
+
+    # ── Qt ───────────────────────────────────────────────────────────────────
+
+    @override
+    def sizeHint(self) -> QSize:
+        # A política Maximum limita a altura ao sizeHint, então ele precisa contar o conteúdo que
+        # quebra linha na largura atual.
+        hint = super().sizeHint()
+        if self.width() > 0 and self.hasHeightForWidth():
+            hint.setHeight(self.heightForWidth(self.width()))
+        return hint
+
+    @override
+    def resizeEvent(self, event: QResizeEvent) -> None:
+        super().resizeEvent(event)
+        if event.size().width() != event.oldSize().width():
+            self.updateGeometry()
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
@@ -345,6 +377,7 @@ class DSCollapsibleCard(DSImageable, DSContainer):
 
     @override
     def _apply_image(self) -> None:
+        self._header.set_image(self.image)
         self._describe()
 
     @override
