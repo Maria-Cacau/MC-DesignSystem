@@ -72,7 +72,9 @@ TestSelectInputFooter:
 - Footer follows the palette
 - Set options refreshes the footer of an open list
 - The list shrinks to keep the footer on the screen, with at least one row
-- Set options while typing keeps the text, and callbacks already see the selection
+- Set options while typing keeps text, rows, footer and selection, which callbacks already see
+- Options renamed while browsing keep the selection
+- Footer changed while the list is open is applied
 - Set options does not open a closed list
 
 TestSelectInputEmptyAction:
@@ -88,7 +90,7 @@ TestSelectInputEmptyAction:
 - Click, Return and Enter emit the stripped text once, close the list, consume the key and keep field and selection
 - Picking an option or closing with Escape does not emit
 - Removing the action leaves the list without it, also when it is on screen
-- An empty label offers nothing
+- An empty label offers nothing, and leaves the message and the footer
 - Set options refreshes the action of an open list
 
 TestSelectInputIcon:
@@ -985,21 +987,65 @@ class TestSelectInputFooter:
             last = popup.model().index(popup.model().rowCount() - 1, 0)
             assert popup.viewport().rect().contains(popup.visualRect(last))
 
-    def test_set_options_while_typing_keeps_the_text_and_the_selection(
-        self, searching, type_text, picked
+    @pytest.mark.parametrize(
+        ("typed", "rows"),
+        [("tab", None), ("zzz", ["Adicionar <zzz>"])],
+    )
+    def test_set_options_while_typing_keeps_the_text_the_list_and_the_selection(
+        self, searching, type_text, picked, requested, typed, rows
     ):
         # Given
         searching.set_current("bm1")
         seen = []
-        type_text("tab")
-        searching.set_footer(lambda text, count: seen.append(searching.current_key))
+
+        def spy(text, count):
+            seen.append(searching.current_key)
+            return echo(text, count)
+
+        searching.set_footer(spy)
+        names = type_text(typed)
+        total = footer_of(searching).text()
+        seen.clear()
         # When
         searching.set_options(PRODUCTS)
         # Then
-        assert searching._combo.lineEdit().text() == "tab"
+        assert searching._combo.lineEdit().text() == typed
+        assert shown(searching) == names
+        assert footer_of(searching).text() == total
+        if rows is not None:
+            assert [row_label(searching)] == rows
         assert searching.current_key == "bm1"
         assert set(seen) == {"bm1"}
         assert picked == ["bm1"]
+
+    def test_options_renamed_while_browsing_keep_the_selection(self, searching, picked):
+        # Given
+        searching.set_current("bm1")
+        searching.open_popup()
+        # When
+        searching.set_options([DSOption("bm1", "Novo nome"), DSOption("x", "Outro")])
+        # Then
+        assert searching._combo.lineEdit().text() == "Novo nome"
+        assert shown(searching) == ["Novo nome", "Outro"]
+        # When
+        focus_out(searching)
+        # Then
+        assert searching.current_key == "bm1"
+        assert picked == ["bm1"]
+
+    def test_footer_changed_while_the_list_is_open_is_applied(
+        self, searching, type_text
+    ):
+        # Given
+        type_text("tab")
+        # When
+        searching.set_footer(echo)
+        # Then
+        assert footer_of(searching).isVisible()
+        # When
+        searching.set_footer(None)
+        # Then
+        assert not footer_of(searching).isVisible()
 
     def test_set_options_does_not_open_a_closed_list(self, searching):
         # Given
@@ -1205,6 +1251,24 @@ class TestSelectInputEmptyAction:
         # Then
         assert not popup.isVisible()
         assert requested == []
+
+    @pytest.mark.parametrize("label", ["", None])
+    def test_empty_label_leaves_the_message_and_the_footer(
+        self, searching, type_text, label
+    ):
+        # Given
+        searching.set_empty_action(lambda text: label)
+        searching.set_footer(echo)
+        # When
+        type_text("zzz")
+        # Then
+        assert searching.popup_view().isVisible()
+        assert footer_of(searching).text() == "[zzz] 0"
+        # When
+        searching.set_empty_message("Nada")
+        type_text("yyy")
+        # Then
+        assert row_label(searching) == "Nada"
 
     def test_empty_label_offers_nothing(self, searching, type_text, qtbot):
         # Given
