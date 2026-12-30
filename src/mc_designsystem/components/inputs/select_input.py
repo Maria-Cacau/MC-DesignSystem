@@ -525,13 +525,20 @@ class DSSelectInput(DSInputBase):
         )
         limit = self._search_max_items if text else self._browse_max_items
         self._completer.setMaxVisibleItems(limit)
-        needle = text.lower()
-        matches = sum(
-            needle in model.item(row).data(SEARCH_ROLE).lower()
+        names = [
+            model.item(row).data(SEARCH_ROLE).lower()
             for row in range(model.rowCount() - (extra is not None))
-        )
+        ]
+        needle = text.lower()
+        matches = sum(needle in name for name in names)
         footer = None if self._footer is None else self._footer(text, matches)
-        action = not matches and self._empty_action is not None and bool(text.strip())
+        # Um espaço sobrando no fim não pode oferecer a criação do que já existe.
+        term = needle.strip()
+        action = (
+            self._empty_action is not None
+            and bool(term)
+            and not any(term in name for name in names)
+        )
         message = None
         if action:
             message = self._empty_action(text.strip())
