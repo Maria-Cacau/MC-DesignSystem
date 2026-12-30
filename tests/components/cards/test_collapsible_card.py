@@ -1,6 +1,9 @@
 """Cenários de DSCollapsibleCard (components/cards/collapsible_card.py):
 
-- Padrões e valores do construtor
+- Padrões e valores do construtor, inclusive o `parent`
+- Largura natural comporta o título, com e sem asterisco
+- Soltar o mouse fora do cabeçalho não alterna
+- Altura recolhida é a do cabeçalho mais a borda
 - Título guardado como informado, exibido em maiúsculas, anunciado e medido pelo cabeçalho
 - Título longo é cortado sem empurrar a largura mínima nem o asterisco para fora
 - Clique em todo o cabeçalho, Espaço, Return e Enter alternam; outra tecla e o conteúdo não
@@ -122,6 +125,14 @@ class TestCollapsibleCardState:
         assert card.status is DSStatusType.WARNING
         assert card.required is True
 
+    def test_parent_receives_the_card(self, add):
+        # Given
+        host = add(QWidget())
+        # When
+        card = DSCollapsibleCard("Cliente", parent=host)
+        # Then
+        assert card.parentWidget() is host
+
     def test_set_title_updates_the_title_and_the_accessible_name(self, add):
         # Given
         card = add(DSCollapsibleCard("Cliente"))
@@ -223,6 +234,19 @@ class TestCollapsibleCardInteraction:
         # Then
         assert card.expanded is True
 
+    def test_release_outside_the_header_does_not_toggle(self, add, show, qtbot):
+        # Given
+        card = add(DSCollapsibleCard("Cliente"))
+        show(card)
+        header = _header(card)
+        changes = SignalRecorderMock(card.expanded_changed)
+        # When
+        qtbot.mousePress(header, Qt.MouseButton.LeftButton)
+        qtbot.mouseRelease(header, Qt.MouseButton.LeftButton, pos=QPoint(10, 100))
+        # Then
+        assert changes == []
+        assert card.expanded is True
+
     def test_tab_reaches_the_header(self, add, show, qtbot):
         # Given
         card = add(DSCollapsibleCard("Cliente"))
@@ -256,6 +280,14 @@ class TestCollapsibleCardContent:
         # Then
         assert not content.isVisibleTo(card)
         assert card.sizeHint().height() == expanded_height - 74
+
+    def test_collapsed_height_is_the_header_plus_the_border(self, add, show):
+        # Given
+        card = add(DSCollapsibleCard("Cliente", QWidget(), expanded=False))
+        # When
+        show(card)
+        # Then
+        assert card.height() == 42
 
     def test_card_without_content_has_no_body_padding(self, add):
         # Given
@@ -363,6 +395,18 @@ class TestCollapsibleCardTitle:
         # Then
         assert card.sizeHint().width() > hint
         assert card.minimumSizeHint().width() == minimum
+
+    @pytest.mark.parametrize("required", [False, True], ids=["plain", "required"])
+    def test_natural_width_fits_the_title(self, add, required):
+        # Given
+        title = "dados do cliente"
+        card = add(DSCollapsibleCard(title, required=required))
+        wide = add(DSCollapsibleCard(title, required=required))
+        # When
+        natural = _snapshot(card, width=card.sizeHint().width())
+        # Then
+        assert natural.width() < 298
+        assert natural == _snapshot(wide).copy(0, 0, natural.width(), 40)
 
     def test_long_title_is_cut_before_the_right_padding(self, add):
         # Given
