@@ -16,7 +16,7 @@ _DS_TYPE = re.compile(r"\bDS\w+")
 _IDENTIFIER_TEXT = "Nome do componente e das partes dele, para os testes automatizados."
 _OWN_PAGE = {"DSPalette", "DSIcon"}
 _PACKAGE = "mc_designsystem."
-_SUPPORT_CLASSES = {"DSImage"}
+_SUPPORT_CLASSES = {"DSAnimation", "DSImage"}
 _SIGNAL_TYPES = {"QString": "str", "PyQt_PyObject": "object"}
 
 

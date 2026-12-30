@@ -12,7 +12,7 @@ from PyQt6.QtCore import QObject
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QWidget
 
-from mc_designsystem.components import DSImage
+from mc_designsystem.components import DSAnimation, DSImage
 from tests.support.story import DSStory, DSStoryState, component_slug
 
 from .code_format import Call, Node, Sequence, statement
@@ -252,6 +252,8 @@ class _Writer:
             return Call("QColor", [(None, f'"{value.name().upper()}"')])
         if isinstance(value, DSImage):
             return self._image(value)
+        if isinstance(value, DSAnimation):
+            return Call("DSAnimation.from_file", [(None, '"animacao.gif"')])
         if isinstance(value, (list, tuple)):
             return Sequence([self._value(item) for item in value])
         if is_dataclass(value):

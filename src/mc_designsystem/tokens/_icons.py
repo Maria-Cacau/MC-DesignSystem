@@ -41,6 +41,12 @@ class DSIcon(StrEnum):
     CHEVRON_RIGHT = "\ue019"
     META = "\ue01a"
     SETTINGS = "\ue01b"
+    ALERT_CIRCLE_DASHED = "\ue01c"
+    CHECK_CIRCLE_DASHED = "\ue01d"
+    INFO_DASHED = "\ue01e"
+    REPEAT = "\ue01f"
+    WARNING_DASHED = "\ue020"
+    X_CIRCLE_DASHED = "\ue021"
 
 
 class DSIconSize(IntEnum):
