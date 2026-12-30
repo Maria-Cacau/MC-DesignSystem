@@ -34,6 +34,7 @@
 - The list breaks between links, never inside a name (spaces and punctuation)
 - Links follow the color of the variant, also after it changes
 - Click and Tab plus Enter emit the key object of the chosen link
+- Shift+Tab leaves the list backwards, and removing the links drops its focus
 - Identifier names the links part
 - Icon sits in the middle of the notice, or on the first line when asked, also with a taller
   trailing widget, after toggling, adding and removing the image
@@ -654,6 +655,40 @@ class TestNoticeLinkActivation:
         qtbot.keyClick(QApplication.focusWidget(), Qt.Key.Key_Return)
         # Then
         assert clicked == [key]
+
+    @pytest.mark.parametrize("links", [[DATE], [DATE, PHONE]])
+    def test_shift_tab_leaves_the_list_backwards(self, qtbot, links):
+        # Given
+        host = QWidget()
+        layout = QVBoxLayout(host)
+        before, after = QLineEdit(), QLineEdit()
+        for widget in (before, DSNotice("msg", links=links), after):
+            layout.addWidget(widget)
+        qtbot.addWidget(host)
+        host.show()
+        host.activateWindow()
+        qtbot.waitUntil(host.isActiveWindow, timeout=1000)
+        after.setFocus()
+        # When
+        for _ in range(len(links) + 2):
+            qtbot.keyClick(QApplication.focusWidget(), Qt.Key.Key_Backtab)
+        # Then
+        assert before.hasFocus()
+
+    def test_removing_the_links_does_not_keep_focus_on_the_hidden_list(self, qtbot):
+        # Given
+        notice = DSNotice("msg", links=[DATE, PHONE], identifier="n")
+        qtbot.addWidget(notice)
+        notice.show()
+        notice.activateWindow()
+        qtbot.waitUntil(notice.isActiveWindow, timeout=1000)
+        label = _links_label(notice)
+        label.setFocus(Qt.FocusReason.TabFocusReason)
+        assert label.hasFocus()
+        # When
+        notice.set_links([])
+        # Then
+        assert not label.hasFocus()
 
 
 class TestNoticeIconAlignment:
