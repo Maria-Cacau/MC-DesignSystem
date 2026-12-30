@@ -10,6 +10,8 @@
 - `expanded_changed` só quando o estado muda, por `set_expanded` e `toggle`
 - Descrição acessível acompanha o estado
 - Recolhido ou sem conteúdo ocupa só o cabeçalho; não estica na vertical
+- Conteúdo que quebra linha aparece inteiro quando o card muda de largura
+- Segurar Enter alterna uma vez só; a imagem é carregada uma vez só
 - Conteúdo: mostrar, trocar, remover, repetir, trocar recolhido; o anterior é destruído
 - Imagem: posição, cor própria, cor do título, pixmap, remoção e largura do cabeçalho
 - Obrigatório: asterisco na cor de erro, cinza quando desabilitado, e largura
@@ -26,8 +28,15 @@ from dataclasses import replace
 
 import pytest
 from PyQt6.QtCore import QCoreApplication, QEvent, QPoint, Qt
-from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import QAbstractButton, QLineEdit, QVBoxLayout, QWidget
+from PyQt6.QtGui import QColor, QKeyEvent, QPixmap
+from PyQt6.QtWidgets import (
+    QAbstractButton,
+    QApplication,
+    QLabel,
+    QLineEdit,
+    QVBoxLayout,
+    QWidget,
+)
 
 from mc_designsystem.components import DSCollapsibleCard, DSImage
 from mc_designsystem.tokens import DSIcon, DSPalette, DSStatusType, qss_color
@@ -215,6 +224,28 @@ class TestCollapsibleCardInteraction:
         assert changes == [False]
         assert card.expanded is False
 
+    @pytest.mark.parametrize("key", [Qt.Key.Key_Return, Qt.Key.Key_Enter])
+    def test_holding_enter_toggles_once(self, add, show, key):
+        # Given
+        card = add(DSCollapsibleCard("Cliente"))
+        show(card)
+        changes = SignalRecorderMock(card.expanded_changed)
+        header = _header(card)
+        # When
+        for repeated in (False, True, True):
+            QApplication.sendEvent(
+                header,
+                QKeyEvent(
+                    QEvent.Type.KeyPress,
+                    key,
+                    Qt.KeyboardModifier.NoModifier,
+                    "",
+                    repeated,
+                ),
+            )
+        # Then
+        assert changes == [False]
+
     def test_other_key_does_not_toggle(self, add, show, qtbot):
         # Given
         card = add(DSCollapsibleCard("Cliente"))
@@ -304,6 +335,24 @@ class TestCollapsibleCardContent:
         show(card)
         # Then
         assert card.height() == card.sizeHint().height()
+
+    def test_wrapped_content_is_never_cut_when_the_width_changes(
+        self, add, show, qtbot
+    ):
+        # Given
+        content = QLabel("palavra " * 60)
+        content.setWordWrap(True)
+        card = add(DSCollapsibleCard("Cliente", content))
+        show(card)
+        heights = []
+        for width in (400, 220, 400):
+            # When
+            card.window().resize(width, 900)
+            # Then
+            qtbot.waitUntil(lambda: card.height() == card.heightForWidth(card.width()))
+            assert content.height() >= content.heightForWidth(content.width())
+            heights.append(card.height())
+        assert heights[1] > heights[0] == heights[2]
 
     def test_content_added_to_an_empty_card_is_shown(self, add, show, qtbot):
         # Given
@@ -479,6 +528,23 @@ class TestCollapsibleCardImage:
         # Then
         assert card.image is image
         assert ink_bounds(_snapshot(card), _is_red) == (40, 12, 55, 27)
+
+    def test_image_is_loaded_once_for_all_repaints(self, add):
+        # Given
+        loads = []
+
+        def load():
+            loads.append(True)
+            pixmap = QPixmap(20, 20)
+            pixmap.fill(QColor("red"))
+            return pixmap
+
+        card = add(DSCollapsibleCard("Cliente", image=DSImage(load)))
+        # When
+        for _ in range(3):
+            _snapshot(card)
+        # Then
+        assert len(loads) == 1
 
     def test_removing_the_image_clears_it(self, add, image):
         # Given
