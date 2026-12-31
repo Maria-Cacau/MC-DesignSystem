@@ -24,9 +24,7 @@ _QUICK_USAGE = "<!-- README: quick usage -->"
 _LOCAL_WIKI = "DOCS_WIKI"
 _ATTEMPTS = 4
 # Numa publicação por versão, a CI diz o endereço da pasta da versão (`.../2.2/`) e o número dela.
-_SITE_URL = os.environ.get(
-    "SITE_URL", "https://maria-cacau.github.io/MC-DesignSystem/"
-)
+_SITE_URL = os.environ.get("SITE_URL", "https://maria-cacau.github.io/MC-DesignSystem/")
 _VERSION = os.environ.get("SITE_VERSION")
 _REPO_URL = "https://github.com/Maria-Cacau/MC-DesignSystem"
 
