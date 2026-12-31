@@ -1,7 +1,7 @@
 # Graph Report - MC-DesignSystem  (2026-12-31)
 
 ## Corpus Check
-- 290 files · ~101,414 words
+- 290 files · ~101,412 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 11 file(s) not represented in the graph (top: (none) 5, .toml 2, .css 1)
 
@@ -11,7 +11,7 @@
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `bedd388d`
+- Built from commit: `45f6855c`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -792,7 +792,7 @@ Nodes (4): tag, default, description, type
 _Questions this graph is uniquely positioned to answer:_
 
 - **Why does `DSPalette` connect `DSPalette` to `DSInputBase`, `pyqt6_qtcore`, `component_pages.py`, `DSIdentifiable`, `DSDialog`, `test_progress_bar.py`, `test_dialog.py`, `TestPaletteable`, `.__init__`, `tokens/__init__.py`, `._derived_palette`, `make_avatar`, `DSOption`, `buttons/base.py`, `dialogs/types.py`, `DSImage`, `TestCheckbox`, `DSSectionHeader`, `_DSBand`, `make`, `_DSNavItemButton`, `DSSegmented`, `DSInputType`, `TestDSProgressBarShimmer`, `make_dialog`, `with_alpha`, `.__init__`, `_DSTableModel`, `DSStatCard`, `DSAreaInput`, `make`, `DSBadgeSize`, `make`, `TestInputBase`, `DSCircle`, `DSInputGroup`, `DSNotice`, `Hashable`, `.from_accent`, `DSLabel`, `_DSRowDelegate`, `DSDetailList`, `DSEmptyState`, `DSContainer`, `DSDateInput`, `DSSidebar`, `frames`, `_DSSegmentButton`, `make`, `_DSCheckboxItem`, `DSBarChart`, `make_notice`, `test_table.py`, `.dark_brand`, `DSButton`, `TestStatusType`, `_DSInputFrame`, `.__init__`, `components/tables/table.py`, `test_tabs.py`?**
-  _High betweenness centrality (0.057) - this node is a cross-community bridge._
+  _High betweenness centrality (0.056) - this node is a cross-community bridge._
 - **Are the 64 inferred relationships involving `DSPalette` (e.g. with `_colors()` and `DSStatusType`) actually correct?**
   _`DSPalette` has 64 INFERRED edges - model-reasoned connections that need verification._
 - **What connects `mc-designsystem` to the rest of the system?**
