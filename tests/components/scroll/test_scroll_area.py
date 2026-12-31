@@ -8,6 +8,7 @@ TestScrollAreaBuild:
 
 TestScrollAreaPalette:
 - Palette is painted behind and in the content
+- Palette is painted under the scroll bar
 - Set palette repaints
 - Content gets no stylesheet from the area
 """
@@ -63,6 +64,19 @@ class TestScrollAreaPalette:
         area = add(DSScrollArea(content, replace(DSPalette(), canvas=BLUE)))
         # Then
         assert _pixels(area) == {BLUE.name()}
+
+    def test_palette_is_painted_under_the_scroll_bar(self, add):
+        # Given
+        content = QWidget()
+        content.setMinimumHeight(1000)
+        # When
+        area = add(DSScrollArea(content, replace(DSPalette(), canvas=BLUE)))
+        area.resize(200, 200)
+        area.show()
+        # Then
+        image = area.grab().toImage()
+        assert area.verticalScrollBar().isVisible()
+        assert image.pixelColor(199, 190) == BLUE
 
     def test_set_palette_repaints(self, add):
         # Given

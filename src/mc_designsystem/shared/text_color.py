@@ -21,6 +21,8 @@ class DSTextColorable:
 
     def _set_text_color(self, color: QColor) -> None:
         self._text_color = color
+        # O texto dado no construtor do `QLabel` não passa por `setText`.
+        self._is_rich = Qt.mightBeRichText(self.text())
         if self._is_rich:
             self.setStyleSheet(f"color: {qss_color(color)};")
         self.update()

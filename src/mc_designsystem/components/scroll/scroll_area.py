@@ -62,6 +62,8 @@ class DSScrollArea(DSPaletteable, DSIdentifiable, QScrollArea):
 
     def _apply_palette(self) -> None:
         ds_scrollbar_setup(self, self.palette)
+        # A barra é transparente: sem fundo na própria área, apareceria nela a cor de quem está atrás.
+        self._paint_canvas(self)
         self._paint_canvas(self.viewport())
         if self.widget() is not None:
             self._paint_canvas(self.widget())

@@ -5,6 +5,7 @@
 - Stylesheet of the parent does not change the color
 - Plain text uses no stylesheet
 - Rich text takes the color
+- Rich text given to the constructor is rendered
 - Going back to plain text removes the stylesheet
 - Text with more lines than fit shows its beginning
 """
@@ -64,6 +65,15 @@ class TestTextColor:
         label._set_text_color(BLUE)
         # Then
         assert _center(label) == BLUE
+
+    def test_rich_text_given_to_the_constructor_is_rendered(self, add):
+        # Given
+        rich, plain = add(ColorLabel("<b>█</b>")), add(ColorLabel("█"))
+        # When
+        rich._set_text_color(RED)
+        # Then
+        assert rich.sizeHint().width() < 2 * plain.sizeHint().width()
+        assert _center(rich) == RED
 
     def test_going_back_to_plain_text_removes_the_stylesheet(self, label):
         # Given
