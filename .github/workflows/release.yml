@@ -51,7 +51,8 @@ jobs:
           PACKAGE_URL: https://pypi.org/project/mc-designsystem/${{ needs.release.outputs.version }}/
 
   # Monta o site a partir da tag e publica no GitHub Pages. Windows, o mesmo runner dos snapshots,
-  # para as imagens que o site desenha usarem as mesmas fontes.
+  # para as imagens que o site desenha usarem as mesmas fontes. O site de cada versão fica guardado na
+  # release dela, e o publicado mostra as mais novas.
   site:
     name: deploy / site
     needs: release
@@ -64,7 +65,7 @@ jobs:
       group: pages-deploy
       cancel-in-progress: false
     permissions:
-      contents: read
+      contents: write     # anexa o site da versão na release
       pull-requests: read
       pages: write
       id-token: write
@@ -73,3 +74,5 @@ jobs:
         uses: Maria-Cacau/Maria-Cacau-Actions/actions/module-site-publish@v3
         with:
           tag: ${{ needs.release.outputs.tag }}
+          versions: ${{ vars.SITE_VERSIONS || '5' }}
+          pinned-versions: ${{ vars.SITE_PINNED_VERSIONS }}

@@ -1,0 +1,47 @@
+name: site-publish
+
+# Publica o site de novo sem lançar versão: para mudar quantas versões ele mostra (variáveis SITE_VERSIONS e
+# SITE_PINNED_VERSIONS do repositório) ou para refazer o site de uma release que já saiu.
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release que recebe o site refeito. Vazio = só remonta com o que já está nas releases
+        type: string
+        default: ''
+      ref:
+        description: Branch de onde o site é refeito. Vazio = a própria tag
+        type: string
+        default: ''
+      wiki-date:
+        description: "Data e hora da wiki do site refeito, com o fuso (ex.: 2026-12-15T00:38:00-03:00; sem fuso = UTC). Vazio = a de agora"
+        type: string
+        default: ''
+
+permissions: {}
+
+jobs:
+  site:
+    name: deploy / site
+    runs-on: windows-2025
+    environment:
+      name: github-pages
+      url: ${{ steps.site.outputs.page-url }}
+    concurrency:
+      group: pages-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: write     # anexa o site refeito na release
+      pull-requests: read
+      pages: write
+      id-token: write
+    steps:
+      - id: site
+        uses: Maria-Cacau/Maria-Cacau-Actions/actions/module-site-publish@v3
+        with:
+          tag: ${{ inputs.tag }}
+          ref: ${{ inputs.ref }}
+          wiki-date: ${{ inputs.wiki-date }}
+          versions: ${{ vars.SITE_VERSIONS || '5' }}
+          pinned-versions: ${{ vars.SITE_PINNED_VERSIONS }}
