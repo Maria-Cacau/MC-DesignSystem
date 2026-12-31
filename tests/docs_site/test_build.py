@@ -5,6 +5,7 @@
 - A build with unfinished files runs again until it is whole
 - A site that never gets whole fails the build
 - An error of the generator fails right away
+- Only a build made for one version asks for the version selector
 - A missing font fails the build on Windows, where the approved images are made, and only there
 """
 
@@ -50,6 +51,22 @@ def builds(monkeypatch):
         return ran
 
     return use
+
+
+class TestVersion:
+    @pytest.mark.parametrize(
+        ("version", "expected"),
+        [("2.2", {"version": {"provider": "mike"}}), (None, {})],
+    )
+    def test_only_a_versioned_build_has_the_selector(
+        self, monkeypatch, tmp_path, version, expected
+    ):
+        # Given
+        monkeypatch.setattr(docs_site, "_VERSION", version)
+        # When
+        config = docs_site._config([], tmp_path)
+        # Then
+        assert config["extra"] == expected
 
 
 class TestUnfinished:

@@ -23,7 +23,11 @@ _BUILD = _REPO / "build" / "docs-site"
 _QUICK_USAGE = "<!-- README: quick usage -->"
 _LOCAL_WIKI = "DOCS_WIKI"
 _ATTEMPTS = 4
-_SITE_URL = "https://maria-cacau.github.io/MC-DesignSystem/"
+# Numa publicação por versão, a CI diz o endereço da pasta da versão (`.../2.2/`) e o número dela.
+_SITE_URL = os.environ.get(
+    "SITE_URL", "https://maria-cacau.github.io/MC-DesignSystem/"
+)
+_VERSION = os.environ.get("SITE_VERSION")
 _REPO_URL = "https://github.com/Maria-Cacau/MC-DesignSystem"
 
 
@@ -72,6 +76,8 @@ def _config(navigation: list, root: Path) -> dict:
             "palette": {"scheme": "default", "primary": "custom", "accent": "custom"},
         },
         "extra_css": ["assets/mc.css"],
+        # O seletor lê o `versions.json` da pasta acima; sem publicação por versão ele não existe.
+        "extra": {"version": {"provider": "mike"}} if _VERSION else {},
         "plugins": [
             "search",
             {"mkdocstrings": {"handlers": {"python": handler}}},
