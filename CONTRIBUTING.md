@@ -101,6 +101,7 @@ QT_QPA_PLATFORM=offscreen python -m docs_site   # gera em build/docs-site/site
 - A versão vem da **tag git** (hatch-vcs) — nada de versão escrita em arquivo.
 - **Release** no push da `main`: tag, GitHub Release e publicação no PyPI.
 - O [site](https://maria-cacau.github.io/MC-DesignSystem/) é publicado depois da release, montado a partir da tag. Mudança só na wiki aparece na versão seguinte.
+- **Site por versão:** cada release guarda o próprio site no arquivo `site.zip`, e o publicado mostra as 5 versões mais novas (2.1, 2.2...), cada uma com a última correção. Para mudar esse número, crie a variável `SITE_VERSIONS` no repositório; para manter no ar uma versão mais antiga, `SITE_PINNED_VERSIONS` (ex.: `2.2`). Depois rode o workflow [`site-publish`](.github/workflows/site-publish.yml), que também refaz o site de uma release que já saiu.
 - **Versões de desenvolvimento** (PEP 440, `X.Y.Z.devN`) saem pelo workflow `dev-release`.
 
 ## Estilo

@@ -1,6 +1,7 @@
 # MC-DesignSystem
 
 [![Version](https://img.shields.io/pypi/v/mc-designsystem?label=version&color=orange)](https://pypi.org/project/mc-designsystem/)
+[![CI](https://img.shields.io/github/actions/workflow/status/Maria-Cacau/MC-DesignSystem/release.yml?branch=main&event=push&label=CI)](https://github.com/Maria-Cacau/MC-DesignSystem/actions/workflows/release.yml?query=branch%3Amain)
 ![Python](https://img.shields.io/badge/python-3.13+-blue?logo=python)
 ![PyQt6](https://img.shields.io/badge/PyQt6-41CD52?logo=qt&logoColor=white)
 [![Documentation](https://img.shields.io/badge/GitHub_Pages-documentation-8250df?logo=githubpages&logoColor=white)](https://maria-cacau.github.io/MC-DesignSystem/)
