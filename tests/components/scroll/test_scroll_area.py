@@ -7,8 +7,10 @@ TestScrollAreaBuild:
 - Scroll policy defaults
 
 TestScrollAreaPalette:
-- Palette is applied to area and content
-- Set palette restyles
+- Palette is painted behind and in the content
+- Palette is painted under the scroll bar
+- Set palette repaints
+- Content gets no stylesheet from the area
 """
 
 from dataclasses import replace
@@ -18,8 +20,7 @@ from PyQt6.QtWidgets import QFrame, QWidget
 
 from mc_designsystem.components import DSScrollArea
 from mc_designsystem.components.scroll.scroll_bar import DSScrollBar
-from mc_designsystem.helpers import DSStyleRole
-from mc_designsystem.tokens import DSPalette, qss_color
+from mc_designsystem.tokens import DSPalette
 from tests.support.values import BLUE
 
 
@@ -55,21 +56,46 @@ class TestScrollAreaBuild:
 
 
 class TestScrollAreaPalette:
-    def test_palette_is_applied_to_area_and_content(self, add):
+    def test_palette_is_painted_behind_and_in_the_content(self, add):
         # Given
-        palette = replace(DSPalette(), canvas=BLUE)
+        content = QWidget()
+        content.setMaximumHeight(50)
         # When
-        area = add(DSScrollArea(QWidget(), palette))
+        area = add(DSScrollArea(content, replace(DSPalette(), canvas=BLUE)))
         # Then
-        sheet = area.styleSheet()
-        assert f"background-color: {qss_color(BLUE)}" in sheet
-        assert area.widget().property("dsRole") == DSStyleRole.SCROLL_CONTENT.value
-        assert area.property("dsRole") == DSStyleRole.SCROLL_AREA.value
+        assert _pixels(area) == {BLUE.name()}
 
-    def test_set_palette_restyles(self, add):
+    def test_palette_is_painted_under_the_scroll_bar(self, add):
+        # Given
+        content = QWidget()
+        content.setMinimumHeight(1000)
+        # When
+        area = add(DSScrollArea(content, replace(DSPalette(), canvas=BLUE)))
+        area.resize(200, 200)
+        area.show()
+        # Then
+        image = area.grab().toImage()
+        assert area.verticalScrollBar().isVisible()
+        assert image.pixelColor(199, 190) == BLUE
+
+    def test_set_palette_repaints(self, add):
         # Given
         area = add(DSScrollArea(QWidget()))
         # When
         area.set_palette(replace(DSPalette(), canvas=BLUE))
         # Then
-        assert f"background-color: {qss_color(BLUE)}" in area.styleSheet()
+        assert _pixels(area) == {BLUE.name()}
+
+    def test_content_gets_no_stylesheet_from_the_area(self, add):
+        # When
+        area = add(DSScrollArea(QWidget()))
+        # Then
+        assert area.styleSheet() == ""
+        assert area.widget().styleSheet() == ""
+
+
+def _pixels(area: DSScrollArea) -> set[str]:
+    area.resize(200, 200)
+    area.show()
+    image = area.grab().toImage()
+    return {image.pixelColor(20, y).name() for y in (10, 190)}

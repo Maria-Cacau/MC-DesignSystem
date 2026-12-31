@@ -1,21 +1,14 @@
 """Área de rolagem com fundo da paleta e barra do DS."""
 
 from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QPalette
 from PyQt6.QtWidgets import QFrame, QScrollArea, QWidget
 
-from mc_designsystem.components.scroll.scroll_bar import (
-    ds_scrollbar_setup,
-    ds_scrollbar_style,
-)
-from mc_designsystem.helpers import (
-    DSIdentifiable,
-    DSStyleRole,
-    ds_set_style_role,
-    ds_style_selector,
-)
-from mc_designsystem.tokens import DSPalette, qss_color
+from mc_designsystem.helpers import DSIdentifiable
+from mc_designsystem.tokens import DSPalette
 
 from ..palette import DSPaletteable
+from .scroll_bar import ds_scrollbar_setup
 
 
 class DSScrollArea(DSPaletteable, DSIdentifiable, QScrollArea):
@@ -56,28 +49,29 @@ class DSScrollArea(DSPaletteable, DSIdentifiable, QScrollArea):
         self.setFrameShape(QFrame.Shape.NoFrame)
         self.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAsNeeded)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        ds_scrollbar_setup(self)
-        ds_set_style_role(self, DSStyleRole.SCROLL_AREA)
         if content is not None:
             self.setWidget(content)
-        self._apply_style()
+        self._apply_palette()
         self._init_identifier(identifier)
 
     def setWidget(self, widget: QWidget | None) -> None:
         """Define o conteúdo rolável e o pinta com o fundo da paleta."""
         super().setWidget(widget)
         if widget is not None:
-            ds_set_style_role(widget, DSStyleRole.SCROLL_CONTENT)
-            widget.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
-            self._apply_style()
+            self._paint_canvas(widget)
 
     def _apply_palette(self) -> None:
-        self._apply_style()
+        ds_scrollbar_setup(self, self.palette)
+        # A barra é transparente: sem fundo na própria área, apareceria nela a cor de quem está atrás.
+        self._paint_canvas(self)
+        self._paint_canvas(self.viewport())
+        if self.widget() is not None:
+            self._paint_canvas(self.widget())
 
-    def _apply_style(self) -> None:
-        background = f"background-color: {qss_color(self.palette.canvas)};"
-        self.setStyleSheet(
-            f"QScrollArea{ds_style_selector(DSStyleRole.SCROLL_AREA)} {{ {background} border: none; }}"
-            f"{ds_style_selector(DSStyleRole.SCROLL_CONTENT)} {{ {background} }}"
-            + ds_scrollbar_style(self.palette)
-        )
+    def _paint_canvas(self, widget: QWidget) -> None:
+        # Uma folha de estilo aqui valeria para todo o conteúdo e encareceria cada widget dentro dele.
+        colors = QPalette()
+        colors.setColor(QPalette.ColorRole.Window, self.palette.canvas)
+        widget.setPalette(colors)
+        widget.setBackgroundRole(QPalette.ColorRole.Window)
+        widget.setAutoFillBackground(True)

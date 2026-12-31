@@ -1,25 +1,22 @@
 """Barra lateral de navegação do design system."""
 
 from collections.abc import Hashable, Sequence
+from typing import override
 
 from PyQt6.QtCore import Qt, pyqtSignal
-from PyQt6.QtGui import QColor
+from PyQt6.QtGui import QColor, QPainter, QPaintEvent
 from PyQt6.QtWidgets import QButtonGroup, QFrame, QVBoxLayout, QWidget
 
 from mc_designsystem.helpers import (
     DSIdentifiable,
     DSIdentifierPart,
-    DSStyleRole,
     ds_part_name,
-    ds_set_style_role,
-    ds_style_selector,
     ds_unique_segments,
 )
 from mc_designsystem.tokens import (
     LAYOUT,
     DSLabelStyle,
     DSPalette,
-    qss_color,
     with_alpha,
 )
 
@@ -31,6 +28,25 @@ from .types import DSNavGroup, DSNavItem
 _WIDTH = 220
 _DIVIDER_ALPHA = 0.08
 _HEADER_PADDING = LAYOUT.space14
+
+
+class _DSSidebarDivider(QWidget):
+    """Linha de 1px entre o header e os itens."""
+
+    def __init__(self, color: QColor) -> None:
+        super().__init__()
+        self._color = color
+        self.setFixedHeight(1)
+
+    def set_color(self, color: QColor) -> None:
+        self._color = color
+        self.update()
+
+    @override
+    def paintEvent(self, event: QPaintEvent) -> None:
+        painter = QPainter(self)
+        painter.fillRect(event.rect(), self._color)
+        painter.end()
 
 
 class DSSidebar(DSPaletteable, DSIdentifiable, QFrame):
@@ -81,17 +97,14 @@ class DSSidebar(DSPaletteable, DSIdentifiable, QFrame):
     ) -> None:
         super().__init__(parent)
         self._setup_palette(palette)
-        ds_set_style_role(self, DSStyleRole.SIDEBAR)
-        self.setAttribute(Qt.WidgetAttribute.WA_StyledBackground, True)
         self.setFixedWidth(_WIDTH)
-        self._apply_background()
 
         self._buttons: dict[Hashable, _DSNavItemButton] = {}
         self._group_labels: list[DSLabel] = []
         self._group_spacing = group_spacing
         self._header: QWidget | None = None
         self._header_area: QWidget | None = None
-        self._divider: QFrame | None = None
+        self._divider: _DSSidebarDivider | None = None
         self._group = QButtonGroup(self)
         self._group.setExclusive(True)
 
@@ -169,28 +182,31 @@ class DSSidebar(DSPaletteable, DSIdentifiable, QFrame):
             button.set_identifier(ds_part_name(identifier, DSIdentifierPart.ITEM, key))
 
     def _apply_palette(self) -> None:
-        self._apply_background()
+        self.update()
         for button in self._buttons.values():
             button.set_palette(self.palette)
         for label in self._group_labels:
             label.set_palette(self.palette)
         if self._divider is not None:
-            _style_divider(self._divider, self.palette)
+            self._divider.set_color(_divider_color(self.palette))
         self._inherit_header_palette()
 
     def _default_palette(self) -> DSPalette:
         return DSPalette.dark_brand()
-
-    def _apply_background(self) -> None:
-        self.setStyleSheet(
-            f"{ds_style_selector(DSStyleRole.SIDEBAR)} {{ background-color: {qss_color(self.palette.surface)}; border: none; }}"
-        )
 
     def set_item_tag(
         self, key: Hashable, text: str | None, color: QColor | None = None
     ) -> None:
         """`text=None` remove a tag; `color` é o fundo da pílula."""
         self._buttons[key].set_tag(text, color)
+
+    # ── Qt ───────────────────────────────────────────────────────────────────
+
+    @override
+    def paintEvent(self, event: QPaintEvent) -> None:
+        painter = QPainter(self)
+        painter.fillRect(event.rect(), self.palette.surface)
+        painter.end()
 
     # ── Interno ──────────────────────────────────────────────────────────────
 
@@ -234,7 +250,7 @@ class DSSidebar(DSPaletteable, DSIdentifiable, QFrame):
             _HEADER_PADDING, _HEADER_PADDING, _HEADER_PADDING, _HEADER_PADDING
         )
         area_layout.addWidget(header)
-        self._divider = _make_divider(self.palette)
+        self._divider = _DSSidebarDivider(_divider_color(self.palette))
         self._root.insertWidget(0, self._header_area)
         self._root.insertWidget(1, self._divider)
         self._inherit_header_palette()
@@ -244,16 +260,5 @@ class DSSidebar(DSPaletteable, DSIdentifiable, QFrame):
             self._header.set_palette(self.palette)
 
 
-def _make_divider(palette: DSPalette) -> QFrame:
-    divider = QFrame()
-    ds_set_style_role(divider, DSStyleRole.SIDEBAR_DIVIDER)
-    divider.setFixedHeight(1)
-    _style_divider(divider, palette)
-    return divider
-
-
-def _style_divider(divider: QFrame, palette: DSPalette) -> None:
-    color = qss_color(with_alpha(palette.fill, _DIVIDER_ALPHA))
-    divider.setStyleSheet(
-        f"{ds_style_selector(DSStyleRole.SIDEBAR_DIVIDER)} {{ background-color: {color}; border: none; }}"
-    )
+def _divider_color(palette: DSPalette) -> QColor:
+    return with_alpha(palette.fill, _DIVIDER_ALPHA)

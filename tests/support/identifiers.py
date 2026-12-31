@@ -17,6 +17,7 @@ from mc_designsystem.components import (
     DSCellKind,
     DSCheckbox,
     DSCircle,
+    DSCollapsibleCard,
     DSContainer,
     DSDateInput,
     DSDetailList,
@@ -30,6 +31,7 @@ from mc_designsystem.components import (
     DSImage,
     DSInputGroup,
     DSLabel,
+    DSLoading,
     DSNavGroup,
     DSNavItem,
     DSNotice,
@@ -44,30 +46,31 @@ from mc_designsystem.components import (
     DSStatCard,
     DSStatusBar,
     DSTable,
-    DSTableBadge,
     DSTableColumn,
     DSTabs,
     DSTextInput,
 )
-from mc_designsystem.tokens import DSIcon, DSIconSize, DSStatusType
+from mc_designsystem.tokens import DSIcon, DSIconSize
+from tests.support.images import loading_animation
 from tests.support.options import A, B, C
 
 ICON = DSImage.from_icon(DSIcon.CHECK)
 
 TABLE_COLUMNS = [
     DSTableColumn("Order", key="order"),
-    DSTableColumn("Status", DSCellKind.BADGE, key="status"),
+    DSTableColumn("Actions", DSCellKind.WIDGET, key="actions"),
 ]
-TABLE_ROWS = [
-    ("#1", DSTableBadge("Paid", DSStatusType.SUCCESS)),
-    ("#2", DSTableBadge("Late", DSStatusType.ERROR)),
-]
+
+
+def table_rows() -> list[tuple[str, QLabel]]:
+    """New rows with a widget per row: the table owns the widgets it receives."""
+    return [("#1", QLabel("Paid")), ("#2", QLabel("Late"))]
 
 
 def identified_table(identifier: str) -> DSTable:
-    """A table with a badge column, both band rows and both custom slots filled."""
+    """A table with a widget column, both band rows and both custom slots filled."""
     result = DSTable(TABLE_COLUMNS, identifier=identifier)
-    result.set_rows(TABLE_ROWS)
+    result.set_rows(table_rows())
     result.header_row = ("Group", "")
     result.footer_row = ("Total", "2")
     result.custom_header = QLabel("Above")
@@ -102,6 +105,9 @@ FACTORIES: dict[type[QWidget], Callable[[str], QWidget]] = {
     DSProgressBar: lambda i: DSProgressBar(35, identifier=i),
     DSDetailList: lambda i: DSDetailList([DSDetailRow("A", "1")], identifier=i),
     DSContainer: lambda i: DSContainer(identifier=i),
+    DSCollapsibleCard: lambda i: DSCollapsibleCard(
+        "Client", QLabel("Name"), identifier=i
+    ),
     DSScrollArea: lambda i: DSScrollArea(QWidget(), identifier=i),
     DSScrollBar: lambda i: DSScrollBar(Qt.Orientation.Vertical, identifier=i),
     DSDateInput: lambda i: DSDateInput("Date", identifier=i),
@@ -114,6 +120,7 @@ FACTORIES: dict[type[QWidget], Callable[[str], QWidget]] = {
         [DSTextInput("Name")], [DSButton("Go")], identifier=i
     ),
     DSLabel: lambda i: DSLabel("Hello", identifier=i),
+    DSLoading: lambda i: DSLoading(loading_animation(), text="Wait", identifier=i),
     DSNotice: lambda i: DSNotice(
         "Saved", image=ICON, trailing=QLabel("Go"), identifier=i
     ),

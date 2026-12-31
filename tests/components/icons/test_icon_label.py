@@ -12,7 +12,8 @@ from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import QWidget
 
 from mc_designsystem.components import DSIconLabel
-from mc_designsystem.tokens import COLORS, DSIcon, DSIconSize, qss_color
+from mc_designsystem.tokens import COLORS, DSIcon, DSIconSize
+from tests.support.text_color import text_color
 from tests.support.values import ICON_FONT, RED
 
 
@@ -41,14 +42,14 @@ class TestIconLabel:
         # Then
         assert label.text() == DSIcon.SAVE.value
 
-    def test_set_color_updates_stylesheet(self, qtbot):
+    def test_set_color_updates_the_glyph(self, qtbot):
         # Given
         label = DSIconLabel(DSIcon.SEARCH, DSIconSize.SM, COLORS.fg_default)
         qtbot.addWidget(label)
         # When
         label.set_color(RED)
         # Then
-        assert qss_color(RED) in label.styleSheet()
+        assert text_color(label) == RED
 
 
 class TestIconLabelIdentifier:

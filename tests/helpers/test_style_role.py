@@ -15,42 +15,27 @@ from pathlib import Path
 
 import pytest
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import QLabel, QWidget
+from PyQt6.QtWidgets import QWidget
 
 import mc_designsystem
-from mc_designsystem.components import DSSidebar
 from mc_designsystem.helpers import DSStyleRole, ds_set_style_role, ds_style_selector
 from tests.support.identifiers import FACTORIES
 
 ROLE = DSStyleRole
 EXPECTED = {
     "DSAreaInput": {ROLE.INPUT_EDITOR},
-    "DSContainer": {ROLE.CONTAINER},
     "DSDateInput": {ROLE.INPUT_EDITOR},
     "DSDialog": {ROLE.DIALOG, ROLE.DIALOG_BAND, ROLE.ICON_LABEL},
     "DSEmptyState": {
-        ROLE.CONTAINER,
         ROLE.EMPTY_STATE_ACTIONS,
-        ROLE.EMPTY_STATE_MESSAGE,
-        ROLE.EMPTY_STATE_TITLE,
         ROLE.ICON_LABEL,
     },
     "DSIconLabel": {ROLE.ICON_LABEL},
-    "DSInputGroup": {ROLE.CONTAINER, ROLE.INPUT_EDITOR},
+    "DSInputGroup": {ROLE.INPUT_EDITOR},
     "DSNotice": {ROLE.ICON_LABEL, ROLE.NOTICE, ROLE.NOTICE_TEXT, ROLE.NOTICE_TRAILING},
-    "DSScrollArea": {ROLE.SCROLL_AREA, ROLE.SCROLL_CONTENT},
     "DSSectionHeader": {ROLE.SECTION_HEADER},
     "DSSelectInput": {ROLE.INPUT_EDITOR},
-    "DSSidebar": {ROLE.NAV_ITEM_TEXT, ROLE.SIDEBAR},
-    "DSStatCard": {ROLE.CONTAINER},
     "DSStatusBar": {ROLE.STATUS_BAR, ROLE.STATUS_BAR_TEXT, ROLE.STATUS_BAR_TRAILING},
-    "DSTable": {
-        ROLE.CONTAINER,
-        ROLE.TABLE_FOOTER_SLOT,
-        ROLE.TABLE_HEADER,
-        ROLE.TABLE_HEADER_SLOT,
-        ROLE.TABLE_VIEW,
-    },
     "DSTextInput": {ROLE.INPUT_EDITOR},
 }
 
@@ -62,12 +47,6 @@ def roles_of(widget: QWidget) -> set[DSStyleRole]:
         if child.property("dsRole")
     }
     return {DSStyleRole(value) for value in values}
-
-
-def sidebar_with_header(qtbot) -> DSSidebar:
-    bar = DSSidebar(header=QLabel("Logo"))
-    qtbot.addWidget(bar)
-    return bar
 
 
 SOURCE = Path(mc_designsystem.__file__).parent
@@ -97,7 +76,7 @@ class TestStyleRole:
 
     def test_style_selector_matches_the_property_value(self):
         # When / Then
-        assert ds_style_selector(DSStyleRole.SIDEBAR) == '[dsRole="sidebar"]'
+        assert ds_style_selector(DSStyleRole.STATUS_BAR) == '[dsRole="status-bar"]'
 
     def test_role_values_are_unique(self):
         # When
@@ -111,11 +90,11 @@ class TestStyleRole:
         marked, other = QWidget(host), QWidget(host)
         for widget in (host, marked, other):
             widget.setAutoFillBackground(True)
-        ds_set_style_role(marked, DSStyleRole.CONTAINER)
+        ds_set_style_role(marked, DSStyleRole.STATUS_BAR)
         qtbot.addWidget(host)
         # When
         host.setStyleSheet(
-            f"{ds_style_selector(DSStyleRole.CONTAINER)} {{ background-color: #ff0000; }}"
+            f"{ds_style_selector(DSStyleRole.STATUS_BAR)} {{ background-color: #ff0000; }}"
         )
         host.show()
         # Then
@@ -130,15 +109,9 @@ class TestStyleRole:
         # When / Then
         assert roles_of(widget) == EXPECTED.get(cls.__name__, set())
 
-    def test_sidebar_with_a_header_marks_the_divider(self, qtbot):
-        # Given
-        bar = sidebar_with_header(qtbot)
-        # When / Then
-        assert roles_of(bar) == {ROLE.SIDEBAR, ROLE.SIDEBAR_DIVIDER}
-
     def test_every_style_role_is_carried_by_some_component(self, qtbot):
         # Given
-        carried = set(roles_of(sidebar_with_header(qtbot)))
+        carried = set()
         for cls in FACTORIES:
             widget = FACTORIES[cls]("x")
             qtbot.addWidget(widget)
@@ -149,7 +122,8 @@ class TestStyleRole:
     @pytest.mark.parametrize(
         "path",
         sorted((SOURCE / "components").rglob("*.py"))
-        + sorted((SOURCE / "helpers").rglob("*.py")),
+        + sorted((SOURCE / "helpers").rglob("*.py"))
+        + sorted((SOURCE / "shared").rglob("*.py")),
         ids=lambda path: str(path.relative_to(SOURCE)),
     )
     def test_no_stylesheet_selects_a_widget_by_object_name(self, path):

@@ -1,14 +1,14 @@
 """Campo de texto de várias linhas do design system."""
 
+from typing import override
+
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QPlainTextEdit, QWidget
 
-from mc_designsystem.components.scroll.scroll_bar import (
-    ds_scrollbar_setup,
-    ds_scrollbar_style,
-)
+from mc_designsystem.components.scroll.scroll_bar import ds_scrollbar_setup
 from mc_designsystem.components.types import DSSizeMode
 from mc_designsystem.helpers import DSStyleRole, ds_style_selector
+from mc_designsystem.shared import DSReadOnly
 from mc_designsystem.tokens import TYPOGRAPHY, DSPalette
 
 from .base import DSInputBase
@@ -33,12 +33,13 @@ class _DSAreaEdit(QPlainTextEdit):
         self.resized.emit()
 
 
-class DSAreaInput(DSInputBase):
+class DSAreaInput(DSReadOnly, DSInputBase):
     """Campo de texto de várias linhas, com rótulo e estado de status.
 
     `height_mode` define a altura: `FIT` cresce com o conteúdo, entre a mínima e a máxima; `FIXED`
     mantém a mínima. `FILL` não é aceito e levanta `ValueError`. A barra de rolagem só aparece
-    quando o conteúdo passa da altura. `text_changed` emite a cada alteração.
+    quando o conteúdo passa da altura. `text_changed` emite a cada alteração. Com `set_read_only`, o
+    texto pode ser copiado, mas não editado.
 
     Quando usar:
         - Para texto livre de várias linhas, como uma observação.
@@ -99,19 +100,22 @@ class DSAreaInput(DSInputBase):
     def _create_editor(self) -> QWidget:
         editor = _DSAreaEdit()
         editor.setFrameShape(QPlainTextEdit.Shape.NoFrame)
-        ds_scrollbar_setup(editor)
         editor.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        ds_scrollbar_setup(editor, self.palette)
         editor.setLineWrapMode(QPlainTextEdit.LineWrapMode.WidgetWidth)
         return editor
 
     def _supports_placeholder(self) -> bool:
         return True
 
-    def _editor_qss(self, palette: DSPalette) -> str:
+    def _editor_qss(self, palette: DSPalette) -> str:  # noqa: ARG002  # hook da base
         editor = ds_style_selector(DSStyleRole.INPUT_EDITOR)
-        return f"{editor} {{ padding: {_PADDING_V}px 0; }}" + ds_scrollbar_style(
-            palette
-        )
+        return f"{editor} {{ padding: {_PADDING_V}px 0; }}"
+
+    @override
+    def _apply_palette(self) -> None:
+        super()._apply_palette()
+        ds_scrollbar_setup(self._edit, self.palette)
 
     # ── API pública ──────────────────────────────────────────────────────────
 
@@ -150,6 +154,17 @@ class DSAreaInput(DSInputBase):
         self._update_height()
 
     # ── Internos ─────────────────────────────────────────────────────────────
+
+    @override
+    def _on_read_only_changed(self) -> None:
+        self._edit.setReadOnly(self.read_only)
+        if self.read_only:
+            # O QPlainTextEdit só leitura deixa selecionar apenas com o mouse.
+            self._edit.setTextInteractionFlags(
+                self._edit.textInteractionFlags()
+                | Qt.TextInteractionFlag.TextSelectableByKeyboard
+            )
+        self._frame.set_read_only(self.read_only)
 
     def _content_height(self) -> int:
         layout = self._edit.document().documentLayout()

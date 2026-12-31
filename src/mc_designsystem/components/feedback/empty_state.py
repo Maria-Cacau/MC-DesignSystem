@@ -5,7 +5,7 @@ from typing import override
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont
-from PyQt6.QtWidgets import QBoxLayout, QHBoxLayout, QLabel, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QBoxLayout, QHBoxLayout, QVBoxLayout, QWidget
 
 from mc_designsystem.helpers import (
     DSIdentifierPart,
@@ -15,13 +15,13 @@ from mc_designsystem.helpers import (
     ds_set_style_role,
     ds_style_selector,
 )
+from mc_designsystem.shared import DSColoredLabel
 from mc_designsystem.tokens import (
     LAYOUT,
     TYPOGRAPHY,
     DSIcon,
     DSIconSize,
     DSPalette,
-    qss_color,
 )
 
 from ..buttons import DSButton
@@ -57,7 +57,7 @@ class DSEmptyState(DSImageable, DSContainer):
 
     Quando evitar:
         - Para um erro: use `DSNotice`.
-        - Enquanto os dados carregam: use `DSProgressBar` ou o `LOADING` do botão.
+        - Enquanto os dados carregam: use `DSLoading`, `DSProgressBar` ou o `LOADING` do botão.
 
     Acessibilidade:
         - O título precisa fazer sentido sem o ícone.
@@ -102,13 +102,10 @@ class DSEmptyState(DSImageable, DSContainer):
             self.palette.text_subtle,
         )
 
-        self._title_label = self._build_label(
-            title, _TITLE_FONT.to_qfont(), DSStyleRole.EMPTY_STATE_TITLE
-        )
+        self._title_label = self._build_label(title, _TITLE_FONT.to_qfont())
         self._message_label = self._build_label(
             message or "",
             TYPOGRAPHY.caption.to_qfont(),
-            DSStyleRole.EMPTY_STATE_MESSAGE,
         )
         self._apply_label_colors()
         self._message_label.setVisible(message is not None)
@@ -210,22 +207,11 @@ class DSEmptyState(DSImageable, DSContainer):
         self._apply_label_colors()
 
     def _apply_label_colors(self) -> None:
-        for label, role, color in (
-            (self._title_label, DSStyleRole.EMPTY_STATE_TITLE, self.palette.text_muted),
-            (
-                self._message_label,
-                DSStyleRole.EMPTY_STATE_MESSAGE,
-                self.palette.text_subtle,
-            ),
-        ):
-            # Escopo por papel de estilo: o seletor de tipo cascatearia para os filhos.
-            label.setStyleSheet(
-                f"{ds_style_selector(role)} {{ color: {qss_color(color)}; }}"
-            )
+        self._title_label._set_text_color(self.palette.text_muted)
+        self._message_label._set_text_color(self.palette.text_subtle)
 
-    def _build_label(self, text: str, font: QFont, role: DSStyleRole) -> QLabel:
-        label = QLabel(text)
-        ds_set_style_role(label, role)
+    def _build_label(self, text: str, font: QFont) -> DSColoredLabel:
+        label = DSColoredLabel(text)
         label.setFont(font)
         label.setWordWrap(True)
         label.setAlignment(Qt.AlignmentFlag.AlignHCenter | Qt.AlignmentFlag.AlignTop)

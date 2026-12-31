@@ -2,6 +2,8 @@
 
 from mc_designsystem.tokens import DSPalette
 
+_DEFAULT_PALETTE = DSPalette()
+
 
 class DSPaletteable:
     """Mixin de componentes coloridos por uma `DSPalette`.
@@ -25,7 +27,7 @@ class DSPaletteable:
         self._palette = palette or self._default_palette()
 
     def _default_palette(self) -> DSPalette:
-        return DSPalette()
+        return _DEFAULT_PALETTE
 
     def _apply_palette(self) -> None:
         pass

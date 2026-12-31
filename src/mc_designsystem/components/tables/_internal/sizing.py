@@ -1,30 +1,28 @@
 """Larguras das colunas, alturas das linhas e altura da view da tabela."""
 
-from PyQt6.QtCore import QSize, Qt
-from PyQt6.QtWidgets import QTableView
+from collections.abc import Iterable
 
-from ...badges import DSBadge
+from PyQt6.QtCore import QSize
+
 from ...types import DSSizeMode
 from ..types import DSCellKind, DSTableColumn
 from .bands import _DSBand
 from .cells import _DSTableCells
 from .lazy_cells import _DSLazyCells
 from .metrics import (
+    CELL_EXTRA_V,
     CELL_PADDING_H,
-    CELL_PADDING_V,
-    ROW_BORDER,
-    as_badge,
     band_style,
     cell_text,
-    column_style,
     header_font,
     header_height,
     pad_left,
-    row_height,
     text_width,
-    wrapped_height,
 )
 from .model import _DSTableModel
+from .painted_cells import DSCell, DSTextCell
+from .sections import _DSLine
+from .view import _DSTableView
 
 _DEFAULT_FIXED_HEIGHT = 240
 
@@ -36,17 +34,18 @@ class _DSTableSizing:
         self,
         columns: list[DSTableColumn],
         model: _DSTableModel,
-        view: QTableView,
+        view: _DSTableView,
         cells: _DSTableCells,
-        lazy: _DSLazyCells,
-        bands: tuple[_DSBand, ...],
+        renderers: list[DSCell | None],
     ) -> None:
         self._columns = columns
         self._model = model
         self._view = view
         self._cells = cells
-        self._lazy = lazy
-        self._bands = bands
+        self._renderers = renderers
+        self.lazy: _DSLazyCells | None = None
+        self.bands: list[_DSBand] = []
+        self._available = -1
         self.show_header = True
         self.height_mode = DSSizeMode.FIT
         self.fixed_height = _DEFAULT_FIXED_HEIGHT
@@ -57,71 +56,94 @@ class _DSTableSizing:
         return [header.sectionSize(i) for i in range(len(self._columns))]
 
     def apply_height(self) -> None:
-        policy = (
-            Qt.ScrollBarPolicy.ScrollBarAlwaysOff
-            if self.height_mode is DSSizeMode.FIT
-            else Qt.ScrollBarPolicy.ScrollBarAsNeeded
-        )
-        self._view.setVerticalScrollBarPolicy(policy)
+        self._view.enable_scroll(self.height_mode is DSSizeMode.FIXED)
         self.apply_widths()
 
+    def follow_resize(self) -> None:
+        """Reaplica as larguras se a view mudou de largura; só a altura não mexe nas colunas."""
+        if self._view.viewport().width() != self._available:
+            self.apply_widths()
+        elif self.lazy is not None:
+            self.lazy.sync()
+
     def apply_widths(self) -> None:
-        available = self._view.viewport().width()
+        self._available = self._view.viewport().width()
         header = self._view.horizontalHeader()
-        for i, width in enumerate(self._compute_widths(available)):
+        for i, width in enumerate(self._compute_widths(self._available)):
             header.resizeSection(i, width)
         self._apply_row_heights()
         self._fit_view_height()
         self.sync_bands()
-        self._lazy.sync()
+        if self.lazy is not None:
+            self.lazy.sync()
 
     def sync_bands(self) -> None:
+        if not self.bands:
+            return
         widths = self.column_widths()
-        for band in self._bands:
+        for band in self.bands:
             band.set_widths(widths)
 
     def _fit_view_height(self) -> None:
         if self.height_mode is DSSizeMode.FIT:
-            header = header_height() if self.show_header else 0
-            vertical = self._view.verticalHeader()
-            self._view.setFixedHeight(
-                header
-                + sum(vertical.sectionSize(r) for r in range(self._model.rowCount()))
-            )
+            plain = self._model.lines is None
+            header = header_height() if self.show_header and plain else 0
+            self._view.setFixedHeight(header + self._view.verticalHeader().length())
         else:
             self._view.setFixedHeight(self.fixed_height)
 
-    def _apply_row_heights(self) -> None:
-        """Altura de cada linha: a base, ou a do maior texto quebrado entre as colunas `wrap`."""
+    def apply_section_heights(self) -> None:
+        """Altura dos cabeçalhos de seção, as linhas fora do padrão numa tabela com seções."""
+        lines = self._model.lines
+        if lines is None:
+            return
+        vertical = self._view.verticalHeader()
+        vertical.setUpdatesEnabled(False)
+        size = self._model.section_cell.size
+        for block, section in enumerate(self._model.sections):
+            row = lines.first[block]
+            height = lines.header_height(block, size(section).height())
+            vertical.resizeSection(row, height)
+            if row < lines.last[block] and lines.kinds[row + 1] is _DSLine.TITLES:
+                vertical.resizeSection(row + 1, header_height())
+        vertical.setUpdatesEnabled(True)
+
+    def _apply_row_heights(self, rows: Iterable[int] | None = None) -> None:
+        """Altura das `rows`, ou de todas, quando ela depende do valor: a do widget ou a do texto quebrado."""
         widget_columns = [
             i for i, c in enumerate(self._columns) if c.kind is DSCellKind.WIDGET
         ]
         wrapped = [
-            (i, column_style(c).text_style.token.to_qfont())
-            for i, c in enumerate(self._columns)
-            if c.wrap
+            (i, cell)
+            for i, cell in enumerate(self._renderers)
+            if isinstance(cell, DSTextCell) and cell.wrap
         ]
+        if not widget_columns and not wrapped:
+            return
         vertical = self._view.verticalHeader()
+        # Com as atualizações ligadas, o Qt recalcula a posição de todas as linhas a cada resizeSection.
+        vertical.setUpdatesEnabled(False)
         widths = self.column_widths()
-        base = row_height()
-        extra = 2 * CELL_PADDING_V + ROW_BORDER
-        for r, row in enumerate(self._model.rows):
+        base = vertical.defaultSectionSize()
+        for r in self._model.items if rows is None else rows:
             height = base
             for i in widget_columns:
                 hint = self._widget_hint(r, i)
                 if hint is not None:
-                    height = max(height, hint.height() + extra)
-            for i, font in wrapped:
-                text = cell_text(row[i]) if i < len(row) else ""
-                if text:
+                    height = max(height, hint.height() + CELL_EXTRA_V)
+            for i, cell in wrapped:
+                value = self._model.value(r, i)
+                if value is not None:
                     available = widths[i] - pad_left(i) - CELL_PADDING_H
-                    height = max(height, wrapped_height(font, text, available) + extra)
+                    content = cell.wrapped_height(value, available)
+                    height = max(height, content + CELL_EXTRA_V)
             if vertical.sectionSize(r) != height:
                 vertical.resizeSection(r, height)
+        vertical.setUpdatesEnabled(True)
 
     def _widget_hint(self, row: int, position: int) -> QSize | None:
-        if position in self._lazy.factories:
-            return self._lazy.hints.get(position)
+        if self.lazy is not None and position in self.lazy.factories:
+            return self.lazy.hints.get(position)
         return self._cells.widget_hint(row, position)
 
     @staticmethod
@@ -132,37 +154,67 @@ class _DSTableSizing:
             width = min(width, column.max_width)
         return width
 
+    @property
+    def _automatic(self) -> list[int]:
+        """Colunas cuja largura acompanha o conteúdo; nas outras, o título é o piso."""
+        return [
+            i
+            for i, (column, cell) in enumerate(
+                zip(self._columns, self._renderers, strict=True)
+            )
+            if column.width is None
+            and not column.stretch
+            and not (isinstance(cell, DSTextCell) and cell.wrap)
+        ]
+
+    def _content_width(self, row: int, position: int) -> int:
+        cell = self._renderers[position]
+        if cell is None:
+            hint = self._widget_hint(row, position)
+            return 0 if hint is None else hint.width()
+        value = self._model.value(row, position)
+        return 0 if value is None else cell.size(value).width()
+
+    def follow_row(self, row: int) -> bool:
+        """Ajusta as medidas depois que os valores de uma linha mudaram; devolve se algo foi refeito."""
+        wider = False
+        for i in self._automatic:
+            width = self._content_width(row, i)
+            if width > self.content_widths[i]:
+                self.content_widths[i] = width
+                wider = True
+        if wider:
+            self.apply_widths()
+        elif self._has_variable_height:
+            self._apply_row_heights((row,))
+            self._fit_view_height()
+            if self.lazy is not None:
+                self.lazy.sync()
+        else:
+            return False
+        return True
+
+    @property
+    def _has_variable_height(self) -> bool:
+        return any(
+            cell is None or (isinstance(cell, DSTextCell) and cell.wrap)
+            for cell in self._renderers
+        )
+
     def refresh_content_widths(self) -> None:
         """Maior texto de cada coluna (linhas, rodapé e faixa), sem padding: piso para colunas automáticas."""
-        badge_widths: dict[tuple[str, bool], int] = {}
         widths = [0] * len(self._columns)
-        for i, column in enumerate(self._columns):
-            if column.wrap:
-                # Quebra de linha dispensa o piso do conteúdo: só o título limita o encolhimento.
-                continue
-            font = column_style(column).text_style.token.to_qfont()
-            for r, row in enumerate(self._model.rows):
-                value = row[i] if i < len(row) else None
-                if column.kind is DSCellKind.WIDGET:
-                    hint = self._widget_hint(r, i)
-                    if hint is not None:
-                        widths[i] = max(widths[i], hint.width())
-                    continue
-                badge = as_badge(value) if column.kind is DSCellKind.BADGE else None
-                if badge is not None:
-                    if (badge.text, badge.dot) not in badge_widths:
-                        badge_widths[(badge.text, badge.dot)] = (
-                            DSBadge(badge.text, dot=badge.dot).sizeHint().width()
-                        )
-                    widths[i] = max(widths[i], badge_widths[(badge.text, badge.dot)])
-                else:
-                    widths[i] = max(widths[i], text_width(font, cell_text(value)))
+        for i in self._automatic:
+            widths[i] = max(
+                (self._content_width(r, i) for r in self._model.items),
+                default=0,
+            )
         self._widen_for_bands(widths)
         self.content_widths = widths
 
     def _widen_for_bands(self, widths: list[int]) -> None:
         """Estende `widths` com o texto das faixas de cabeçalho e rodapé."""
-        for band in self._bands:
+        for band in self.bands:
             for i, text in enumerate(cell_text(v) for v in (band.cells or ())):
                 nxt = band.cells[i + 1] if i + 1 < len(band.cells) else "x"
                 # Texto seguido de célula vazia se espalha por ela (colspan): não define a largura desta coluna.

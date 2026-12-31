@@ -1,6 +1,8 @@
 """Campo de data com calendário do design system."""
 
+from collections.abc import Callable
 from datetime import date as Date  # noqa: N812  # `date` é o nome do parâmetro e da propriedade
+from typing import override
 
 from PyQt6.QtCore import (
     QDate,
@@ -42,9 +44,31 @@ _NAV_BUTTONS = (
 
 
 class _DSDateEdit(QDateEdit):
-    def __init__(self, arrow_color: QColor, parent=None) -> None:
+    def __init__(
+        self,
+        arrow_color: QColor,
+        prepare_calendar: Callable[[QCalendarWidget], None],
+        parent=None,
+    ) -> None:
         super().__init__(parent)
         self.arrow_color = arrow_color
+        self.has_calendar = False
+        self._prepare_calendar = prepare_calendar
+
+    @override
+    def calendarWidget(self) -> QCalendarWidget:
+        # O Qt monta o calendário na primeira vez que alguém o pede.
+        calendar = super().calendarWidget()
+        if not self.has_calendar:
+            self.has_calendar = True
+            self._prepare_calendar(calendar)
+        return calendar
+
+    @override
+    def mousePressEvent(self, event: QMouseEvent) -> None:
+        # O clique abre o calendário por dentro do Qt, sem passar por `calendarWidget`.
+        self.calendarWidget()
+        super().mousePressEvent(event)
 
     def paintEvent(self, event) -> None:
         super().paintEvent(event)
@@ -54,6 +78,7 @@ class _DSDateEdit(QDateEdit):
 class DSDateInput(DSInputBase):
     """Campo de data no formato `dd/MM/yyyy`, com calendário em português ao clicar.
 
+    O calendário só é criado no primeiro clique no campo, em `open_calendar` ou em `calendar_view`.
     Sem `date`, começa no dia de hoje. `date_changed` emite um `datetime.date`.
 
     Quando usar:
@@ -106,14 +131,13 @@ class DSDateInput(DSInputBase):
         if maximum is not None:
             self._edit.setMaximumDate(_to_qdate(maximum))
         self._edit.setDate(_to_qdate(date) if date is not None else QDate.currentDate())
-        self._style_calendar()
         self._edit.dateChanged.connect(
             lambda value: self.date_changed.emit(value.toPyDate())
         )
         self._init_identifier(identifier)
 
     def _create_editor(self) -> QWidget:
-        editor = _DSDateEdit(self.palette.text)
+        editor = _DSDateEdit(self.palette.text, self._prepare_calendar)
         editor.setDisplayFormat(_DISPLAY_FORMAT)
         editor.setCalendarPopup(True)
         editor.setFrame(False)
@@ -179,21 +203,27 @@ class DSDateInput(DSInputBase):
 
     def _apply_identifier(self, identifier: str | None) -> None:
         super()._apply_identifier(identifier)
-        ds_apply_part_name(
-            self._edit.calendarWidget(), identifier, DSIdentifierPart.CALENDAR
-        )
+        if self._edit.has_calendar:
+            self._name_calendar(self._edit.calendarWidget())
 
     def _apply_palette(self) -> None:
         super()._apply_palette()
         self._edit.arrow_color = self.palette.text
         self._edit.update()
-        self._style_calendar()
+        if self._edit.has_calendar:
+            self._style_calendar(self._edit.calendarWidget())
 
     # ── Internos ─────────────────────────────────────────────────────────────
 
-    def _style_calendar(self) -> None:
+    def _prepare_calendar(self, calendar: QCalendarWidget) -> None:
+        self._style_calendar(calendar)
+        self._name_calendar(calendar)
+
+    def _name_calendar(self, calendar: QCalendarWidget) -> None:
+        ds_apply_part_name(calendar, self._identifier, DSIdentifierPart.CALENDAR)
+
+    def _style_calendar(self, calendar: QCalendarWidget) -> None:
         palette = self.palette
-        calendar = self._edit.calendarWidget()
         calendar.setLocale(QLocale(QLocale.Language.Portuguese, QLocale.Country.Brazil))
         calendar.setFirstDayOfWeek(Qt.DayOfWeek.Sunday)
         calendar.setVerticalHeaderFormat(

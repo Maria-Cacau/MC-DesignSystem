@@ -16,11 +16,7 @@ class DSStyleRole(Enum):
 
     ICON_LABEL = "icon-label"
     INPUT_EDITOR = "input-editor"
-    CONTAINER = "container"
     SECTION_HEADER = "section-header"
-    SIDEBAR = "sidebar"
-    SIDEBAR_DIVIDER = "sidebar-divider"
-    NAV_ITEM_TEXT = "nav-item-text"
     DIALOG = "dialog"
     DIALOG_BAND = "dialog-band"
     NOTICE = "notice"
@@ -29,15 +25,7 @@ class DSStyleRole(Enum):
     STATUS_BAR = "status-bar"
     STATUS_BAR_TEXT = "status-bar-text"
     STATUS_BAR_TRAILING = "status-bar-trailing"
-    EMPTY_STATE_TITLE = "empty-state-title"
-    EMPTY_STATE_MESSAGE = "empty-state-message"
     EMPTY_STATE_ACTIONS = "empty-state-actions"
-    TABLE_VIEW = "table-view"
-    TABLE_HEADER = "table-header"
-    TABLE_HEADER_SLOT = "table-header-slot"
-    TABLE_FOOTER_SLOT = "table-footer-slot"
-    SCROLL_AREA = "scroll-area"
-    SCROLL_CONTENT = "scroll-content"
 
 
 def ds_set_style_role(widget: QWidget, role: DSStyleRole) -> None:
